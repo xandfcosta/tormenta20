@@ -317,7 +317,7 @@ test('o marcador continua clicável por baixo da camada de mover', async ({ page
   await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true })
 
   await ferramenta(page, 'Marcar').click()
-  await camadaDe(page, /Marcar um lugar/).click({ position: { x: 90, y: 90 } })
+  await camadaDe(page, /Marcar um lugar/).click({ position: { x: 240, y: 200 } })
   const marker = page.locator('.board-marker')
   await expect(marker, 'o marcador não nasceu').toHaveCount(1)
 

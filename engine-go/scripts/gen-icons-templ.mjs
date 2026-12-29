@@ -41,7 +41,6 @@ const QUERIDOS = [
   'BookOpen',
   'Paintbrush',
   'ListOrdered',
-  'PanelLeftClose',
   'ArrowLeftRight',
   'Wind',
   'Users2',
@@ -94,7 +93,6 @@ const QUERIDOS = [
   // ficava desabilitado e não acendiam em dourado na vez. Os nomes abaixo são
   // os MESMOS que a `session-gm-view` importa do lucide, para o mestre que
   // aprendeu um lado reconhecer o outro.
-  'PanelLeftOpen',
   'ExternalLink',
   'X',
   'Theater',

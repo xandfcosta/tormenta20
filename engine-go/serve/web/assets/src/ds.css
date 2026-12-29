@@ -3706,17 +3706,22 @@
   .ds-gm-rest {
     display: grid;
     gap: 0.75rem;
-    padding: 0.75rem;
+    padding: 0 0.75rem 0.75rem;
     border: 1px solid var(--ds-line);
     border-radius: var(--ds-r-surface);
     background: var(--ds-surface);
   }
+  .ds-gm-rest:not([open]) {
+    padding-bottom: 0;
+  }
   .ds-gm-rest > summary {
+    min-height: 2.75rem;
+    line-height: 2.75rem;
     font-weight: 600;
     cursor: pointer;
   }
-  .ds-gm-rest[open] > * + * {
-    margin-top: 0.75rem;
+  .ds-gm-rest > .ds-segmented {
+    margin: 0.75rem 0.75rem 0 0;
   }
   /* A PÁGINA À PARTE é uma coluna centrada sobre o fundo da cena: a busca presa
    * no topo leva o mesmo fundo, e não o da superfície, para não virar uma faixa
@@ -5990,15 +5995,12 @@
       background: color-mix(in oklab, var(--ds-action) 18%, var(--ds-surface));
       outline-color: var(--ds-action);
     }
-    /* A DICA do ícone sozinho, sem esperar o segundo que o navegador espera. */
-    [data-tip] {
-      position: relative;
-    }
-    :where([data-tip]:is(:hover, :focus-visible):not([aria-expanded='true']))::after {
+    /* A DICA do ícone sozinho, sem esperar o segundo que o navegador espera. `fixed` sem posição nasce no meio do
+     * botão e não alarga a caixa de ninguém; o `translate` a leva para o lado livre, alinhada ao ícone nas barras,
+     * para não sair pela beira da janela. */
+    [data-tip]:is(:hover, :focus-visible):not([aria-expanded='true'])::after {
       content: attr(data-tip);
-      position: absolute;
-      top: calc(100% + 0.375rem);
-      left: 50%;
+      position: fixed;
       z-index: 60;
       padding: 0.3125rem 0.625rem;
       border-radius: 0.375rem;
@@ -6008,25 +6010,19 @@
       font-weight: 600;
       white-space: nowrap;
       pointer-events: none;
-      translate: -50%;
+      translate: var(--tip-to, calc(50% - 1rem) 2.25rem);
     }
     [data-docking] [data-tip]::after {
-      display: none;
+      display: none !important;
     }
-    [data-dock='bottom'] [data-tip]::after {
-      top: auto;
-      bottom: calc(100% + 0.375rem);
+    [data-dock='bottom'] {
+      --tip-to: calc(50% - 1rem) -2.25rem;
     }
-    [data-dock='left'] [data-tip]::after {
-      top: 50%;
-      left: calc(100% + 0.375rem);
-      translate: 0 -50%;
+    [data-dock='left'] {
+      --tip-to: calc(50% + 1.375rem) 0;
     }
-    [data-dock='right'] [data-tip]::after {
-      top: 50%;
-      right: calc(100% + 0.375rem);
-      left: auto;
-      translate: 0 -50%;
+    [data-dock='right'] {
+      --tip-to: calc(-50% - 1.375rem) 0;
     }
     /* O AVISO E O PAINEL nascem junto do sino, na borda em que ele está. */
     .ds-inbox:is([data-side='left'], [data-side='right']):not([data-placed]) {
