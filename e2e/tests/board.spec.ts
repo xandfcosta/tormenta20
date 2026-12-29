@@ -77,7 +77,7 @@ test('o zoom e a janela sobrevivem ao remendo do servidor', async ({ page, table
 
   // Uma mudança que vem DO SERVIDOR e redesenha a região do mapa.
   await pickBrush(page, 'Difícil')
-  await camadaDe(page, /Pintar terreno/).click({ position: { x: 60, y: 60 } })
+  await camadaDe(page, /Pintar terreno/).click({ position: { x: 300, y: 200 } })
 
   // O CONTROLE: o remendo chegou e mudou a cena.
   //

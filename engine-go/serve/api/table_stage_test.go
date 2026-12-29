@@ -15,6 +15,8 @@ var gmRegionNames = []string{
 	"table-header",
 	"table-gm-menu",
 	"table-attack",
+	"table-move",
+	"table-bleeding",
 	"table-skill-test",
 	"table-blast",
 	"table-spell-cast",

@@ -19,7 +19,7 @@ const bannerSheet = "banner-sheet"
 // trocaria a peça debaixo do dedo de quem arrasta.
 templ gmBanner(v View) {
 	if len(v.Banners) > 0 {
-		@floatCard("table-banner", "Estandarte", "o Estandarte", templ.Attributes{"data-banner": true}, bannerHead(v)) {
+		@gmRequest("table-banner", "Estandarte", bannerRequestKey(v.Banners), templ.Attributes{"data-banner": true}, bannerHead(v)) {
 			@ds.Dialog(bannerSheet, "Estandarte", nil) {
 				for _, band := range v.Banners {
 					<p class="ds-row-meta"><b>{ band.Head }</b></p>

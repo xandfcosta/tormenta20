@@ -1,4 +1,5 @@
 import { attachFloatCard } from '@/lib/float-card'
+import { attachGmInbox } from '@/lib/gm-inbox'
 import { squareFromStyle, slideTheToken } from '@/lib/token-move'
 import { piscarVital, pulsarVez, emerge } from '@/lib/turn-juice'
 
@@ -295,3 +296,4 @@ wireTheSheetBlink(STILL)
 wireTheTurnPulse(STILL)
 wireTheConditionEmerging(STILL)
 attachFloatCard()
+attachGmInbox()

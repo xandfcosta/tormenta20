@@ -8,9 +8,9 @@ import (
 
 // O CARTÃO DO GOLPE, nos dois papéis e por TEMPO (ALE-536, mockups
 // `dois-tempos.html` e `confronto.html` opção B aprovados). O nó vazio fica
-// quando não há o que desenhar: o stream remenda POR ID. No desktop ele flutua
-// e se arrasta pela cabeça (`lib/float-card.ts`), e o `style` que guarda onde
-// ele foi posto é preservado no remendo. No celular só a cabeça fica à vista, e
+// quando não há o que desenhar: o stream remenda POR ID. No desktop o do JOGADOR
+// flutua e se arrasta pela cabeça (`lib/float-card.ts`), e o do MESTRE é um
+// pedido das notificações (`gmInbox`). No celular só a cabeça fica à vista, e
 // o corpo é um diálogo que ela abre — o MESMO nó nas duas larguras, para o
 // conteúdo não ser desenhado duas vezes.
 
@@ -19,7 +19,7 @@ import (
 // decidida) não tem mais nada a pedir, e o cartão sai.
 templ gmAttack(v View) {
 	if v.Attack != nil && v.Attack.Stage != stageSettled {
-		@floatCard("table-attack", gmAttackBadge(v.Attack.Stage), "o ataque", templ.Attributes{"data-attack": true, "data-float-fleeting": true}, gmAttackHead(v)) {
+		@gmRequest("table-attack", gmAttackBadge(v.Attack.Stage), attackRequestKey(v.Attack), templ.Attributes{"data-attack": true}, gmAttackHead(v)) {
 			@attackSheetOpener()
 			@ds.Dialog(attackSheet, v.Attack.Attacker+" → "+v.Attack.Target, nil) {
 				@attackDuel(v.Attack.Duel)
@@ -147,7 +147,7 @@ templ duelRowView(row duelRow) {
 // nem a RD — no papel do personagem, ele não conhece a ficha de outra entidade.
 templ tempestadeAttack(v View) {
 	if v.Attack != nil {
-		@floatCard("table-attack", playerAttackBadge(v.Attack), "o ataque", templ.Attributes{"data-attack": true, "data-float-fleeting": true}, playerAttackHead(v)) {
+		@floatCard("table-attack", playerAttackBadge(v.Attack), "o ataque", templ.Attributes{"data-attack": true}, playerAttackHead(v)) {
 			if v.Attack.Mine {
 				@attackSheetOpener()
 				@ds.Dialog(attackSheet, v.Attack.Attacker+" → "+v.Attack.Target, nil) {

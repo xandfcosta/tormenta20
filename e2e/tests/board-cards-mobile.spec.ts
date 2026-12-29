@@ -46,7 +46,7 @@ test('no celular, o cartão do movimento mostra a cabeça com o Confirmar, e o r
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(table)
   await page.getByRole('navigation', { name: 'Superfícies do mestre' }).getByRole('button', { name: 'Tabuleiro' }).click()
-  const card = page.locator('.ds-board-card', { hasText: 'Ogro do E2E' })
+  const card = page.locator('#table-move')
   await expect(card.getByRole('button', { name: 'Confirmar' }), 'a cabeça do movimento não traz o Confirmar à mão').toBeVisible()
   const cancel = page.getByRole('button', { name: 'Cancelar', exact: true })
   await expect(cancel, 'no celular o resto do cartão fica fora da vista até abrir').toBeHidden()

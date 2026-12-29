@@ -332,6 +332,9 @@ func TableRegions(v View) []tableRegion {
 			// O ATAQUE PROPOSTO muda no ritmo do COMBATE, que não é o do
 			// cabeçalho nem o do mapa: ele nasce e morre várias vezes por turno.
 			{"table-attack", gmAttack(v)},
+			// O MOVIMENTO e o SANGRAMENTO são pedidos das notificações, e cada um muda por conta própria.
+			{"table-move", gmMove(v.Board)},
+			{"table-bleeding", gmBleeding(v)},
 		}
 		regions = append(regions, informedRollTableRegions(v)...)
 		regions = append(regions, tableRegion{"table-extended", extendedBand(v)})

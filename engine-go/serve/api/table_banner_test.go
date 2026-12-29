@@ -74,7 +74,7 @@ func TestTheGameMasterGivesTheBannerToTheAllyWhoSeesIt(t *testing.T) {
 		t.Error("a faixa oferece o Estandarte ao próprio cavaleiro, que já o recebe sozinho")
 	}
 	card := sectionOf(page, "table-banner")
-	requireFloatingCard(t, card, "do Estandarte")
+	requireGmRequest(t, card, "do Estandarte")
 	// A CABEÇA diz quantos ainda faltam escolher: a Arcanista, porque o cavaleiro já o recebe sozinho.
 	if !strings.Contains(card, "Estandarte · a escolher") || !strings.Contains(card, `class="ds-float-count">1<`) {
 		t.Error("a cabeça do Estandarte não diz quantos faltam escolher")

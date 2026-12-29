@@ -16,9 +16,9 @@ import (
 
 // O CARTÃO DO GOLPE, nos dois papéis e por TEMPO (ALE-536, mockups
 // `dois-tempos.html` e `confronto.html` opção B aprovados). O nó vazio fica
-// quando não há o que desenhar: o stream remenda POR ID. No desktop ele flutua
-// e se arrasta pela cabeça (`lib/float-card.ts`), e o `style` que guarda onde
-// ele foi posto é preservado no remendo. No celular só a cabeça fica à vista, e
+// quando não há o que desenhar: o stream remenda POR ID. No desktop o do JOGADOR
+// flutua e se arrasta pela cabeça (`lib/float-card.ts`), e o do MESTRE é um
+// pedido das notificações (`gmInbox`). No celular só a cabeça fica à vista, e
 // o corpo é um diálogo que ela abre — o MESMO nó nas duas larguras, para o
 // conteúdo não ser desenhado duas vezes.
 
@@ -440,7 +440,7 @@ func gmAttack(v View) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = floatCard("table-attack", gmAttackBadge(v.Attack.Stage), "o ataque", templ.Attributes{"data-attack": true, "data-float-fleeting": true}, gmAttackHead(v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = gmRequest("table-attack", gmAttackBadge(v.Attack.Stage), attackRequestKey(v.Attack), templ.Attributes{"data-attack": true}, gmAttackHead(v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -859,7 +859,7 @@ func tempestadeAttack(v View) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = floatCard("table-attack", playerAttackBadge(v.Attack), "o ataque", templ.Attributes{"data-attack": true, "data-float-fleeting": true}, playerAttackHead(v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var40), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = floatCard("table-attack", playerAttackBadge(v.Attack), "o ataque", templ.Attributes{"data-attack": true}, playerAttackHead(v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var40), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
