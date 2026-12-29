@@ -90,13 +90,12 @@ test.describe('A mesa do mestre', () => {
    * auto` que o navegador aplica sobre `inset: 0`, e o `preflight` do Tailwind
    * a zera. Só a camada de topo do navegador responde.
    */
-  test('o diálogo do descanso nasce centralizado', async ({ page }) => {
+  test('o diálogo do Adicionar nasce centralizado', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
     await page.goto(MESA)
-    await page.getByRole('button', { name: 'Cena, descanso e sessão' }).click()
-    await page.getByRole('button', { name: 'Recuperar · dia' }).click()
+    await page.getByRole('button', { name: 'Adicionar à fila' }).first().click()
 
-    const box = page.locator('dialog#gm-day-rest')
+    const box = page.locator('dialog#gm-add')
     await expect(box).toBeVisible()
     const center = await box.evaluate((el) => {
       const r = el.getBoundingClientRect()

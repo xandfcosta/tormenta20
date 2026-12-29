@@ -41,7 +41,6 @@ const QUERIDOS = [
   'BookOpen',
   'Paintbrush',
   'ListOrdered',
-  'PanelLeftClose',
   'ArrowLeftRight',
   'Wind',
   'Users2',
@@ -67,6 +66,16 @@ const QUERIDOS = [
   // A trilha de ferramentas do mestre (ALE-257): a mesma escolha de ícones da
   // SPA, para o mestre que aprendeu a trilha num lado a reconhecer no outro.
   'Skull',
+  // Os módulos e as páginas à parte da mesa do mestre.
+  'Clapperboard',
+  'FileText',
+  'Grid2x2Plus',
+  'Monitor',
+  'PanelLeft',
+  'PanelTop',
+  'PanelBottom',
+  'PanelRight',
+  'TriangleAlert',
   'Swords',
   'Dices',
   'BookMarked',
@@ -84,7 +93,6 @@ const QUERIDOS = [
   // ficava desabilitado e não acendiam em dourado na vez. Os nomes abaixo são
   // os MESMOS que a `session-gm-view` importa do lucide, para o mestre que
   // aprendeu um lado reconhecer o outro.
-  'PanelLeftOpen',
   'ExternalLink',
   'X',
   'Theater',

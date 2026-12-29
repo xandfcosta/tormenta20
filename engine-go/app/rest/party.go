@@ -42,13 +42,21 @@ func NewParty(
 	}
 }
 
-// StartScene é o gesto "Iniciar cena" INTEIRO: a cena abre E o grupo recebe o que COMEÇA com ela.
+// StartScene é o gesto "Iniciar cena" INTEIRO: a cena abre E o grupo recebe o que COMEÇA com ela. Com outra em curso,
+// ela a encerra (p252), e o que durava por aquela acaba antes na ficha.
 func (p Party) StartScene(
 	ctx context.Context, who app.Caller, campaignID, sessionID int64, kind live.SceneKind,
 ) (*live.SessionRuntimeState, error) {
 	return p.decide(ctx, who, campaignID, sessionID, partyGesture{
 		event: events.SceneStarted{SessionID: sessionID}, verb: "começar a cena",
-		onSheet:   func(d *sheet.Decision) error { return d.BeginScene() },
+		onSheet: func(s *live.SessionRuntimeState, d *sheet.Decision) error {
+			if s.InScene() {
+				if err := d.EndScene(p.catalogs); err != nil {
+					return err
+				}
+			}
+			return d.BeginScene()
+		},
 		onSession: func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind) },
 	})
 }
@@ -77,7 +85,9 @@ func (p Party) ExpireScene(
 	})
 }
 
-func (p Party) endsTheScene(d *sheet.Decision) error { return d.EndScene(p.catalogs) }
+func (p Party) endsTheScene(_ *live.SessionRuntimeState, d *sheet.Decision) error {
+	return d.EndScene(p.catalogs)
+}
 
 // RestForTheDay encerra o dia de cada ficha e dá a noite de sono. A sessão não muda: o PV e o PM moram na ficha, e a
 // fila os busca lá.
@@ -86,7 +96,7 @@ func (p Party) RestForTheDay(
 ) (*live.SessionRuntimeState, error) {
 	return p.decide(ctx, who, campaignID, sessionID, partyGesture{
 		event: events.VitalsChanged{SessionID: sessionID}, verb: "descansar",
-		onSheet: func(d *sheet.Decision) error {
+		onSheet: func(_ *live.SessionRuntimeState, d *sheet.Decision) error {
 			if err := d.EndDay(p.catalogs); err != nil {
 				return err
 			}
@@ -100,7 +110,7 @@ func (p Party) RestForTheDay(
 type partyGesture struct {
 	event     events.Event
 	verb      string
-	onSheet   func(*sheet.Decision) error
+	onSheet   func(*live.SessionRuntimeState, *sheet.Decision) error
 	onSession func(*live.SessionRuntimeState) ([]live.SessionFact, error)
 }
 
@@ -122,7 +132,7 @@ func (p Party) decide(
 			for _, member := range members {
 				decision, err := sheets.Decision(ctx, member.characterID)
 				if err == nil {
-					err = gesture.onSheet(decision)
+					err = gesture.onSheet(s, decision)
 				}
 				if err != nil {
 					return nil, nil, fmt.Errorf("%s não pôde %s, e nada mudou para ninguém: %w", member.name, gesture.verb, err)

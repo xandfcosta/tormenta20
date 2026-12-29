@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { boxOf, dragBy, headOf, moduleOf } from './support/desk'
 import { sendGesture } from './support/gesture'
 import { setTheTable, test } from './support/table'
 
@@ -10,31 +11,6 @@ import { setTheTable, test } from './support/table'
  * uma página recarregada.
  */
 test.use({ storageState: '.auth/user.json', viewport: { width: 1440, height: 900 } })
-
-const moduleOf = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
-const headOf = (page: Page, name: string) => moduleOf(page, name).locator('> .ds-desk-head')
-
-async function boxOf(target: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
-  // O módulo ANDA até a vaga: a caixa só vale parada.
-  let last = ''
-  await expect
-    .poll(async () => {
-      const now = JSON.stringify(await target.boundingBox())
-      const still = now === last
-      last = now
-      return still
-    })
-    .toBe(true)
-  return JSON.parse(last)
-}
-
-async function dragBy(page: Page, from: Locator, dx: number, dy: number, at = { x: 90, y: 16 }): Promise<void> {
-  const box = await boxOf(from)
-  await page.mouse.move(box.x + at.x, box.y + at.y)
-  await page.mouse.down()
-  await page.mouse.move(box.x + at.x + dx, box.y + at.y + dy, { steps: 6 })
-  await page.mouse.up()
-}
 
 /** Onde a Fila está em relação ao Tabuleiro: a mesa anda sozinha para manter a cabeça de quem foi solto à vista. */
 async function queueFromBoard(page: Page): Promise<{ x: number; y: number }> {
@@ -88,32 +64,6 @@ test('mudar o tamanho empurra o vizinho, e as setas fazem o mesmo na alça', asy
   // Pela seta, a Fila PULA o Tabuleiro: na vaga mais perto ela voltaria sempre para onde estava.
   await page.keyboard.press('ArrowRight')
   expect((await queueFromBoard(page)).x, 'a seta não levou a Fila para o outro lado').toBeGreaterThan(0)
-})
-
-test('recolher a Fila a esconde e dá o espaço dela ao Tabuleiro, e abrir devolve os dois', async ({ page, table }) => {
-  await setTheTable(page, table)
-  const [queue, board] = [moduleOf(page, 'Fila'), moduleOf(page, 'Tabuleiro')]
-  const before = await boxOf(board)
-  await page.getByRole('button', { name: 'Recolher a fila' }).click()
-  await expect(queue, 'a Fila recolhida continuou na tela').toBeHidden()
-  const rail = await boxOf(page.getByRole('button', { name: 'Abrir a fila' }))
-  const wide = await boxOf(board)
-  expect(wide.width, 'o Tabuleiro não ganhou o espaço da Fila').toBeGreaterThan(before.width + 200)
-  expect(wide.x, 'o Tabuleiro ficou debaixo da faixa da Fila').toBeGreaterThanOrEqual(rail.x + rail.width)
-  expect(wide.x + wide.width).toBeCloseTo(before.x + before.width, 0)
-
-  await page.getByRole('button', { name: 'Abrir a fila' }).click()
-  await expect(queue).toBeVisible()
-  expect(await boxOf(board)).toEqual(before)
-
-  // ARRUMAR qualquer módulo com ela recolhida fixa o Tabuleiro no lugar dela: ao abrir, ela procura outra vaga.
-  await page.getByRole('button', { name: 'Recolher a fila' }).click()
-  await page.getByRole('button', { name: /^Notificações:/ }).click()
-  await page.getByRole('button', { name: 'Pôr as notificações na mesa' }).click()
-  await page.getByRole('button', { name: 'Abrir a fila' }).click()
-  const [reopened, fixed] = [await boxOf(queue), await boxOf(board)]
-  const apart = reopened.x >= fixed.x + fixed.width || reopened.x + reopened.width <= fixed.x || reopened.y >= fixed.y + fixed.height || reopened.y + reopened.height <= fixed.y
-  expect(apart, 'a Fila abriu por cima do Tabuleiro').toBe(true)
 })
 
 test('o gesto é de quem está debaixo do ponteiro: o mapa anda sozinho, e a mesa anda no vão', async ({ page, table }) => {
@@ -173,8 +123,8 @@ test('as notificações vão para a mesa como módulo, e o sino leva até elas',
   await bell.click()
   await expect(inbox, 'o sino não levou até o módulo').toBeInViewport()
 
-  await inbox.getByRole('button', { name: 'Tirar as notificações da mesa' }).click()
-  await expect(inbox).toBeHidden()
+  await inbox.getByRole('button', { name: 'Tirar da mesa: Notificações' }).click()
+  await expect(headOf(page, 'Notificações')).toBeHidden()
   await bell.click()
   await expect(page.getByText('Nada esperando você.'), 'o painel do sino não voltou').toBeVisible()
 })

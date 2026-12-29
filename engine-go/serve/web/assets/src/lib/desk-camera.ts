@@ -68,7 +68,7 @@ export class DeskCamera {
     const all = boundsOf([...shown, seen])
     mini.setAttribute('viewBox', `${all.x - 1} ${all.y - 1} ${all.w + 2} ${all.h + 2}`)
     mini.replaceChildren(
-      ...[...shown.map((module) => ({ ...module, kind: module.id as string })), { ...seen, kind: 'view' }].map((area) => {
+      ...[...shown.map((module) => ({ ...module, kind: module.id })), { ...seen, kind: 'view' }].map((area) => {
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
         for (const [name, value] of Object.entries({ x: area.x, y: area.y, width: area.w, height: area.h })) rect.setAttribute(name, String(value))
         rect.setAttribute('data-kind', area.kind)

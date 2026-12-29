@@ -43,24 +43,7 @@ templ sessionConfig(v View) {
 					Salvar
 				}
 			</div>
-			if v.Status != "active" {
-				@adjustRow("Iniciar sessão", "A mesa passa a ver a partida ao vivo.") {
-					@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-on:click": sessionStatusPatch(v, "active")}) {
-						if v.Status == "ended" {
-							Reabrir
-						} else {
-							Iniciar
-						}
-					}
-				}
-			}
-			if v.Status == "active" {
-				@adjustRow("Encerrar sessão", "A partida sai do ar para a mesa. A campanha e as fichas ficam como estão.") {
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('session-config').close(); " + sessionStatusPatch(v, "ended")}) {
-						Encerrar
-					}
-				}
-			}
+			@sessionCycleRow(v)
 			// REINICIAR fica ao lado de ENCERRAR de propósito, e é por isso que as
 			// duas frases dizem o que ACONTECE: os dois verbos se parecem e fazem
 			// coisas diferentes, e é aqui que a confusão custaria a noite de alguém.

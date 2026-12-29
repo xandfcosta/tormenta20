@@ -113,3 +113,11 @@ func bellLabel(waiting int) string {
 	}
 	return fmt.Sprintf("Notificações: %d esperando", waiting)
 }
+
+// bellSignals leva a conta ao sino: `$gm_waiting` é o número, e `$gm_bell` o nome dele. O remendo da linha do turno
+// troca o atributo, e o Datastar o reaplica. Um `data-effect` que escrevesse os dois se realimentava e travava a página.
+//
+//	bellSignals(1) // {gm_waiting: 1, gm_bell: "Notificações: 1 esperando"}
+func bellSignals(waiting int) string {
+	return fmt.Sprintf("{gm_waiting: %d, gm_bell: %q}", waiting, bellLabel(waiting))
+}

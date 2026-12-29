@@ -393,6 +393,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	if sess.Title.Valid {
 		view.Title = sess.Title.String
 	}
+	view.StartedAt = clockOf(sess.Startedat.String)
 	// O tabuleiro passa pelo MESMO gargalo por papel que a fila: o `BoardForRole`
 	// é para o mapa o que o `StateForRole` é para a lista, e é ele que tira as
 	// peças escondidas antes de a cena existir. A saúde vem do estado JÁ

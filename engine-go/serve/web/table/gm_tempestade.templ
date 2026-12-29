@@ -20,7 +20,7 @@ templ gmTempestadeScene(v View) {
 		id="table"
 		class="ds-session"
 		data-attr:style={ dragOffsetStyle }
-		data-signals="{gm_queue_open: true, gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false, gm_inbox_open: false}"
+		data-signals="{gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false, gm_inbox_open: false}"
 	>
 		@newVersionNotice()
 		@gmHeader(v)
@@ -41,6 +41,8 @@ templ gmTempestadeScene(v View) {
 			@gmTurnBar(v)
 			@gmInbox(v)
 		</div>
+		@gmModulesMenu(v)
+		@gmSessionPanel(v)
 		@gmMenu(v)
 		@gmAddDialog(v)
 		@gmConditionPicker(v)
@@ -50,18 +52,21 @@ templ gmTempestadeScene(v View) {
 	</main>
 }
 
-// gmHeader é o cabeçalho da sessão do jogador com o selo "Mestre", as páginas à
-// parte e um ⋯ só. A faixa é a mesma, sem "você".
+// gmHeader é o cabeçalho da sessão do jogador com o selo "Mestre" e as páginas à
+// parte. No desktop o indicador abre a sessão e ao lado dele está o menu de
+// módulos; no celular os dois saem, e o que era deles está no ⋯. A faixa é a
+// mesma, sem "você".
 templ gmHeader(v View) {
 	<header id="table-header" class="ds-session-head">
 		<div class="ds-session-line" aria-live="polite">
-			<span class="ds-live" role="img" aria-label="Ao vivo"></span>
-			<span class="ds-row-meta ds-gm-where">{ gmWhere(v) }</span>
+			@gmSessionIndicator(v)
 			<span class="ds-gm-seal">Mestre</span>
+			@ds.IconButton(ds.ButtonGhost, "Grid2x2Plus", "Módulos", templ.Attributes{"type": "button", "popovertarget": "gm-modules", "data-gm-wide": true})
+			@gmDock(v, dockTop)
 			<span class="ds-session-spacer"></span>
 			@ui.BookSearchButton()
 			@gmSidePages(v)
-			@ds.IconButton(ds.ButtonGhost, "Ellipsis", "Cena, descanso e sessão", templ.Attributes{"type": "button", "commandfor": "gm-menu", "command": "show-modal"})
+			@ds.IconButton(ds.ButtonGhost, "Ellipsis", "Cena, descanso e sessão", templ.Attributes{"type": "button", "commandfor": "gm-menu", "command": "show-modal", "data-gm-narrow": true})
 		</div>
 		@endlessStrip(v)
 	</header>
@@ -75,7 +80,9 @@ templ gmTurnBar(v View) {
 			@gmDueRolls(v)
 		}
 		if v.GM != nil {
-			@gmBell(requestsWaiting(v))
+			// ANTES do sino, que os lê: na ordem inversa ele nasceria sem nome.
+			<span hidden data-signals={ bellSignals(requestsWaiting(v)) }></span>
+			@gmDock(v, dockBottom)
 			<span class="ds-row-meta ds-gm-turn-what" aria-live="polite">{ v.GM.Counter }</span>
 			<p class="ds-help ds-reg-error" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {
@@ -117,7 +124,6 @@ templ gmQueue(v View) {
 				<span>{ queueTitle(v) }</span>
 				<span class="ds-gm-head-acts">
 					@ds.IconButton(ds.ButtonSecondary, "UserPlus", "Adicionar à fila", templ.Attributes{"type": "button", "commandfor": "gm-add", "command": "show-modal"})
-					@ds.IconButton(ds.ButtonGhost, "PanelLeftClose", "Recolher a fila", templ.Attributes{"type": "button", "data-gm-collapse": true, "data-on:click": "$gm_queue_open = false"})
 				</span>
 			</div>
 			for _, row := range v.Queue {
@@ -300,7 +306,7 @@ templ gmPoolEditor(v View, row tableRow, pool, label, kind string, b *tableBar) 
 	}
 }
 
-// gmMenu é o ⋯: a cena, os descansos e a sessão — o que acontece poucas vezes
+// gmMenu é o ⋯ do CELULAR: a cena, os descansos e a sessão — o que acontece poucas vezes
 // por noite. É REGIÃO (`table-gm-menu`) porque muda com a cena: sem o remendo,
 // o "Encerrar a cena" só apareceria depois de recarregar a página.
 templ gmMenu(v View) {
@@ -341,17 +347,7 @@ templ gmMenu(v View) {
 		}
 		@gmExtendedDialog(v)
 		@ds.Dialog("gm-day-rest", "Descanso de dia", nil) {
-			<p class="ds-help">A qualidade do descanso decide quanto o grupo recupera de PV e PM (p106).</p>
-			@ds.Segmented("Qualidade do descanso") {
-				for _, q := range restOptions {
-					@ds.SegmentedOption(false, templ.Attributes{"data-attr:aria-pressed": fmt.Sprintf("$rest_quality === %q ? 'true' : 'false'", q.Value), "data-on:click": fmt.Sprintf("$rest_quality = %q", q.Value)}) {
-						{ q.Label }
-					}
-				}
-			}
-			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('gm-day-rest').close(); document.getElementById('gm-menu').close(); " + tableCommand(v, "POST", "descanso/dia")}) {
-				Descansar
-			}
+			@dayRestChoice(v, "document.getElementById('gm-day-rest').close(); document.getElementById('gm-menu').close(); ")
 		}
 	</div>
 }

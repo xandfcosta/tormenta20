@@ -24,6 +24,8 @@ var gmRegionNames = []string{
 	"table-extended",
 	"table-extended-marks",
 	"table-banner",
+	"table-scene",
+	"table-session-panel",
 	"table-tracker",
 	"table-commands",
 	"table-board",

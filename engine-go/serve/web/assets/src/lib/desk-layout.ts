@@ -4,12 +4,15 @@
  * Quem é solto em cima de outro procura a vaga mais perto e não desmancha o que os outros arrumaram; quem CRESCE
  * empurra o vizinho, porque aí quem pediu o espaço foi a pessoa.
  */
-const MODULES = ['queue', 'board', 'inbox'] as const
-export type ModuleId = (typeof MODULES)[number]
-export type DeskModule = { id: ModuleId; x: number; y: number; w: number; h: number }
+export type DeskModule = { id: string; x: number; y: number; w: number; h: number }
 export type Point = { x: number; y: number }
 export type Camera = { x: number; y: number; z: number }
-export type SavedDesk = { modules: DeskModule[]; camera: Camera }
+export const SIDES = ['left', 'top', 'bottom', 'right'] as const
+export type Side = (typeof SIDES)[number]
+/** Em que borda ou barra está o ícone de CADA módulo, inclusive o de quem está na mesa: é para lá que ele volta. */
+export type Docks = Record<Side, string[]>
+/** `arranged` é falso enquanto ninguém arrumou a mesa: ela acompanha a janela, e os lugares guardados não valem. */
+export type SavedDesk = { modules: DeskModule[]; camera: Camera; docks: Docks; arranged: boolean }
 type Area = { x: number; y: number; w: number; h: number }
 
 /** O lado da célula e o vão entre dois módulos, em pixels da mesa. */
@@ -18,8 +21,6 @@ export const GAP = 8
 const SMALLEST = { w: 5, h: 4 }
 /** As células da Fila ao abrir: a largura que ela tinha quando era coluna. */
 const QUEUE_CELLS = 8
-/** A borda que a faixa da Fila recolhida ocupa: 3rem e o vão dela. */
-const RAIL = 48 + GAP
 const SEARCH_RADIUS = 60
 const ZOOM = { min: 0.25, max: 1.5 }
 
@@ -52,7 +53,7 @@ function ringAround(from: Area, radius: number): { x: number; y: number; far: nu
 }
 
 /** O tamanho novo de um módulo, com quem estava no caminho empurrado para a direita ou para baixo. */
-export function resized(modules: DeskModule[], id: ModuleId, size: { w: number; h: number }): DeskModule[] {
+export function resized(modules: DeskModule[], id: string, size: { w: number; h: number }): DeskModule[] {
   const next = modules.map((module) => ({ ...module }))
   const grown = next.find((module) => module.id === id)
   if (!grown) return next
@@ -80,15 +81,22 @@ export function boundsOf(areas: Area[]): Area {
   return { x, y, w: Math.max(...areas.map((area) => area.x + area.w)) - x, h: Math.max(...areas.map((area) => area.y + area.h)) - y }
 }
 
-/** A mesa de quem nunca a arrumou: a Fila à esquerda, ou só a faixa dela, e o Tabuleiro no resto, sem sobra. */
-export function firstLayout(view: { width: number; height: number }, queueOpen: boolean): DeskModule[] {
+/** A mesa de quem nunca a arrumou: a Fila à esquerda e o Tabuleiro no resto, sem sobra. Quem saiu dela deixa o lugar. */
+export function firstLayout(view: { width: number; height: number }, onDesk: string[]): DeskModule[] {
   const cells = (pixels: number) => (pixels - GAP) / CELL
   const h = Math.max(SMALLEST.h, cells(view.height))
-  const boardFrom = queueOpen ? QUEUE_CELLS : RAIL / CELL
-  return [
+  const boardFrom = onDesk.includes('queue') ? QUEUE_CELLS : 0
+  const opening = [
     { id: 'queue', x: 0, y: 0, w: QUEUE_CELLS, h },
     { id: 'board', x: boardFrom, y: 0, w: Math.max(SMALLEST.w, cells(view.width) - boardFrom), h },
   ]
+  return opening.filter((module) => onDesk.includes(module.id))
+}
+
+/** As bordas e barras com o ícone `id` em `side`, antes do que está em `index`. */
+export function dockedAt(docks: Docks, id: string, side: Side, index: number): Docks {
+  const without = (each: Side) => docks[each].filter((other) => other !== id)
+  return { left: without('left'), top: without('top'), bottom: without('bottom'), right: without('right'), [side]: without(side).toSpliced(index, 0, id) }
 }
 
 /** A câmera que mostra `area` inteira no meio da janela, sem ampliar além de 100%. */
@@ -126,15 +134,21 @@ export function jumpOver(modules: DeskModule[], moved: DeskModule, step: Point):
   return modules.map((module) => (module.id === moved.id ? landed : module))
 }
 
-/** O arranjo guardado, ou `null` quando não há um que sirva: um storage estragado não pode esconder a Fila. */
-export function readSaved(raw: string | null): SavedDesk | null {
+/**
+ * O arranjo guardado, ou `null` quando não há um que sirva. Um módulo que saiu do app sai do arranjo, e um que entrou
+ * depois ganha o ícone onde o servidor o põe: nada guardado esconde um módulo.
+ */
+export function readSaved(raw: string | null, opening: Docks): SavedDesk | null {
   try {
-    const saved = JSON.parse(raw ?? 'null') as SavedDesk | null
+    const saved = JSON.parse(raw ?? 'null') as (Omit<SavedDesk, 'docks' | 'arranged'> & Partial<SavedDesk>) | null
     if (!saved) return null
-    const numbers = saved.modules.flatMap((m) => [m.x, m.y, m.w, m.h]).concat(saved.camera.x, saved.camera.y, saved.camera.z)
-    const known = saved.modules.every((m) => MODULES.includes(m.id))
-    const whole = (['queue', 'board'] as const).every((id) => saved.modules.some((m) => m.id === id))
-    return known && whole && numbers.every(Number.isFinite) && saved.camera.z > 0 ? saved : null
+    const known = SIDES.flatMap((side) => opening[side])
+    const modules = saved.modules.filter((module) => known.includes(module.id))
+    const numbers = modules.flatMap((m) => [m.x, m.y, m.w, m.h]).concat(saved.camera.x, saved.camera.y, saved.camera.z)
+    if (!numbers.every(Number.isFinite) || saved.camera.z <= 0) return null
+    let docks = opening
+    for (const side of SIDES) for (const id of saved.docks?.[side] ?? []) if (known.includes(id)) docks = dockedAt(docks, id, side, known.length)
+    return { modules, camera: saved.camera, docks, arranged: saved.arranged ?? true }
   } catch {
     return null
   }
