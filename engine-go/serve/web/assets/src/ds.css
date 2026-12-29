@@ -6233,6 +6233,14 @@
       justify-content: space-between;
     }
     /* AS NOTIFICAÇÕES como módulo: a caixa perde a moldura e enche o módulo, que já tem cabeça. */
+    /* AS CASAS em que a criatura arrastada cairia. */
+    .ds-creature-mark:not([hidden]) {
+      position: fixed;
+      z-index: 13;
+      border: 2px solid var(--ds-action);
+      background: color-mix(in srgb, var(--ds-action) 30%, transparent);
+      pointer-events: none;
+    }
     /* A CRIATURA aberta cobre o módulo do Bestiário, e não a janela: ali dentro o `fixed` se prende na mesa. */
     [data-module='bestiary'] .ds-gm-overlay {
       position: absolute;

@@ -7,11 +7,14 @@ import (
 
 	"t20engine/app"
 	"t20engine/app/initiative"
+	"t20engine/domain/board"
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 	"t20engine/serve/web/master"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/starfederation/datastar-go/datastar"
 
@@ -106,10 +109,12 @@ func (s Scene) handleBestiaryTable(w http.ResponseWriter, r *http.Request) {
 func entryDraft(m book.Entry) ui.SignalPatch {
 	return ui.SignalPatch{}.
 		Number("entry_hp", m.HP).
-		Number("entry_initiative", rand.IntN(20)+1).
+		Number("entry_initiative", rollsInitiative()).
 		Number("entry_copies", 1).
 		Text("draft_of", m.ID)
 }
+
+func rollsInitiative() int { return rand.IntN(20) + 1 }
 
 // signalsDraft lê de QUAL criatura o rascunho na tela é.
 func signalsDraft(r *http.Request) string {
@@ -231,4 +236,36 @@ func (s Scene) tableGmOrRefusal(w http.ResponseWriter, r *http.Request) (int64, 
 		return 0, 0, false
 	}
 	return campaignID, sessionID, true
+}
+
+// creatureDropAttr leva à rota a criatura que a ilha recebeu no mapa. A casa vem medida dela (`lib/creature-drop.ts`): o
+// arrasto nativo do navegador não passa pelas camadas de clique do tabuleiro.
+func creatureDropAttr(v View) templ.Attributes {
+	return templ.Attributes{"data-on:creature-dropped": fmt.Sprintf(
+		"@post('%s/tabuleiro/criatura', {payload: {dropped_creature: evt.detail.creature, from: evt.detail.square}})", v.SessionBase())}
+}
+
+// dropsCreature põe na fila e no mapa a criatura que o mestre soltou numa casa, com o PV do livro e um d20 rolado de
+// iniciativa: os mesmos números com que o ajuste do Pôr na fila nasce.
+func dropsCreature(st Scene, c commandCtx) (*board.BoardState, error) {
+	c.R.Body = http.MaxBytesReader(nil, c.R.Body, 1<<20)
+	var signals struct {
+		Creature string        `json:"dropped_creature"`
+		Square   engine.Square `json:"from"`
+	}
+	if err := datastar.ReadSignals(c.R, &signals); err != nil {
+		return nil, fmt.Errorf("não entendi a criatura solta no mapa: %v", err)
+	}
+	m := book.EntryByID(signals.Creature)
+	if m == nil {
+		return nil, fmt.Errorf("criatura %q não está no bestiário", signals.Creature)
+	}
+	rolled, hp := int64(rollsInitiative()), int64(m.HP)
+	row, err := st.queue.CreatureRow(initiative.EntryRequest{
+		Label: m.Name, Initiative: &rolled, Kind: "npc", MonsterID: m.ID, HpCurrent: &hp, HpMax: &hp,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return st.gestures.JoinOnMap(c.R.Context(), c.SessionID, c.BoardID, row, book.SizeName(m.Size), signals.Square)
 }

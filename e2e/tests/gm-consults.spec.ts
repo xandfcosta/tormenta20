@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { headOf, moduleOf } from './support/desk'
+import { boxOf, headOf, moduleOf } from './support/desk'
 import { setTheTable, test } from './support/table'
 
 /**
@@ -126,4 +126,24 @@ test('um módulo se arrasta para fora da janela, e o que vem de outra cai onde f
   }, carried.types)
   await closed
   await expect(headOf(page, 'Perigos')).toBeInViewport()
+})
+
+test('a criatura arrastada do Bestiário entra na fila e pousa na casa em que foi solta', async ({ page, table }) => {
+  await setTheTable(page, table)
+  await page.getByRole('button', { name: 'Bestiário', exact: true }).click()
+  const filtered = page.waitForResponse((response) => response.url().includes('/bestiario'))
+  await moduleOf(page, 'Bestiário').getByRole('searchbox').fill('ogro')
+  await filtered
+  const row = moduleOf(page, 'Bestiário').getByRole('link', { name: /^Ogro\b/ })
+  const scene = page.locator('.board-scene')
+  const at = { x: 420, y: 330 }
+  await row.dragTo(scene, { targetPosition: at })
+
+  await expect(page.getByRole('button', { name: 'Abrir Ogro' }), 'não entrou na fila').toBeVisible()
+  const [token, map] = [await boxOf(page.locator('.board-token')), await boxOf(scene)]
+  const dropped = { x: map.x + at.x, y: map.y + at.y }
+  // A casa em que caiu é a do alto à esquerda da peça, que é Grande e ocupa duas de lado.
+  expect(dropped.x >= token.x - 2 && dropped.x <= token.x + token.width / 2 + 2, `a peça está em x=${token.x}, solta em ${dropped.x}`).toBe(true)
+  expect(dropped.y >= token.y - 2 && dropped.y <= token.y + token.height / 2 + 2, `a peça está em y=${token.y}, solta em ${dropped.y}`).toBe(true)
+  await expect(page.locator('[data-creature-mark]')).toBeHidden()
 })

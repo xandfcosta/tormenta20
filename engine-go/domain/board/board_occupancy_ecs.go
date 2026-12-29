@@ -101,6 +101,23 @@ func squareIsTaken(w *ecs.World, x, y int) bool {
 	return taken
 }
 
+// PlaceToken põe a peça no quadrado que ela pede, ou no vazio mais perto dele quando já há alguém ali.
+//
+// O ALVO PRIMEIRO, e só depois a vizinhança. O `freeSpotNear` começa no anel
+// 1 e nunca olha o próprio quadrado — ele foi escrito para o duplicar, onde
+// pousar EM CIMA da original é justamente o que não se quer. Aqui o alvo é o
+// alvo: quem apertou CTRL+V, ou soltou a criatura, está olhando para aquele
+// quadrado, e sem esta conta a peça pousaria na primeira casa do anel de fora.
+//
+//	PlaceToken(b, BoardToken{Label: "Ogro", X: 4, Y: 2}, newID)
+func PlaceToken(b *BoardState, t BoardToken, newID func() string) error {
+	if plano := occupancyWorldOf(b); squareIsTaken(plano, t.X, t.Y) {
+		spot := freeSpotNear(plano, boardSpot{x: t.X, y: t.Y})
+		t.X, t.Y = spot.x, spot.y
+	}
+	return AddToken(b, t, newID)
+}
+
 // freeSpotNear devolve o quadrado livre mais próximo, em anéis.
 //
 // AO LADO do original, e não na fileira de entrada: quem duplica o zumbi que

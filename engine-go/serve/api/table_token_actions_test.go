@@ -731,3 +731,67 @@ func tokenNamed(t *testing.T, f sceneFixture, tokenID string) *board.BoardToken 
 	}
 	return nil
 }
+
+// A CRIATURA SOLTA NO MAPA entra na fila e no quadrado em que caiu, no mesmo commit, com os números do livro. O caso
+// guarda também que as duas pontas são a MESMA linha: a segunda chega numerada nos dois lugares.
+func TestTheCreatureDroppedOnTheMapJoinsTheQueueOnThatSquare(t *testing.T) {
+	f := newSceneFixture(t)
+	f.seedOpenBoard(t, "stone")
+	before := len(stateOf(t, f.s.sessions, f.sessionID).Initiative)
+	for _, x := range []string{"6", "9"} {
+		f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/criatura", `{"dropped_creature":"ogro","from":{"x":`+x+`,"y":7}}`)
+	}
+
+	queue := stateOf(t, f.s.sessions, f.sessionID).Initiative
+	tokens := nowBoard(t, f).Tokens
+	if len(queue) != before+2 || len(tokens) != 2 {
+		t.Fatalf("a fila tem %d linhas e o mapa %d peças, esperado %d e 2", len(queue), len(tokens), before+2)
+	}
+	byID := map[string]live.InitiativeEntry{}
+	for _, row := range queue {
+		byID[row.ID] = row
+	}
+	for i, want := range []struct {
+		label string
+		x     int
+	}{{"Ogro", 6}, {"Ogro 2", 9}} {
+		token := tokens[i]
+		if token.EntryID == nil {
+			t.Fatalf("a peça %q não aponta para a fila", token.Label)
+		}
+		row := byID[*token.EntryID]
+		if token.Label != want.label || row.Label != want.label {
+			t.Errorf("a peça se chama %q e a linha %q, esperado %q nas duas", token.Label, row.Label, want.label)
+		}
+		if token.X != want.x || token.Y != 7 {
+			t.Errorf("%s caiu em (%d,%d), esperado (%d,7)", want.label, token.X, token.Y, want.x)
+		}
+		// O Ogro é Grande e ocupa 2×2 (Tabela 1-21, p107).
+		if token.Footprint != 2 {
+			t.Errorf("%s ocupa %d quadrado(s) de lado, esperado 2", want.label, token.Footprint)
+		}
+		if row.HpMax == nil || *row.HpMax != 130 || row.MonsterID == nil || *row.MonsterID != "ogro" {
+			t.Errorf("%s entrou sem os números do livro: %+v", want.label, row)
+		}
+	}
+}
+
+// A criatura que não entra no mapa não fica na fila, e quem não é o mestre não a põe em lugar nenhum.
+func TestTheRefusedCreatureDropLeavesTheQueueAlone(t *testing.T) {
+	f := newSceneFixture(t)
+	before := len(stateOf(t, f.s.sessions, f.sessionID).Initiative)
+	dropped := `{"dropped_creature":"ogro","from":{"x":1,"y":1}}`
+
+	f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/tabuleiro/criatura", dropped)
+	if now := len(stateOf(t, f.s.sessions, f.sessionID).Initiative); now != before {
+		t.Errorf("sem tabuleiro aberto, a fila passou de %d para %d linhas", before, now)
+	}
+	if rec := f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/tabuleiro/criatura", dropped); rec.Code != http.StatusForbidden {
+		t.Errorf("o jogador soltou uma criatura no mapa e levou %d, esperado 403", rec.Code)
+	}
+	f.seedOpenBoard(t, "stone")
+	refused := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/criatura", `{"dropped_creature":"grifo-de-neon","from":{"x":1,"y":1}}`)
+	if !strings.Contains(refused, "não está no bestiário") {
+		t.Errorf("a criatura que não existe não foi recusada:\n%s", refused)
+	}
+}

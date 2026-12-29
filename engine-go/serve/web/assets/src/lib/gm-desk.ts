@@ -1,3 +1,4 @@
+import { receiveCreatures } from '@/lib/creature-drop'
 import { DeskCamera, HINT_MS } from '@/lib/desk-camera'
 import { DeskDocks } from '@/lib/desk-docks'
 import { DeskGestures } from '@/lib/desk-gestures'
@@ -77,6 +78,8 @@ export class GmDesk {
     document.addEventListener('click', (event) => this.onClick(event), true)
     window.addEventListener('pagehide', () => this.saveTimer && this.save())
     this.windows.listen()
+    const mark = document.querySelector<HTMLElement>('[data-creature-mark]')
+    if (mark) receiveCreatures(mark, (text) => this.camera.hint(text))
     this.fitToView()
     this.greetWindows()
   }

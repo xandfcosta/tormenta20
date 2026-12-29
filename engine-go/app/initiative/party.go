@@ -117,6 +117,18 @@ func (q Queue) JoinCreature(
 	if copies < 1 || copies > MaxCopies {
 		return nil, fmt.Errorf("quantas %d está fora da faixa de 1 a %d", copies, MaxCopies)
 	}
+	row, err := q.CreatureRow(requested)
+	if err != nil {
+		return nil, err
+	}
+	return q.sessions.JoinQueue(ctx, sessionID, slices.Repeat([]live.InitiativeEntry{row}, copies)...)
+}
+
+// CreatureRow é a linha sem ficha conferida e montada, sem entrar em lugar nenhum: é de quem a grava junto de outra
+// coisa, como a criatura solta no mapa (`boards.Gestures.JoinOnMap`).
+//
+//	row, err := queue.CreatureRow(initiative.EntryRequest{Label: "Goblin", Initiative: &d20, Kind: "npc"})
+func (q Queue) CreatureRow(requested EntryRequest) (live.InitiativeEntry, error) {
 	draft := live.CombatantDraft{Label: requested.Label, Kind: requested.Kind}
 	if requested.Initiative != nil {
 		draft.Initiative = int(*requested.Initiative)
@@ -125,13 +137,9 @@ func (q Queue) JoinCreature(
 		draft.HP = *requested.HpMax
 	}
 	if err := live.ValidateCombatantDraft(draft); err != nil {
-		return nil, err
+		return live.InitiativeEntry{}, err
 	}
-	row, err := q.roster.npcEntry(requested)
-	if err != nil {
-		return nil, err
-	}
-	return q.sessions.JoinQueue(ctx, sessionID, slices.Repeat([]live.InitiativeEntry{row}, copies)...)
+	return q.roster.npcEntry(requested)
 }
 
 // BringParty põe na fila, com iniciativa 0, cada combatente que ainda não está lá: todos, ou nenhum

@@ -42,6 +42,7 @@ func (s Scene) TokenActionRoutes(r chi.Router) {
 	// coisa que o cliente sabe e o servidor não — ele não conhece o zoom nem
 	// onde cada pessoa está olhando.
 	r.Post(sessionPattern+"/tabuleiro/colar", s.gmBoardCommand(pastesToken))
+	r.Post(sessionPattern+"/tabuleiro/criatura", s.gmBoardCommand(dropsCreature))
 	r.Post(base+"/voltar", s.gmBoardCommand(wasWhereForTokenBack))
 	r.Post(base+"/editar", s.gmBoardCommand(editsToken))
 	r.Post(base+"/remover", s.gmBoardCommand(removesToken))

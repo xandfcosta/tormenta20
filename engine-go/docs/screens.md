@@ -270,7 +270,8 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
   fora ao abrir, em vez de guardar uma lista que envelhece com a janela fechada.
 - **O que atravessa janelas é o arrasto NATIVO** (`draggable`, `dataTransfer`): o do
   ponteiro para na borda da janela. Durante o arrasto o navegador só mostra os
-  TIPOS, então o que o destino precisa saber antes de soltar vai no tipo.
+  TIPOS, então o que o destino precisa saber antes de soltar vai no tipo
+  (`lib/creature-drop.ts` leva ali o lado da criatura).
 - **De quem é o gesto** decide quem está debaixo do ponteiro quando ele começa: o
   mapa, a lista que rola ou a mesa. Espaço e o botão do meio dão a mesa em
   qualquer lugar.

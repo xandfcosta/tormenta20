@@ -2,7 +2,9 @@ package table
 
 import (
 	"fmt"
+	"strconv"
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/master"
 )
@@ -22,6 +24,8 @@ templ gmEntryList(b master.BestiaryView) {
 			for _, m := range b.Entries {
 				<a
 					class="ds-row ds-gm-entry"
+					data-creature={ m.ID }
+					data-creature-side={ strconv.Itoa(engine.FootprintForSize(book.SizeName(m.Size))) }
 					href={ templ.SafeURL(b.BestiaryBase() + "?criatura=" + m.ID) }
 					data-on:click={ fmt.Sprintf("evt.preventDefault(); $creature = %q; @get('%s')", m.ID, master.OpenTheEntry(b.BestiaryBase())) }
 					if b.Chosen != nil && b.Chosen.ID == m.ID {

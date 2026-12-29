@@ -334,17 +334,8 @@ func PasteToken(b *BoardState, template BoardToken, loop *live.InitiativeEntry, 
 	// entre abas, para um quadrado de outro mapa.
 	dup.CameFrom = nil
 	dup.Label = nextInstanceLabel(b, template.Label)
-	// O ALVO PRIMEIRO, e só depois a vizinhança. O `freeSpotNear` começa no anel
-	// 1 e nunca olha o próprio quadrado — ele foi escrito para o duplicar, onde
-	// pousar EM CIMA da original é justamente o que não se quer. No colar o alvo
-	// é o alvo: quem apertou CTRL+V está olhando para aquele quadrado, e sem
-	// esta linha a cópia pousaria na primeira casa do anel de fora.
 	dup.X, dup.Y = x, y
-	if plano := occupancyWorldOf(b); squareIsTaken(plano, x, y) {
-		spot := freeSpotNear(plano, boardSpot{x: x, y: y})
-		dup.X, dup.Y = spot.x, spot.y
-	}
-	return AddToken(b, dup, newID)
+	return PlaceToken(b, dup, newID)
 }
 
 // RemoveToken tira a peça do tabuleiro. Some em silêncio se ela já não está lá:
