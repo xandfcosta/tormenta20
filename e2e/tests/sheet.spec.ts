@@ -19,6 +19,9 @@ test.use({ storageState: '.auth/user.json' })
 /** O conjurador da semente, o mesmo que o spec do Grimório usa. */
 const CONJURADOR = 'Necromante Nv12 Magias'
 
+/** O herói com mais poderes de ação, com e sem degraus. */
+const PALADINO = 'Paladino Sagrado Nv11'
+
 /** O herói de mochila cheia: armadura vestida, machado e escudo nas mãos. */
 const TANQUE = 'Tanque Placas Nv10'
 
@@ -216,6 +219,43 @@ test('o catalisador que não baixa o custo tira o preço e tranca o Conjurar', a
       for (const spell of learned) await command(`/magias/esquece/${spell}`)
       await page.goto(`${address}?tab=spells`)
       await expect(row).toHaveCount(0)
+    })
+  }
+})
+
+/**
+ * O USAR FECHA A FOLHA DO PODER, e só o navegador vê: aberta, ela cobre no celular a barra de PM, e o toque parece não ter
+ * feito nada. O poder de degraus abre o diálogo deles, e a folha não pode ficar embaixo depois do Confirmar.
+ */
+test('usar um poder pela folha dele a fecha, com e sem degraus', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const address = await sheetOf(page, PALADINO)
+  await page.goto(`${address}?tab=combat`)
+  // O estado, e não o que se vê: a barra do celular e a coluna do desktop dizem o mesmo número.
+  const expectPm = (left: number) => expect(page.locator('body')).toContainText(new RegExp(`${left}\\s*/\\s*38`))
+  const open = (power: string) => page.locator('button.ds-action-row-open', { hasText: power }).first().click()
+
+  try {
+    await open('Luz Sagrada')
+    await page.getByRole('dialog', { name: 'Luz Sagrada' }).getByRole('button', { name: 'Usar Luz Sagrada' }).click()
+    await expect(page.locator('dialog[open]'), 'a folha ficou aberta sobre a barra de PM').toHaveCount(0)
+    await expectPm(37)
+
+    await open('Cura pelas Mãos')
+    await page.getByRole('dialog', { name: 'Cura pelas Mãos' }).getByRole('button', { name: 'Usar Cura pelas Mãos' }).click()
+    await expect(page.getByRole('button', { name: 'Confirmar Cura pelas Mãos' })).toBeVisible()
+    await page.getByRole('button', { name: 'Confirmar Cura pelas Mãos' }).click()
+    await expect(page.locator('dialog[open]'), 'a folha ficou aberta embaixo dos degraus').toHaveCount(0)
+    await expectPm(36)
+  } finally {
+    await tidyUp('os PM do paladino', async () => {
+      const raised = await page.evaluate(async (url) => {
+        const headers = { 'Content-Type': 'application/json', 'Datastar-Request': 'true' }
+        return (await fetch(url, { method: 'POST', headers, body: '{}' })).status
+      }, `${address}/vitais/pm/2?tab=combat`)
+      expect(raised).toBe(200)
+      await page.reload()
+      await expectPm(38)
     })
   }
 })
