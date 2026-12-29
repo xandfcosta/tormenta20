@@ -11,7 +11,7 @@ templ tokenCopyVerbs(v BoardView, p boardToken) {
 		<button type="button" aria-label={ "Duplicar " + p.Label } title="Duplicar" data-on:click={ tokenCommand(v, p.ID, "duplicar") + "; " + closeMenuToken } class="board-token-verb">
 			@ui.Icon("Copy", "size-4")
 		</button>
-		<button type="button" aria-label={ "Copiar " + p.Label + " para colar" } title="Copiar para colar com Ctrl + V" data-on:click={ putsInTheClipboard(v, p, modoSoAPeca, "Ctrl + V cola outra") } class="board-token-verb">
+		<button type="button" aria-label={ "Copiar " + p.Label + " para colar" } title="Copiar para colar" data-on:click={ putsInTheClipboard(v, p, modoSoAPeca, "pronta para colar") } class="board-token-verb">
 			@ui.Icon("ClipboardCopy", "size-4")
 		</button>
 	} else {
