@@ -119,15 +119,22 @@ templ powerLine(v View, row powerRow) {
 // de pagá-lo; o que não é jeito de pagar o Usar (a renda do Título, p55 e p80) mora aqui, ao lado de qualquer Usar, e
 // não como mais um ramo da cadeia, onde excluiria os outros.
 templ powerGesture(v View, row powerRow) {
+	@besideTheIncome(v, row) {
+		@useGesture(v, row)
+	}
+}
+
+// besideTheIncome põe o Receber da renda, quando o poder tem uma, ao lado do gesto do conteúdo.
+templ besideTheIncome(v View, row powerRow) {
 	if row.Income > 0 {
 		<div class="ds-row-gesture-pair">
 			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Receber a renda de " + row.Name, "data-on:click": sheetPost(v, "/poderes/renda/"+row.Command)}) {
 				{ "Receber T$ " + strconv.Itoa(row.Income) }
 			}
-			@useGesture(v, row)
+			{ children... }
 		</div>
 	} else {
-		@useGesture(v, row)
+		{ children... }
 	}
 }
 
@@ -230,8 +237,15 @@ templ powerSheet(v View, row powerRow, id string) {
 	}
 }
 
+// powerSheetFootBody é o gesto da linha, que aqui FECHA a folha: aberta, ela cobre no celular a barra de PM, e o toque parece
+// não ter feito nada (decisão do dono). O gesto que abre outro diálogo também a fecha, ou ela sobraria embaixo depois do
+// Confirmar. O Receber da renda fica de fora: a folha diz o saldo, e é por ele que se vê o toque.
 templ powerSheetFootBody(v View, row powerRow) {
-	@powerGesture(v, row)
+	@besideTheIncome(v, row) {
+		<div class="contents" data-on:click="evt.target.closest('button:enabled') && el.closest('dialog').close()">
+			@useGesture(v, row)
+		</div>
+	}
 }
 
 // useStepsDialog escolhe quantos degraus pagar num USO — a Marca da Presa,
