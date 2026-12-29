@@ -52,7 +52,7 @@ export class DeskDocks {
   }
 
   /**
-   * As notificações são UM nó só, que mora no pé da tela ou no módulo dele, em `module`. No pé, o painel abre
+   * As notificações são UM nó só, que mora no pé da tela ou no módulo dele, em `module`. No pé só os avisos aparecem,
    * junto do sino.
    */
   seatInbox(module: HTMLElement | null): void {
@@ -66,7 +66,6 @@ export class DeskDocks {
       inbox.style.setProperty('--bell-top', `${bell.top}px`)
     }
     if (inbox.parentElement === home) return
-    if (module) inbox.querySelector<HTMLElement>('[data-inbox-close]')?.click()
     home.append(inbox)
     inbox.toggleAttribute('data-placed', module !== null)
   }

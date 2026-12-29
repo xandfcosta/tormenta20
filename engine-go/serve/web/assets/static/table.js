@@ -454,7 +454,7 @@ var oe = class {
 		let t = document.getElementById("gm-inbox"), n = e ? e.querySelector("[data-desk-body]") : document.querySelector(".ds-gm-foot");
 		if (!t || !n) return;
 		let r = this.item("inbox")?.getBoundingClientRect();
-		t.dataset.side = this.sideOf("inbox"), r && (t.style.setProperty("--bell-left", `${r.left}px`), t.style.setProperty("--bell-top", `${r.top}px`)), t.parentElement !== n && (e && t.querySelector("[data-inbox-close]")?.click(), n.append(t), t.toggleAttribute("data-placed", e !== null));
+		t.dataset.side = this.sideOf("inbox"), r && (t.style.setProperty("--bell-left", `${r.left}px`), t.style.setProperty("--bell-top", `${r.top}px`)), t.parentElement !== n && (n.append(t), t.toggleAttribute("data-placed", e !== null));
 	}
 	anchorDrawer(e, t) {
 		let n = this.sideOf(e) ?? "right", [r, i] = [this.item(e)?.getBoundingClientRect(), this.drawer.parentElement?.getBoundingClientRect()];
@@ -756,7 +756,7 @@ var B = class {
 		return this.modules.find((t) => t.id === e);
 	}
 	draw() {
-		if (this.wide.matches || (this.opened = null), this.edges.seat(this.docks, new Set(this.modules.map((e) => e.id)), this.opened), this.seatModules(), this.edges.seatInbox(this.wide.matches && this.find("inbox") ? this.boxOf("inbox") : null), !(!this.wide.matches || this.camera.view.height === 0)) {
+		if (this.wide.matches || (this.opened = null), this.edges.seat(this.docks, new Set(this.modules.map((e) => e.id)), this.opened), this.seatModules(), this.edges.seatInbox(this.wide.matches && (this.find("inbox") || this.opened === "inbox") ? this.boxOf("inbox") : null), !(!this.wide.matches || this.camera.view.height === 0)) {
 			this.desk.setAttribute("data-desk-ready", "");
 			for (let e of this.modules) {
 				let t = this.boxOf(e.id);
@@ -876,16 +876,12 @@ var B = class {
 	onClick(e) {
 		let t = e.target;
 		if (!this.wide.matches) return;
-		if (t.closest("[aria-controls=\"gm-inbox\"]") && this.find("inbox")) {
-			e.preventDefault(), e.stopPropagation(), this.reveal("inbox");
-			return;
-		}
 		let n = t.closest("[data-desk-do]"), [r, i] = [n?.dataset.deskDo, n?.dataset.deskModule];
 		if (r === "in" && this.camera.zoom(1.2), r === "out" && this.camera.zoom(1 / 1.2), r === "reset" && this.camera.zoomBack(), r === "all" && this.modules.length > 0 && this.camera.flyTo(T(C(this.modules), this.camera.view)), r === "undo" && this.undo(), r === "place" && i && this.place(i), r === "remove" && i && this.dock(i), r === "dock" && i) {
 			let e = n?.dataset.dockTo;
 			this.dock(i, w(this.docks, i, e, this.docks[e].length));
 		}
-		r === "open" && i && this.open(i), r === "close" && this.open(null);
+		r === "open" && i && (this.find(i) ? this.reveal(i) : this.open(i)), r === "close" && this.open(null);
 	}
 }, V = 8e3, H = 250, fe = 1500;
 function U(e) {
@@ -898,7 +894,7 @@ function W() {
 	return [...document.querySelectorAll("#gm-inbox > [data-request]")];
 }
 function G() {
-	return document.getElementById("gm-inbox")?.matches("[data-open], [data-placed]") ?? !1;
+	return document.getElementById("gm-inbox")?.hasAttribute("data-placed") ?? !1;
 }
 function K(e, t) {
 	e.toggleAttribute("data-expanded", t), e.querySelector("[data-request-fold]")?.setAttribute("aria-expanded", t ? "true" : "false");
@@ -946,7 +942,7 @@ function ge() {
 		let r = t.closest(".ds-strike-head") && !t.closest("button, a, input");
 		(t.closest("[data-request-fold]") || r) && K(n, !n.hasAttribute("data-expanded"));
 	}), new MutationObserver((e) => {
-		if (e.some((e) => e.attributeName === "data-open" || e.attributeName === "data-placed") && G()) {
+		if (e.some((e) => e.attributeName === "data-placed") && G()) {
 			for (let e of W()) e.removeAttribute("data-fresh");
 			let e = W().filter((e) => U(e) !== "");
 			e[0] && !e.some((e) => e.hasAttribute("data-expanded")) && K(e[0], !0);
@@ -956,11 +952,7 @@ function ge() {
 		subtree: !0,
 		childList: !0,
 		attributes: !0,
-		attributeFilter: [
-			"data-request-key",
-			"data-open",
-			"data-placed"
-		]
+		attributeFilter: ["data-request-key", "data-placed"]
 	}), o(!0);
 }
 //#endregion

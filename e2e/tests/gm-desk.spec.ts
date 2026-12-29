@@ -111,7 +111,7 @@ test('as notificações vão para a mesa como módulo, e o sino leva até elas',
   await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true, inTurn: true })
   const bell = page.getByRole('button', { name: /^Notificações:/ })
   await bell.click()
-  await page.getByRole('button', { name: 'Pôr as notificações na mesa' }).click()
+  await page.getByRole('button', { name: 'Pôr na mesa: Notificações' }).click()
   const inbox = moduleOf(page, 'Notificações')
   await expect(inbox.getByText('Nada esperando você.')).toBeVisible()
 

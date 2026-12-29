@@ -9,7 +9,7 @@
  * nada aqui precisa ser devolvido a cada tique. O que muda por dentro é a `data-request-key` da região: chave nova
  * é pedido novo.
  *
- * O painel aberto é o sinal `$gm_inbox_open`, porque quem o troca é o sino, que o servidor redesenha. No celular
+ * O painel aberto é o `data-placed`, que a mesa infinita põe ao levar as notificações para o módulo delas. No celular
  * nada disto se vê: cada pedido fica no fluxo da mesa, e quem decide é o CSS.
  */
 
@@ -32,9 +32,9 @@ function slots(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>('#gm-inbox > [data-request]')]
 }
 
-/** O painel está à vista: aberto pelo sino, ou posto na mesa infinita como módulo. */
+/** O painel está à vista: na gaveta, ou posto na mesa infinita. */
 function panelIsOpen(): boolean {
-  return document.getElementById('gm-inbox')?.matches('[data-open], [data-placed]') ?? false
+  return document.getElementById('gm-inbox')?.hasAttribute('data-placed') ?? false
 }
 
 function expand(slot: HTMLElement, open: boolean): void {
@@ -125,13 +125,13 @@ export function attachGmInbox(): void {
   // SÓ O QUE ESTÁ DENTRO DAS NOTIFICAÇÕES interessa, e o observador fica no `body` porque ele nunca é remendado. O
   // painel que ABRE leva os avisos embora: fechado de novo, eles não voltam.
   new MutationObserver((records) => {
-    if (records.some((r) => r.attributeName === 'data-open' || r.attributeName === 'data-placed') && panelIsOpen()) {
+    if (records.some((r) => r.attributeName === 'data-placed') && panelIsOpen()) {
       for (const slot of slots()) slot.removeAttribute('data-fresh')
       const waiting = slots().filter((slot) => keyOfRequest(slot) !== '')
       if (waiting[0] && !waiting.some((slot) => slot.hasAttribute('data-expanded'))) expand(waiting[0], true)
     }
     if (records.some((r) => (r.target as Element).closest?.('#gm-inbox'))) look(false)
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-request-key', 'data-open', 'data-placed'] })
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-request-key', 'data-placed'] })
   // O QUE JÁ ESTAVA LÁ ao carregar não é novidade: o sino o conta, e a tela não abre coberta de avisos.
   look(true)
 }

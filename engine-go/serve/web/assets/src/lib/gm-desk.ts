@@ -104,7 +104,7 @@ export class GmDesk {
     // OS ÍCONES primeiro: a gaveta e o painel do sino nascem de onde eles estão.
     this.edges.seat(this.docks, new Set(this.modules.map((module) => module.id)), this.opened)
     this.seatModules()
-    this.edges.seatInbox(this.wide.matches && this.find('inbox') ? this.boxOf('inbox') : null)
+    this.edges.seatInbox(this.wide.matches && (this.find('inbox') || this.opened === 'inbox') ? this.boxOf('inbox') : null)
     if (!this.wide.matches || this.camera.view.height === 0) return
     this.desk.setAttribute('data-desk-ready', '')
     for (const module of this.modules) {
@@ -260,12 +260,6 @@ export class GmDesk {
   private onClick(event: MouseEvent): void {
     const target = event.target as Element
     if (!this.wide.matches) return
-    if (target.closest('[aria-controls="gm-inbox"]') && this.find('inbox')) {
-      event.preventDefault()
-      event.stopPropagation()
-      this.reveal('inbox')
-      return
-    }
     const button = target.closest<HTMLElement>('[data-desk-do]')
     const [act, id] = [button?.dataset.deskDo, button?.dataset.deskModule]
     if (act === 'in') this.camera.zoom(1.2)
@@ -279,7 +273,11 @@ export class GmDesk {
       const to = button?.dataset.dockTo as Side
       this.dock(id, dockedAt(this.docks, id, to, this.docks[to].length))
     }
-    if (act === 'open' && id) this.open(id)
+    // O SINO fica à vista com as notificações na mesa, e aí ele as mostra em vez de abrir a gaveta.
+    if (act === 'open' && id) {
+      if (this.find(id)) this.reveal(id)
+      else this.open(id)
+    }
     if (act === 'close') this.open(null)
   }
 }
