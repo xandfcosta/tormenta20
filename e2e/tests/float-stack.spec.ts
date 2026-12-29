@@ -62,3 +62,77 @@ test('os cartões que já estavam abertos ao carregar guardam o lugar depois do 
   await opensTheTable(page, crowded, { width: 1440, height: 1400 })
   await expectTheStackFits(page)
 })
+
+test('numa tela média, os dois cartões ficam abertos e o mais alto encolhe', async ({ page, crowded }) => {
+  const { banner, marks } = await opensTheTable(page, crowded, { width: 1440, height: 900 })
+  await expectTheStackFits(page)
+  await expect(banner).not.toHaveAttribute('data-folded')
+  await expect(marks).not.toHaveAttribute('data-folded')
+  expect(await marks.evaluate((el) => el.scrollHeight - el.clientHeight), 'o cartão menor encolheu à toa').toBeLessThanOrEqual(0)
+  // O que encolheu ainda se alcança, rolando por dentro.
+  await banner.getByRole('button', { name: /^Pronto/ }).click({ trial: true })
+})
+
+test('numa tela baixa, o mais alto recolhe, e reabri-lo recolhe o outro', async ({ page, crowded }) => {
+  const { banner, marks } = await opensTheTable(page, crowded, { width: 1280, height: 720 })
+  const fold = (card: Locator) => card.locator('[data-float-fold]')
+  await expect(fold(banner)).toHaveAttribute('aria-expanded', 'false')
+  await expect(fold(marks)).toHaveAttribute('aria-expanded', 'true')
+  await expectTheStackFits(page)
+
+  await fold(banner).click()
+  await expect(fold(banner), 'a seta não reabriu o cartão').toHaveAttribute('aria-expanded', 'true')
+  await expect(fold(marks)).toHaveAttribute('aria-expanded', 'false')
+  await expectTheStackFits(page)
+
+  // Quem recolheu foi a falta de espaço, e não o mestre: sobrando espaço, os dois voltam abertos.
+  await page.setViewportSize({ width: 1440, height: 1400 })
+  await expect(fold(marks)).toHaveAttribute('aria-expanded', 'true')
+  await expect(fold(banner)).toHaveAttribute('aria-expanded', 'true')
+  await expectTheStackFits(page)
+})
+
+test('o cartão arrastado para fora da pilha volta ao tamanho dele', async ({ page, crowded }) => {
+  const { banner } = await opensTheTable(page, crowded, { width: 1440, height: 900 })
+  await expectTheStackFits(page)
+  const before = await edges(banner)
+  const grip = await banner.locator('[data-float-grip]').boundingBox()
+  if (!grip) throw new Error('o cartão não tem alça')
+  await page.mouse.move(grip.x + 5, grip.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(200, 400, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => {
+    const now = await edges(banner)
+    return now.bottom - now.top
+  }, 'solto fora da pilha, o cartão continuou encolhido').toBeGreaterThan(before.bottom - before.top + 100)
+})
+
+test('a atualização da mesa não mexe na rolagem do cartão encolhido nem na seta do recolhido', async ({ page, crowded }) => {
+  const { banner, marks } = await opensTheTable(page, crowded, { width: 1440, height: 900 })
+  await expectTheStackFits(page)
+  const scrolled = await banner.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+    return el.scrollTop
+  })
+  expect(scrolled, 'o cartão encolhido não rola').toBeGreaterThan(0)
+  const patches = async () => {
+    const before = await marks.innerText()
+    await marks.locator('button', { hasText: '✓' }).first().click()
+    await expect.poll(() => marks.innerText(), 'a marca não chegou ao cartão').not.toBe(before)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  }
+  await patches()
+  expect(await banner.evaluate((el) => el.scrollTop), 'a atualização devolveu a rolagem ao começo').toBe(scrolled)
+
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await expect(banner.locator('[data-float-fold]')).toHaveAttribute('aria-expanded', 'false')
+  // O giro do próprio recolher termina antes de se escutar.
+  await banner.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+  // A contagem mora no `body`, que nunca é remendado.
+  await page.evaluate(() => document.addEventListener('transitionrun', (e) => {
+    if ((e.target as Element).closest('#table-banner')) document.body.dataset.spun = 'sim'
+  }))
+  await patches()
+  expect(await page.locator('body').getAttribute('data-spun'), 'a seta girou de novo sem ninguém tocar nela').toBeNull()
+})

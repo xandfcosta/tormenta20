@@ -3219,9 +3219,11 @@
     /* NO MÁXIMO METADE DA JANELA, e o corpo rola (decisão do dono): a pilha fica
      * na metade de baixo, e o topo — as faixas e os botões do canto do mapa, como
      * a cortina — continua livre. O Estandarte de uma mesa grande subia até lá e
-     * interceptava o clique. A cabeça fica presa no topo do cartão enquanto rola. */
+     * interceptava o clique. A cabeça fica presa no topo do cartão enquanto rola.
+     * Com dois cartões, a pilha para abaixo das faixas e dá a cada um a altura de
+     * `--float-room` (`fitStack`). */
     .ds-strike[data-float] {
-      max-height: 50dvh;
+      max-height: min(50dvh, var(--float-room, 50dvh));
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -3252,6 +3254,9 @@
     }
     .ds-float-fold > .ds-icon {
       transition: transform 0.15s;
+    }
+    .ds-strike[data-measuring] .ds-float-fold > .ds-icon {
+      transition: none;
     }
     .ds-strike[data-folded] .ds-float-fold > .ds-icon {
       transform: rotate(180deg);
