@@ -273,6 +273,11 @@ type CharacterTraining struct {
 	Ability     string `json:"ability"`
 }
 
+type CharacterTrainingToChoose struct {
+	Characterid int64 `json:"characterid"`
+	Benefits    int64 `json:"benefits"`
+}
+
 type CharacterWildShape struct {
 	Characterid int64  `json:"characterid"`
 	Form        string `json:"form"`

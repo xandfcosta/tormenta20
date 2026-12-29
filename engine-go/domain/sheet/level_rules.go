@@ -42,7 +42,7 @@ func (d *Decision) ChangeLevel(dto *CharacterDTO, class string, step int) error 
 		}
 	}
 	if step > 0 {
-		return raiseClass(d, before, class, from, target)
+		return raiseClass(d, before, class, from, target, trainingCarriedBy(before))
 	}
 	return lowerLastLevel(d, before, class, target)
 }
@@ -73,14 +73,19 @@ func (d *Decision) EnterClass(dto *CharacterDTO, class string) error {
 	return d.SettleLevelChange(*dto, nil)
 }
 
-// raiseClass leva a classe do nível `from` ao `target`.
-func raiseClass(d *Decision, dto CharacterDTO, class string, from, target int64) error {
+// raiseClass leva a classe do nível `from` ao `target`, com o treino que passa para o próximo nível, ou nenhum.
+func raiseClass(d *Decision, dto CharacterDTO, class string, from, target int64, carried *TrainingCarried) error {
 	total := classLevelSum(dto) + target - from
 	if total > maxCharacterLevel {
 		return fmt.Errorf("as classes somariam o nível %d, e o %dº é o último (p35)", total, maxCharacterLevel)
 	}
 	if err := d.recordClassLevelSet(class, from, target, total); err != nil {
 		return err
+	}
+	if carried != nil && carried.Class == class {
+		if err := d.add(*carried); err != nil {
+			return err
+		}
 	}
 	return d.SettleLevelChange(dto, nil)
 }

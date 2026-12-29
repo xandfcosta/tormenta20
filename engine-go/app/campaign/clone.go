@@ -121,5 +121,8 @@ func cloneSteps(destID, sourceID int64, now string) []cloneStep {
 		{"training", `INSERT INTO character_training (characterId, className, hitPoints, manaPoints, expertises, ability)
 			SELECT ?, className, hitPoints, manaPoints, expertises, ability FROM character_training WHERE characterId = ?`,
 			[]any{destID, sourceID}},
+		{"training to choose", `INSERT INTO character_training_to_choose (characterId, benefits)
+			SELECT ?, benefits FROM character_training_to_choose WHERE characterId = ?`,
+			[]any{destID, sourceID}},
 	}
 }

@@ -23,7 +23,7 @@ templ tempestadeTraining(v View, t trainingView) {
 				</span>
 			</div>
 		}
-		if len(t.Left) > 0 {
+		if len(t.Left) > 0 || t.ToChoose > 0 {
 			<div class="ds-row ds-level-line">
 				<span class="ds-level-text">
 					<span class="ds-row-title">{ trainingLeftTitle(t) }</span>
@@ -31,7 +31,7 @@ templ tempestadeTraining(v View, t trainingView) {
 				</span>
 				<span class="ds-level-actions">
 					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": trainGet(v, t.Class, false)}) {
-						Treinar
+						{ trainingLeftButton(t) }
 					}
 				</span>
 			</div>
@@ -68,7 +68,27 @@ templ trainingClasses(v View, d trainingDialogView) {
 	}
 }
 
+// raisesLevelNotice avisa, antes do toque, que o benefício é o quarto e sobe o nível.
+templ raisesLevelNotice(d trainingDialogView) {
+	if d.RaisesLevel {
+		<p class="ds-card-text"><b>{ "Este é o quarto benefício: o personagem sobe para o nível " + strconv.FormatInt(d.Level, 10) + " na hora, e o treino recomeça (p277)." }</b></p>
+	}
+}
+
 templ trainingBenefits(v View, d trainingDialogView) {
+	@raisesLevelNotice(d)
+	if d.ToChoose {
+		<p class="ds-card-text">Este benefício veio do treino para o nível anterior, e não pede testes de novo.</p>
+	} else {
+		@trainingTests(v, d)
+	}
+	@ds.List(benefitsTitle(d), "um só") {
+		@trainingBenefitRows(v, d)
+	}
+}
+
+// trainingTests é a conta dos três testes, que a mesa rola.
+templ trainingTests(v View, d trainingDialogView) {
 	<p class="ds-card-text">
 		{ "Três testes do atributo que o treino usa. A CD é 10 + metade do nível " + strconv.FormatInt(d.Level-1, 10) + ". Com dois sucessos, o personagem recebe um benefício do nível " + strconv.FormatInt(d.Level, 10) + " (p277)." }
 	</p>
@@ -82,33 +102,37 @@ templ trainingBenefits(v View, d trainingDialogView) {
 			}
 		</div>
 	}
-	@ds.List("Passou? O benefício", "um só") {
-		for _, row := range d.Benefits {
-			<div class="ds-row ds-level-line">
-				<span class="ds-level-text">
-					<span class="ds-row-title">{ row.Name }</span>
-					<span class="ds-row-meta ds-level-detail">{ row.Account }</span>
-				</span>
-				<span class="ds-level-actions">
-					if row.Trained {
-						<span class="ds-badge" data-variant="outline">já treinado</span>
-					} else if row.Target == "" {
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": trainGet(v, d.Class, true)}) {
-							Escolher
-						}
-					} else {
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": trainPost(v, d.Class, row.Target), "aria-label": "Receber " + row.Name}) {
-							Receber
-						}
+}
+
+templ trainingBenefitRows(v View, d trainingDialogView) {
+	for _, row := range d.Benefits {
+		<div class="ds-row ds-level-line">
+			<span class="ds-level-text">
+				<span class="ds-row-title">{ row.Name }</span>
+				<span class="ds-row-meta ds-level-detail">{ row.Account }</span>
+			</span>
+			<span class="ds-level-actions">
+				if row.Trained {
+					<span class="ds-badge" data-variant="outline">já treinado</span>
+				} else if row.Target == "" {
+					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": trainGet(v, d.Class, true)}) {
+						Escolher
 					}
-				</span>
-			</div>
-		}
+				} else {
+					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": trainPost(v, d.Class, row.Target), "aria-label": receiveAria(d, row)}) {
+						{ receiveLabel(d) }
+					}
+				}
+			</span>
+		</div>
 	}
 }
 
 templ trainingPowers(v View, d trainingDialogView) {
-	<p class="ds-card-text">O poder já vale, e vem escolhido quando o nível chegar.</p>
+	@raisesLevelNotice(d)
+	if !d.RaisesLevel {
+		<p class="ds-card-text">O poder já vale, e vem escolhido quando o nível chegar.</p>
+	}
 	@ds.List("Poder de "+d.Class+" ou geral", "") {
 		for _, option := range d.Powers {
 			<button type="button" class="ds-row w-full text-left" data-on:click={ trainPost(v, d.Class, sheet.TrainedAbility+"/"+option.Target) }>

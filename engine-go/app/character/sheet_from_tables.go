@@ -89,10 +89,10 @@ func sheetsWithPools(
 		},
 		func() error {
 			found, err := q.ListTrainingsByCharacters(ctx, ids)
-			return readEach("o treinamento", found, err, func(row sqlcgen.CharacterTraining) {
+			return readEach("o treinamento", found, err, func(row sqlcgen.ListTrainingsByCharactersRow) {
 				read.sheet(row.Characterid).Training = &engine.Training{
 					ClassName: row.Classname, HitPoints: row.Hitpoints, ManaPoints: row.Manapoints, Expertises: row.Expertises,
-					Ability: row.Ability,
+					Ability: row.Ability, ToChoose: row.Tochoose,
 				}
 			})
 		},

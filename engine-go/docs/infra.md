@@ -406,7 +406,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   segue o máximo da ficha que a decisão já tem. O treinamento (p277) passa pelos do
   `domain/sheet/training_facts.go`: a linha do poder treinado mora desde já no
   próximo nível, e subir na classe do treino o encerra no mesmo
-  `ClassLevelSet`. Outra mudança de nível o perde com o `TrainingLost`. Os campos da ficha passam pelos do
+  `ClassLevelSet`. Outra mudança de nível o perde com o `TrainingLost`. Na mesa em que o treino não acaba ao
+  subir, o `TrainingCarried` vem depois do `ClassLevelSet` e abre o do nível seguinte. Os campos da ficha passam pelos do
   `domain/sheet/character_field_facts.go`, que comparam com a linha da ficha
   refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.

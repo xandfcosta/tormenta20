@@ -655,7 +655,9 @@ SELECT partner, presenceEffectId FROM character_riding WHERE characterId = ?;
 
 -- name: ListTrainingsByCharacters :many
 -- O treino soma no PV e no PM maximos: ele se le no lote dos pocos.
-SELECT * FROM character_training WHERE characterId IN (sqlc.slice('ids'));
+SELECT t.characterId, t.className, t.hitPoints, t.manaPoints, t.expertises, t.ability, COALESCE(c.benefits, 0) AS toChoose
+FROM character_training t LEFT JOIN character_training_to_choose c ON c.characterId = t.characterId
+WHERE t.characterId IN (sqlc.slice('ids'));
 
 -- name: ListEnabledCampaignRules :many
 -- As regras da mesa que valem agora, na ordem em que o mestre as criou.

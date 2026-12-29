@@ -7,7 +7,8 @@ import (
 )
 
 // OS FATOS DO TREINAMENTO (p277): o benefício recebido, o desfeito, e o treino perdido. Subir o nível na classe do treino
-// não tem fato próprio: o `ClassLevelSet` o encerra, e a escolha treinada continua na ficha, já no nível dela.
+// não tem fato próprio: o `ClassLevelSet` o encerra, e a escolha treinada continua na ficha, já no nível dela. Na mesa em que
+// ele não acaba ao subir, o `TrainingCarried` vem logo depois e abre o do nível seguinte.
 
 // Os benefícios que um treino dá, um de cada vez.
 const (
@@ -36,6 +37,8 @@ func (f TrainingReceived) applyTo(s *CharacterState) error {
 	if err := markTrained(&training, f.Benefit, true, f.Ability); err != nil {
 		return err
 	}
+	// O que veio do nível anterior se escolhe antes de treinar outro.
+	training.ToChoose = max(training.ToChoose-1, 0)
 	s.Training = &training
 	s.changeLevelChoices(nil, f.Added)
 	return nil
@@ -75,6 +78,22 @@ func (TrainingLost) FactKind() string { return "training-lost" }
 func (f TrainingLost) applyTo(s *CharacterState) error {
 	s.Training = nil
 	s.changeLevelChoices(f.RemovedIDs, nil)
+	return nil
+}
+
+// TrainingCarried é o treino que passou para o próximo nível, na mesa em que ele não acaba ao subir: o PV e o PM do nível
+// novo já recebidos, e quantos benefícios se escolhem de novo.
+type TrainingCarried struct {
+	Class      string `json:"class"`
+	HitPoints  bool   `json:"hitPoints,omitempty"`
+	ManaPoints bool   `json:"manaPoints,omitempty"`
+	ToChoose   int64  `json:"toChoose,omitempty"`
+}
+
+func (TrainingCarried) FactKind() string { return "training-carried" }
+
+func (f TrainingCarried) applyTo(s *CharacterState) error {
+	s.Training = &engine.Training{ClassName: f.Class, HitPoints: f.HitPoints, ManaPoints: f.ManaPoints, ToChoose: f.ToChoose}
 	return nil
 }
 

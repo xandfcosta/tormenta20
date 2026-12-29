@@ -24,6 +24,9 @@ type IgnoredRules struct {
 	// Load desliga os limites de carga da p141 — a mochila continua contando
 	// espaços, mas ninguém fica sobrecarregado e nenhuma penalidade sai daqui.
 	Load bool `json:"carga"`
+	// TrainingEnds desliga o fim do treinamento ao subir de nível: os benefícios passam para o próximo, e quem junta quatro
+	// sobe na hora (p277).
+	TrainingEnds bool `json:"treinoAcaba"`
 }
 
 // RuleLoad é o identificador de fio da regra de carga: o que a campanha grava
@@ -31,11 +34,14 @@ type IgnoredRules struct {
 // vez para o banco, o handler e o motor não divergirem por erro de digitação.
 const RuleLoad = "carga"
 
+// RuleTrainingEnds é a regra de que o treinamento acaba ao subir de nível. A variante do livro é ela DESLIGADA.
+const RuleTrainingEnds = "treino-acaba"
+
 // KnownRules são os identificadores que ESTA versão do motor reconhece. Serve à
 // validação da escrita: ler um desconhecido é seguro (a regra fica em vigor),
 // mas GRAVAR um desconhecido encheria a tabela de lixo que ninguém consegue
 // desfazer pela tela.
-var KnownRules = []string{RuleLoad}
+var KnownRules = []string{RuleLoad, RuleTrainingEnds}
 
 // IsKnownRule diz se o identificador é uma regra desta versão do motor.
 //
@@ -57,8 +63,11 @@ func IsKnownRule(rule string) bool {
 func IgnoredRulesFrom(rules []string) IgnoredRules {
 	var out IgnoredRules
 	for _, rule := range rules {
-		if rule == RuleLoad {
+		switch rule {
+		case RuleLoad:
 			out.Load = true
+		case RuleTrainingEnds:
+			out.TrainingEnds = true
 		}
 	}
 	return out
