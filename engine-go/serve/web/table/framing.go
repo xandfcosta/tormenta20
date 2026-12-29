@@ -79,8 +79,8 @@ func zoomAnchored(step, pixelX, pixelY string) string {
 // olhar. A quina seria o mesmo defeito do parágrafo acima, só que sem ninguém
 // para culpar pelo lugar do dedo.
 func zoomMidScene(step string) string {
-	return fmt.Sprintf("const janela = document.getElementById(%q).getBoundingClientRect(); %s",
-		sceneId, zoomAnchored(step, "janela.width / 2", "janela.height / 2"))
+	return fmt.Sprintf("const janela = document.getElementById(%q); %s",
+		sceneId, zoomAnchored(step, "janela.clientWidth / 2", "janela.clientHeight / 2"))
 }
 
 // zoomPeloTeclado: `+` e `-`.

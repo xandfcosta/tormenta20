@@ -230,3 +230,28 @@ Nome que ninguém gerou rende um `<svg>` VAZIO, sem erro. O
 do `scripts/gen-icons-templ.mjs` e o gerador roda — nunca à mão no `icons.templ`
 gerado.**
 
+## A mesa infinita do mestre
+
+Ver GLOSSARY, **mesa infinita** e **módulo**. Só no desktop: no celular a Fila e o
+Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
+
+- **O arranjo é do APARELHO.** O `lib/gm-desk.ts` o guarda no `localStorage` e o
+  escreve nas caixas dos módulos (`gm_desk.templ`), que NÃO são região do fluxo: o
+  remendo do servidor, que reescreve atributos, só alcança o miolo delas. Módulo
+  novo segue a mesma forma, com a região DENTRO do `gmDeskModule`.
+- **O lugar vai em variáveis de CSS** (`--module-left` e as irmãs), que só o CSS do
+  desktop lê. Um `width` escrito direto no estilo sobrevive à janela que encolhe e
+  deixa a Fila estreita no celular.
+- **Enquanto ninguém arruma, a mesa acompanha a janela** (`firstLayout`); o
+  primeiro arranjo a fixa. Andar e mudar o zoom não contam como arrumar.
+- **O tabuleiro vive numa caixa em ESCALA.** O `clientX` e o
+  `getBoundingClientRect` medem a TELA; a casa e a vista medem o MAPA. Toda conta
+  que passa de um para o outro divide pelo `sceneScale` (`viewport.go`); o
+  `offsetX` já vem na medida do mapa. O `board-scaled.spec.ts` prova com a mesa
+  afastada.
+- **Nada `position: fixed` entra num módulo**: com `transform` num ancestral ele se
+  prende à mesa, e não à janela. `<dialog>` e `popover` escapam, porque vão para a
+  camada do topo.
+- **De quem é o gesto** decide quem está debaixo do ponteiro quando ele começa: o
+  mapa, a lista que rola ou a mesa. Espaço e o botão do meio dão a mesa em
+  qualquer lugar.

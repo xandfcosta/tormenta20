@@ -1,4 +1,5 @@
 import { attachFloatCard } from '@/lib/float-card'
+import { attachGmDesk } from '@/lib/gm-desk'
 import { attachGmInbox } from '@/lib/gm-inbox'
 import { squareFromStyle, slideTheToken } from '@/lib/token-move'
 import { piscarVital, pulsarVez, emerge } from '@/lib/turn-juice'
@@ -297,3 +298,4 @@ wireTheTurnPulse(STILL)
 wireTheConditionEmerging(STILL)
 attachFloatCard()
 attachGmInbox()
+attachGmDesk()

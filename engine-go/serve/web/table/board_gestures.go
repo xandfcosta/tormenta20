@@ -109,11 +109,15 @@ func dragsItself(v BoardView, id string) bool {
 	return v.Draft || v.GM || v.DragsToken == id
 }
 
+// dragMeasured é o deslocamento do dedo em pixels do MAPA, que é o que a peça anda e o que se divide pela casa.
+const dragMeasured = "$drag_x = (evt.clientX - $drag_start_x) / " + sceneScale +
+	", $drag_y = (evt.clientY - $drag_start_y) / " + sceneScale
+
 // followsFinger escreve o `pointermove`. Só mexe nos sinais se for ESTE que está
 // sendo arrastado: os dois alvos escutam a mesma janela.
 func followsFinger(who string) string {
 	return fmt.Sprintf(
-		"$dragging === '%s' && ($drag_x = evt.clientX - $drag_start_x, $drag_y = evt.clientY - $drag_start_y)", who)
+		"$dragging === '%s' && ("+dragMeasured+")", who)
 }
 
 // fingerFollowsWithPreview é o `followsFinger` da PEÇA, com a seta viva por cima.
@@ -130,7 +134,7 @@ func followsFinger(who string) string {
 func fingerFollowsWithPreview(v BoardView, p boardToken) string {
 	return fmt.Sprintf(
 		"if ($dragging !== '%s') return; "+
-			"$drag_x = evt.clientX - $drag_start_x; $drag_y = evt.clientY - $drag_start_y; "+
+			dragMeasured+"; "+
 			"const cx = %d + Math.round($drag_x / $square), cy = %d + Math.round($drag_y / $square); "+
 			"if (cx === $preview_x && cy === $preview_y) return; "+
 			"$preview_x = cx; $preview_y = cy; "+

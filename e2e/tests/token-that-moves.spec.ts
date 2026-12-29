@@ -132,7 +132,7 @@ test('aproximar o mapa não faz as peças deslizarem', async ({ page, table }) =
       'teleportou, ou a sonda não está medindo',
   ).toBeGreaterThan(2)
 
-  const approaching = await posicoesPintadas(page, () => page.getByLabel('Aproximar').click(), 600)
+  const approaching = await posicoesPintadas(page, () => page.getByLabel('Aproximar o mapa').click(), 600)
   expect(
     approaching.length,
     `aproximar pintou a peça em ${approaching.length} posições (${approaching.join(' → ')}): ` +

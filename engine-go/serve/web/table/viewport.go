@@ -92,18 +92,25 @@ func planPoint(pixelX, pixelY string) (x, y string) {
 // ViewTool é o valor do sinal quando o arrasto move a JANELA.
 const ViewTool = "vista"
 
+// sceneScale é quanto a CENA está encolhida ou ampliada na tela: 1 no lugar de sempre, e outro valor quando a mesa
+// infinita do mestre está fora de 100%.
+//
+// O `clientX` do ponteiro e o `getBoundingClientRect` medem a TELA; o `$square` e a janela medem o MAPA. Toda conta
+// que passa de um para o outro divide por ela. O `evt.offsetX` não precisa: ele já vem na medida do mapa.
+const sceneScale = "(((cena) => cena.getBoundingClientRect().width / cena.offsetWidth)(document.getElementById('" + sceneId + "')) || 1)"
+
 // pegaAVista guarda de onde o dedo saiu. Em PIXELS da janela, não do plano: o
 // que se mede é o deslocamento do dedo, e ele não depende do zoom.
-const pegaAVista = "$dragging_viewport = true; $viewport_start_x = evt.clientX + $viewport_x; " +
-	"$viewport_start_y = evt.clientY + $viewport_y; evt.currentTarget.setPointerCapture(evt.pointerId)"
+const pegaAVista = "$dragging_viewport = true; $viewport_start_x = evt.clientX / " + sceneScale + " + $viewport_x; " +
+	"$viewport_start_y = evt.clientY / " + sceneScale + " + $viewport_y; evt.currentTarget.setPointerCapture(evt.pointerId)"
 
 // followsView move a janela junto com o dedo.
 //
 // A janela anda ao CONTRÁRIO do dedo: arrastar para a direita traz o conteúdo da
 // esquerda, que é como todo mapa se comporta. Por isso o sinal é
 // `início - atual` e não o inverso.
-const followsView = "$dragging_viewport && ($viewport_x = $viewport_start_x - evt.clientX, " +
-	"$viewport_y = $viewport_start_y - evt.clientY)"
+const followsView = "$dragging_viewport && ($viewport_x = $viewport_start_x - evt.clientX / " + sceneScale + ", " +
+	"$viewport_y = $viewport_start_y - evt.clientY / " + sceneScale + ")"
 
 const dropView = "$dragging_viewport = false"
 
@@ -117,7 +124,7 @@ var wheelMovesViewport = fmt.Sprintf(
 	"evt.preventDefault(); if (evt.ctrlKey) { const janela = evt.currentTarget.getBoundingClientRect(); %s } "+
 		"else { $%s += evt.deltaX; $%s += evt.deltaY }",
 	zoomAnchored("evt.deltaY < 0 ? "+step(ZoomStep)+" : "+step(-ZoomStep),
-		"evt.clientX - janela.left", "evt.clientY - janela.top"),
+		"(evt.clientX - janela.left) / "+sceneScale, "(evt.clientY - janela.top) / "+sceneScale),
 	sinalDaVistaX, sinalDaVistaY)
 
 // centerViewport põe um ponto do plano, em quadrados, no meio da `cena`, que quem chama já tem na mão.
@@ -151,8 +158,8 @@ const sceneId = "board-scene"
 // conta sobre um retângulo em lugar nenhum.
 const viewportFollowsFocus = "const janela = evt.currentTarget.getBoundingClientRect(), " +
 	"alvo = evt.target.getBoundingClientRect(); alvo.width && (" +
-	"$viewport_x += Math.max(0, alvo.right - janela.right) - Math.max(0, janela.left - alvo.left), " +
-	"$viewport_y += Math.max(0, alvo.bottom - janela.bottom) - Math.max(0, janela.top - alvo.top))"
+	"$viewport_x += (Math.max(0, alvo.right - janela.right) - Math.max(0, janela.left - alvo.left)) / " + sceneScale + ", " +
+	"$viewport_y += (Math.max(0, alvo.bottom - janela.bottom) - Math.max(0, janela.top - alvo.top)) / " + sceneScale + ")"
 
 // AS SETAS NÃO PERCORREM O PLANO, e isto é medido e não escolhido.
 //
