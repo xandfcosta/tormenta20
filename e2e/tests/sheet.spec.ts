@@ -164,10 +164,10 @@ test('o dado da magia acompanha o aprimoramento, e fechar a folha o devolve', as
 })
 
 /**
- * A ESCOLHA RECUSADA NÃO TEM PREÇO. A tela já impede as combinações de aprimoramento que o livro não aceita, e a recusa que
+ * A ESCOLHA RECUSADA NÃO TEM PREÇO, e não se conjura. A tela já impede as combinações de aprimoramento que o livro não aceita, e a recusa que
  * ainda se alcança é a do catalisador que não corta nada: a Queda Suave custa 1 PM, e o custo não desce disso (p226).
  */
-test('o catalisador que não baixa o custo põe um traço no lugar do preço', async ({ page }) => {
+test('o catalisador que não baixa o custo tira o preço e tranca o Conjurar', async ({ page }) => {
   const address = await sheetOf(page, CONJURADOR)
   const command = (path: string) =>
     page.evaluate(async (url) => {
@@ -179,11 +179,15 @@ test('o catalisador que não baixa o custo põe um traço no lugar do preço', a
   const cast = page.getByRole('dialog', { name: 'Queda Suave' })
   // Pelo id: a folha fechada não tem papel acessível, e o item se lê antes de abri-la.
   const pebble = page.locator('#catalyst-queda-suave option', { hasText: 'Seixo de âmbar' })
+  // TRÊS magias: o mago memoriza metade das que conhece (p37), e as outras duas abrem a vaga da Queda Suave. Sem
+  // memorizá-la, o Conjurar já nasceria trancado, e o caso não mediria nada.
+  const learned = ['queda-suave', 'alarme', 'hipnotismo']
   await page.goto(`${address}?tab=spells`)
   let item: string | null = null
 
   try {
-    await command('/magias/aprende/queda-suave')
+    for (const spell of learned) await command(`/magias/aprende/${spell}`)
+    await command('/magias/memoriza/queda-suave')
     await command('/itens/adiciona/seixo-ambar')
     await page.goto(`${address}?tab=spells`)
     item = await pebble.getAttribute('value')
@@ -193,18 +197,23 @@ test('o catalisador que não baixa o custo põe um traço no lugar do preço', a
 
     await row.click()
     const cost = cast.locator('p', { hasText: /^Custo/ }).locator('b')
+    const confirm = cast.getByRole('button', { name: 'Confirmar Queda Suave' })
     await expect(cost).toHaveText('1 PM')
+    await expect(confirm, 'a magia não foi memorizada: o cadeado do mago esconderia o caso').toBeEnabled()
     await cast.getByLabel('Catalisador').selectOption(item)
     await expect(cost, 'a folha sugere um preço para o que não se pode conjurar').toHaveText('—')
     await expect(cast.getByText(/não baixa o custo/), 'a folha não diz por que o custo sumiu').toBeVisible()
-    await expect(cast.getByRole('button', { name: 'Confirmar Queda Suave' })).toHaveText('Conjurar')
+    await expect(confirm).toHaveText('Conjurar')
+    await expect(confirm, 'o Conjurar segue de pé numa escolha que o servidor recusa').toBeDisabled()
+    await expect(cast.getByText('Conjurar gasta 1 Seixo de âmbar'), 'a folha promete gastar o que não vai').toBeHidden()
 
     await cast.getByLabel('Catalisador').selectOption('')
     await expect(cost, 'desfazer a escolha tem de devolver o preço').toHaveText('1 PM')
+    await expect(confirm).toBeEnabled()
   } finally {
     await tidyUp('a Queda Suave e o Seixo de âmbar do conjurador', async () => {
       if (item) await command(`/itens/${item}/remover`)
-      await command('/magias/esquece/queda-suave')
+      for (const spell of learned) await command(`/magias/esquece/${spell}`)
       await page.goto(`${address}?tab=spells`)
       await expect(row).toHaveCount(0)
     })
