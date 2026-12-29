@@ -157,7 +157,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"wordedEffects": whyWorded, "grantsProficiency": whySheet,
 		"raceId": "a habilidade se lê DENTRO da raça, que já diz de quem ela é",
 	},
-	"engine.RaceDefinition": {"tipo": whySheet, "grantsTormentaPowers": whyUnread},
+	"engine.RaceDefinition": {"tipo": whySheet},
 }
 
 type catalogField struct{ name, key, typ string }
