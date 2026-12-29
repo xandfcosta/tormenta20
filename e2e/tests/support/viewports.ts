@@ -54,6 +54,8 @@ export async function expectNoHorizontalOverflow(
 ): Promise<void> {
   for (const vp of viewports) {
     await page.setViewportSize({ width: vp.width, height: vp.height })
+    // DOIS QUADROS: a mesa infinita refaz as caixas num `ResizeObserver`, que só corre no quadro seguinte.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     await expectDentroDaJanela(page, root)
     await expectNadaRolaDeLado(page, root)
     await expectNothingIsClippedSideways(page, root)

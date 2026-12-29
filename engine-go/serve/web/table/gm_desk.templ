@@ -1,0 +1,79 @@
+package table
+
+import (
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
+
+// gmDesk é a MESA INFINITA do mestre (ver GLOSSARY) com os módulos dela. O lugar e o tamanho de cada um são do
+// aparelho e quem os escreve é o `lib/gm-desk.ts`, no estilo das caixas: por isso NENHUMA CAIXA DAQUI É REGIÃO do
+// fluxo. O servidor remenda só o miolo delas.
+//
+// No celular ela não existe: a Fila e o Tabuleiro são as superfícies da barra de baixo.
+templ gmDesk(v View) {
+	<div class="ds-gm-grid" data-desk data-class="{'ds-gm-no-queue': !$gm_queue_open}">
+		<div class="ds-desk-world" data-desk-world>
+			@gmDeskModule("queue", "Fila", "ListOrdered", surfaceShown(superficieDaMesa)) {
+				@sessionScroll("A fila") {
+					@gmQueue(v)
+				}
+			}
+			@gmDeskModule("board", "Tabuleiro", "LayoutGrid", surfaceShown(superficieDoTabuleiro)) {
+				@gmBoardRegion(v)
+			}
+			// O MÓDULO das notificações nasce vazio: o nó delas é um só, e a ilha o traz do pé da tela para cá.
+			@gmDeskModule("inbox", "Notificações", "Bell", nil) {
+				<div class="ds-desk-body" data-desk-body></div>
+			}
+			<div class="ds-desk-ghost" data-desk-ghost hidden></div>
+		</div>
+		<button type="button" class="ds-gm-rail" data-gm-rail="queue" aria-label="Abrir a fila" data-on:click="$gm_queue_open = true">
+			@ui.Icon("PanelLeftOpen", "ds-icon")
+			<span>Fila</span>
+		</button>
+		<div class="ds-desk-hand" aria-hidden="true"></div>
+		<div class="ds-desk-hud" data-desk-hud aria-hidden="true"></div>
+		<div class="ds-toast ds-desk-toast" role="status" data-desk-toast hidden>
+			<span></span>
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-desk-do": "undo"}) {
+				Desfazer
+			}
+		</div>
+		@gmDeskMap()
+	</div>
+}
+
+// gmDeskModule é um módulo: a cabeça que o move, o miolo e o canto que muda o tamanho. A alça é um botão para o
+// teclado, que move com as setas e muda o tamanho com Shift.
+templ gmDeskModule(id, label, icon string, attrs templ.Attributes) {
+	<section class="ds-session-surface ds-gm-col" data-module={ id } aria-label={ label } { attrs... }>
+		<div class="ds-desk-head">
+			<button type="button" data-desk-grip aria-label={ "Mover " + label + ": as setas movem, Shift com as setas muda o tamanho" }>
+				@ui.Icon("GripVertical", "ds-icon")
+			</button>
+			@ui.Icon(icon, "ds-icon")
+			<b>{ label }</b>
+			if id == "inbox" {
+				@ds.IconButton(ds.ButtonGhost, "X", "Tirar as notificações da mesa", templ.Attributes{"type": "button", "data-desk-do": "unplace-inbox"})
+			}
+		</div>
+		{ children... }
+		<span class="ds-desk-size" data-desk-size title="Mudar o tamanho" aria-hidden="true"></span>
+	</section>
+}
+
+// gmDeskMap é o canto da mesa infinita: o zoom sempre à vista, e o mapinha que abre em cima dele quando ela se mexe
+// ou o ponteiro chega perto.
+templ gmDeskMap() {
+	<div class="ds-desk-map" role="group" aria-label="Vista da mesa">
+		<svg data-desk-mini aria-hidden="true"></svg>
+		<div class="ds-desk-zoom">
+			@ds.IconButton(ds.ButtonGhost, "Minus", "Afastar a mesa", templ.Attributes{"type": "button", "data-desk-do": "out"})
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-desk-do": "reset", "aria-label": "Zoom da mesa: 100%. Voltar a 100%"}) {
+				100%
+			}
+			@ds.IconButton(ds.ButtonGhost, "Plus", "Aproximar a mesa", templ.Attributes{"type": "button", "data-desk-do": "in"})
+			@ds.IconButton(ds.ButtonGhost, "Maximize", "Ver a mesa toda", templ.Attributes{"type": "button", "data-desk-do": "all"})
+		</div>
+	</div>
+}

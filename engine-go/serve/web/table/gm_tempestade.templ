@@ -36,20 +36,7 @@ templ gmTempestadeScene(v View) {
 				</button>
 			}
 		</nav>
-		<div class="ds-gm-grid" data-class="{'ds-gm-no-queue': !$gm_queue_open}">
-			<div class="ds-session-surface ds-gm-col" data-gm-col="queue" { surfaceShown(superficieDaMesa)... }>
-				@sessionScroll("A fila") {
-					@gmQueue(v)
-				}
-			</div>
-			<button type="button" class="ds-gm-rail" data-gm-rail="queue" aria-label="Abrir a fila" data-on:click="$gm_queue_open = true">
-				@ui.Icon("PanelLeftOpen", "ds-icon")
-				<span>Fila</span>
-			</button>
-			<div class="ds-session-surface ds-gm-col" data-gm-col="board" { surfaceShown(superficieDoTabuleiro)... }>
-				@gmBoardRegion(v)
-			</div>
-		</div>
+		@gmDesk(v)
 		<div class="ds-gm-foot">
 			@gmTurnBar(v)
 			@gmInbox(v)

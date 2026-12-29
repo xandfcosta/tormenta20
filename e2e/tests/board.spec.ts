@@ -219,7 +219,8 @@ test('a janela vai atrás do foco quando a peça está fora dela', async ({ page
   // Arrasta a vista para BEM longe da peça, com a ferramenta da mão.
   await ferramenta(page, 'Arrastar a vista').click()
   const handBox = (await page.locator('.board-viewport').boundingBox())!
-  await page.mouse.move(handBox.x + handBox.width - 40, handBox.y + handBox.height - 40)
+  // Acima do canto do zoom da mesa infinita, que não é do mapa.
+  await page.mouse.move(handBox.x + handBox.width - 40, handBox.y + handBox.height - 90)
   await page.mouse.down()
   await page.mouse.move(handBox.x + 20, handBox.y + 20, { steps: 10 })
   await page.mouse.up()
