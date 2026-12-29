@@ -45,7 +45,7 @@ func gmInbox(v View) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr as notificações na mesa", templ.Attributes{"type": "button", "data-desk-do": "place-inbox"}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr as notificações na mesa", templ.Attributes{"type": "button", "data-desk-do": "place", "data-desk-module": "inbox"}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

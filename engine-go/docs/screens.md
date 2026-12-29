@@ -237,8 +237,10 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
 
 - **O arranjo é do APARELHO.** O `lib/gm-desk.ts` o guarda no `localStorage` e o
   escreve nas caixas dos módulos (`gm_desk.templ`), que NÃO são região do fluxo: o
-  remendo do servidor, que reescreve atributos, só alcança o miolo delas. Módulo
-  novo segue a mesma forma, com a região DENTRO do `gmDeskModule`.
+  remendo do servidor, que reescreve atributos, só alcança o miolo delas.
+- **Módulo novo é uma linha em `gmModules`** (`gm_modules.go`), com a região no
+  `Body`. A marcação leva o nome, o tamanho e se ele entra e sai da mesa; a ilha e
+  o CSS leem dela.
 - **O lugar vai em variáveis de CSS** (`--module-left` e as irmãs), que só o CSS do
   desktop lê. Um `width` escrito direto no estilo sobrevive à janela que encolhe e
   deixa a Fila estreita no celular.

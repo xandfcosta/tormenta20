@@ -4,9 +4,7 @@
  * Quem é solto em cima de outro procura a vaga mais perto e não desmancha o que os outros arrumaram; quem CRESCE
  * empurra o vizinho, porque aí quem pediu o espaço foi a pessoa.
  */
-const MODULES = ['queue', 'board', 'inbox'] as const
-export type ModuleId = (typeof MODULES)[number]
-export type DeskModule = { id: ModuleId; x: number; y: number; w: number; h: number }
+export type DeskModule = { id: string; x: number; y: number; w: number; h: number }
 export type Point = { x: number; y: number }
 export type Camera = { x: number; y: number; z: number }
 export type SavedDesk = { modules: DeskModule[]; camera: Camera }
@@ -52,7 +50,7 @@ function ringAround(from: Area, radius: number): { x: number; y: number; far: nu
 }
 
 /** O tamanho novo de um módulo, com quem estava no caminho empurrado para a direita ou para baixo. */
-export function resized(modules: DeskModule[], id: ModuleId, size: { w: number; h: number }): DeskModule[] {
+export function resized(modules: DeskModule[], id: string, size: { w: number; h: number }): DeskModule[] {
   const next = modules.map((module) => ({ ...module }))
   const grown = next.find((module) => module.id === id)
   if (!grown) return next
@@ -126,14 +124,14 @@ export function jumpOver(modules: DeskModule[], moved: DeskModule, step: Point):
   return modules.map((module) => (module.id === moved.id ? landed : module))
 }
 
-/** O arranjo guardado, ou `null` quando não há um que sirva: um storage estragado não pode esconder a Fila. */
-export function readSaved(raw: string | null): SavedDesk | null {
+/** O arranjo guardado, ou `null` quando não há um que sirva: um storage estragado não pode esconder quem está sempre na mesa. */
+export function readSaved(raw: string | null, modules: { known: string[]; always: string[] }): SavedDesk | null {
   try {
     const saved = JSON.parse(raw ?? 'null') as SavedDesk | null
     if (!saved) return null
     const numbers = saved.modules.flatMap((m) => [m.x, m.y, m.w, m.h]).concat(saved.camera.x, saved.camera.y, saved.camera.z)
-    const known = saved.modules.every((m) => MODULES.includes(m.id))
-    const whole = (['queue', 'board'] as const).every((id) => saved.modules.some((m) => m.id === id))
+    const known = saved.modules.every((m) => modules.known.includes(m.id))
+    const whole = modules.always.every((id) => saved.modules.some((m) => m.id === id))
     return known && whole && numbers.every(Number.isFinite) && saved.camera.z > 0 ? saved : null
   } catch {
     return null

@@ -110,24 +110,18 @@ function m(n = window.localStorage) {
 		attributeFilter: ["style"]
 	}), window.addEventListener("resize", d), h();
 }
-//#endregion
-//#region serve/web/assets/src/lib/desk-layout.ts
-var h = [
-	"queue",
-	"board",
-	"inbox"
-], g = {
+var h = {
 	w: 5,
 	h: 4
-}, _ = 8, ee = 56, te = 60, v = {
+}, g = 8, ee = 56, te = 60, _ = {
 	min: .25,
 	max: 1.5
 };
-function y(e, t) {
+function v(e, t) {
 	return e.x < t.x + t.w && t.x < e.x + e.w && e.y < t.y + t.h && t.y < e.y + e.h;
 }
-function b(e, t) {
-	let n = (n, r) => !t.some((t) => y({
+function y(e, t) {
+	let n = (n, r) => !t.some((t) => v({
 		...e,
 		x: n,
 		y: r
@@ -137,7 +131,7 @@ function b(e, t) {
 		y: e.y
 	};
 	for (let t = 1; t < te; t++) {
-		let r = x(e, t).filter((e) => n(e.x, e.y));
+		let r = b(e, t).filter((e) => n(e.x, e.y));
 		if (r.length > 0) {
 			let { x: e, y: t } = r.reduce((e, t) => t.far < e.far ? t : e);
 			return {
@@ -151,7 +145,7 @@ function b(e, t) {
 		y: Math.max(...t.map((e) => e.y + e.h))
 	};
 }
-function x(e, t) {
+function b(e, t) {
 	let n = [];
 	for (let r = -t; r <= t; r++) for (let i = -t; i <= t; i++) Math.max(Math.abs(r), Math.abs(i)) === t && n.push({
 		x: e.x + r,
@@ -160,20 +154,20 @@ function x(e, t) {
 	});
 	return n;
 }
-function S(e, t, n) {
+function x(e, t, n) {
 	let r = e.map((e) => ({ ...e })), i = r.find((e) => e.id === t);
 	if (!i) return r;
 	let a = { ...i };
-	return i.w = Math.max(g.w, n.w), i.h = Math.max(g.h, n.h), C(r, i, a, i), r;
+	return i.w = Math.max(h.w, n.w), i.h = Math.max(h.h, n.h), S(r, i, a, i), r;
 }
-function C(e, t, n, r) {
+function S(e, t, n, r) {
 	for (let i of e) {
-		if (i === t || i === r || !y(t, i)) continue;
+		if (i === t || i === r || !v(t, i)) continue;
 		let a = { ...i };
-		n.x + n.w <= i.x ? i.x = t.x + t.w : i.y = t.y + t.h, C(e, i, a, r);
+		n.x + n.w <= i.x ? i.x = t.x + t.w : i.y = t.y + t.h, S(e, i, a, r);
 	}
 }
-function w(e) {
+function C(e) {
 	let t = Math.min(...e.map((e) => e.x)), n = Math.min(...e.map((e) => e.y));
 	return {
 		x: t,
@@ -183,23 +177,23 @@ function w(e) {
 	};
 }
 function ne(e, t) {
-	let n = (e) => (e - 8) / 44, r = Math.max(g.h, n(e.height)), i = t ? _ : ee / 44;
+	let n = (e) => (e - 8) / 44, r = Math.max(h.h, n(e.height)), i = t ? g : ee / 44;
 	return [{
 		id: "queue",
 		x: 0,
 		y: 0,
-		w: _,
+		w: g,
 		h: r
 	}, {
 		id: "board",
 		x: i,
 		y: 0,
-		w: Math.max(g.w, n(e.width) - i),
+		w: Math.max(h.w, n(e.width) - i),
 		h: r
 	}];
 }
-function T(e, t) {
-	let [n, r] = [e.w * 44 + 8, e.h * 44 + 8], i = E(Math.min(1, t.width / n, t.height / r));
+function w(e, t) {
+	let [n, r] = [e.w * 44 + 8, e.h * 44 + 8], i = T(Math.min(1, t.width / n, t.height / r));
 	return {
 		z: i,
 		x: (t.width - n * i) / 2 - e.x * 44 * i,
@@ -207,17 +201,17 @@ function T(e, t) {
 	};
 }
 function re(e, t, n) {
-	let r = E(t), i = r / e.z;
+	let r = T(t), i = r / e.z;
 	return {
 		z: r,
 		x: n.x - (n.x - e.x) * i,
 		y: n.y - (n.y - e.y) * i
 	};
 }
-function E(e) {
-	return Math.max(v.min, Math.min(v.max, e));
+function T(e) {
+	return Math.max(_.min, Math.min(_.max, e));
 }
-function D(e, t) {
+function E(e, t) {
 	let n = 44 * e.z;
 	return {
 		x: -e.x / n,
@@ -226,30 +220,30 @@ function D(e, t) {
 		h: t.height / n
 	};
 }
-function O(e, t, n) {
+function D(e, t, n) {
 	let r = e.filter((e) => e.id !== t.id), i = { ...t };
-	for (; r.some((e) => y(i, e));) i.x += n.x, i.y += n.y;
+	for (; r.some((e) => v(i, e));) i.x += n.x, i.y += n.y;
 	return e.map((e) => e.id === t.id ? i : e);
 }
-function k(e) {
+function O(e, t) {
 	try {
-		let t = JSON.parse(e ?? "null");
-		if (!t) return null;
-		let n = t.modules.flatMap((e) => [
+		let n = JSON.parse(e ?? "null");
+		if (!n) return null;
+		let r = n.modules.flatMap((e) => [
 			e.x,
 			e.y,
 			e.w,
 			e.h
-		]).concat(t.camera.x, t.camera.y, t.camera.z), r = t.modules.every((e) => h.includes(e.id)), i = ["queue", "board"].every((e) => t.modules.some((t) => t.id === e));
-		return r && i && n.every(Number.isFinite) && t.camera.z > 0 ? t : null;
+		]).concat(n.camera.x, n.camera.y, n.camera.z), i = n.modules.every((e) => t.known.includes(e.id)), a = t.always.every((e) => n.modules.some((t) => t.id === e));
+		return i && a && r.every(Number.isFinite) && n.camera.z > 0 ? n : null;
 	} catch {
 		return null;
 	}
 }
 //#endregion
 //#region serve/web/assets/src/lib/desk-camera.ts
-var A = 260, j = 1200, ie = 40;
-function M(e, t) {
+var k = 260, A = 1200, ie = 40;
+function j(e, t) {
 	let n = (r) => {
 		window.removeEventListener("pointermove", e), window.removeEventListener("pointerup", n), window.removeEventListener("pointercancel", n), t(r);
 	};
@@ -286,7 +280,7 @@ var ae = class {
 	drawMinimap() {
 		let e = this.desk.querySelector("[data-desk-mini]");
 		if (!e) return;
-		let t = D(this.at, this.view), n = this.around.modules(), r = w([...n, t]);
+		let t = E(this.at, this.view), n = this.around.modules(), r = C([...n, t]);
 		e.setAttribute("viewBox", `${r.x - 1} ${r.y - 1} ${r.w + 2} ${r.h + 2}`), e.replaceChildren(...[...n.map((e) => ({
 			...e,
 			kind: e.id
@@ -338,7 +332,7 @@ var ae = class {
 		this.destination = e;
 		let i = (a) => {
 			if (t !== this.flight) return;
-			let o = Math.min(1, Math.max(0, (a - r) / A)), s = 1 - (1 - o) ** 3, c = (e, t) => e + (t - e) * s;
+			let o = Math.min(1, Math.max(0, (a - r) / k)), s = 1 - (1 - o) ** 3, c = (e, t) => e + (t - e) * s;
 			this.look({
 				x: c(n.x, e.x),
 				y: c(n.y, e.y),
@@ -348,12 +342,12 @@ var ae = class {
 		requestAnimationFrame(i);
 	}
 	openMinimap() {
-		this.desk.setAttribute("data-stirred", ""), window.clearTimeout(this.minimapTimer), this.minimapTimer = window.setTimeout(() => this.desk.removeAttribute("data-stirred"), j);
+		this.desk.setAttribute("data-stirred", ""), window.clearTimeout(this.minimapTimer), this.minimapTimer = window.setTimeout(() => this.desk.removeAttribute("data-stirred"), A);
 	}
 	nameOwner(e) {
 		this.desk.setAttribute("data-owner", e);
 		let t = this.desk.querySelector("[data-desk-hud]");
-		t && (t.textContent = e === "desk" ? "Mexendo na mesa" : "Mexendo no mapa"), window.clearTimeout(this.ownerTimer), this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute("data-owner"), j);
+		t && (t.textContent = e === "desk" ? "Mexendo na mesa" : "Mexendo no mapa"), window.clearTimeout(this.ownerTimer), this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute("data-owner"), A);
 	}
 	bringHeadIn(e) {
 		let { x: t, y: n, z: r } = this.at, [i, a] = [(e.x * 44 + 8) * r + t, (e.y * 44 + 8) * r + n], o = Math.min((e.w * 44 - 8) * r, this.view.width - 16), s = (e, t, n) => Math.max(0, 8 - e) + Math.min(0, n - 8 - (e + t)), [c, l] = [s(i, o, this.view.width), s(a, ie * r, this.view.height)];
@@ -394,21 +388,17 @@ var ae = class {
 				y: this.view.height / 2 - t.y * r
 			});
 		};
-		r(e), M(r, () => {});
+		r(e), j(r, () => {});
 	}
-}, N = "t20:gm-desk", oe = "(min-width: 64rem)", se = 5, P = 220, ce = 260, le = 6e3, F = 40, I = {
-	queue: "A Fila",
-	board: "O Tabuleiro",
-	inbox: "O módulo das notificações"
-};
-function L() {
+}, M = "t20:gm-desk", oe = "(min-width: 64rem)", se = 5, N = 220, ce = 260, P = 6e3, F = 40;
+function I() {
 	return document.activeElement?.closest("input, textarea, select, [contenteditable]") != null;
 }
-function R(e = window.localStorage) {
+function L(e = window.localStorage) {
 	let t = document.querySelector("[data-desk]"), n = t?.querySelector("[data-desk-world]");
-	t && n && new z(t, n, e).start();
+	t && n && new R(t, n, e).start();
 }
-var z = class {
+var R = class {
 	modules = [];
 	past = [];
 	arranged = !1;
@@ -426,8 +416,11 @@ var z = class {
 		});
 	}
 	start() {
-		let e = k(this.storage.getItem(N));
-		this.arranged = e !== null, e && (this.modules = e.modules, this.camera.at = e.camera), new ResizeObserver(() => this.fitToView()).observe(this.desk), new MutationObserver(() => this.onQueueToggled()).observe(this.desk, {
+		let e = (e) => [...this.world.querySelectorAll(e)].map((e) => e.dataset.module ?? ""), t = O(this.storage.getItem(M), {
+			known: e("[data-module]"),
+			always: e("[data-module]:not([data-module-optional])")
+		});
+		this.arranged = t !== null, t && (this.modules = t.modules, this.camera.at = t.camera), new ResizeObserver(() => this.fitToView()).observe(this.desk), new MutationObserver(() => this.onQueueToggled()).observe(this.desk, {
 			attributes: !0,
 			attributeFilter: ["class"]
 		}), this.wide.addEventListener("change", () => this.fitToView()), this.desk.addEventListener("wheel", (e) => this.onWheel(e), {
@@ -457,6 +450,7 @@ var z = class {
 	draw() {
 		if (this.seatInbox(), !(!this.wide.matches || this.modules.length === 0)) {
 			this.desk.setAttribute("data-desk-ready", "");
+			for (let e of this.world.querySelectorAll("[data-module-optional]")) e.toggleAttribute("data-placed", this.find(e.dataset.module ?? "") !== void 0);
 			for (let e of this.modules) {
 				let t = this.boxOf(e.id);
 				t && !t.hasAttribute("data-moving") && this.put(t, e);
@@ -474,10 +468,10 @@ var z = class {
 		for (let [t, r] of Object.entries(n)) e.style.setProperty(`--module-${t}`, `${r}px`);
 	}
 	saveSoon() {
-		this.arranged && (window.clearTimeout(this.saveTimer), this.saveTimer = window.setTimeout(() => this.save(), P));
+		this.arranged && (window.clearTimeout(this.saveTimer), this.saveTimer = window.setTimeout(() => this.save(), N));
 	}
 	save() {
-		window.clearTimeout(this.saveTimer), this.saveTimer = 0, this.storage.setItem(N, JSON.stringify({
+		window.clearTimeout(this.saveTimer), this.saveTimer = 0, this.storage.setItem(M, JSON.stringify({
 			modules: this.modules,
 			camera: this.camera.resting
 		}));
@@ -495,7 +489,7 @@ var z = class {
 		let t = this.desk.querySelector("[data-desk-toast]");
 		if (!t) return;
 		let n = t.querySelector("span");
-		n && (n.textContent = e), t.hidden = !1, window.clearTimeout(this.undoTimer), this.undoTimer = window.setTimeout(() => t.hidden = !0, le);
+		n && (n.textContent = e), t.hidden = !1, window.clearTimeout(this.undoTimer), this.undoTimer = window.setTimeout(() => t.hidden = !0, P);
 	}
 	undo() {
 		let e = this.past.pop();
@@ -508,24 +502,34 @@ var z = class {
 		let e = document.getElementById("gm-inbox"), t = this.boxOf("inbox"), n = document.querySelector(".ds-gm-foot");
 		if (!e || !t || !n) return;
 		let r = this.wide.matches && this.find("inbox") !== void 0, i = r ? t.querySelector("[data-desk-body]") : n;
-		t.toggleAttribute("data-placed", r), !(!i || e.parentElement === i) && (r && e.querySelector("[data-inbox-close]")?.click(), i.append(e), e.toggleAttribute("data-placed", r));
+		!i || e.parentElement === i || (r && e.querySelector("[data-inbox-close]")?.click(), i.append(e), e.toggleAttribute("data-placed", r));
 	}
-	placeInbox() {
-		let e = D(this.camera.at, this.camera.view), t = {
-			id: "inbox",
-			x: Math.round(e.x + e.w / 2 - 4),
-			y: Math.round(e.y),
-			w: 9,
-			h: 11
-		};
-		this.rearrange([...this.modules, {
-			...t,
-			...b(t, this.modules)
-		}], "As notificações foram para a mesa"), this.reveal("inbox");
+	subjectOf(e) {
+		return this.boxOf(e)?.dataset.moduleSubject ?? "";
+	}
+	place(e) {
+		let t = this.boxOf(e);
+		if (t && !this.find(e)) {
+			let n = E(this.camera.at, this.camera.view), [r, i] = [Number(t.dataset.moduleWidth), Number(t.dataset.moduleHeight)], a = {
+				id: e,
+				x: Math.round(n.x + (n.w - r) / 2),
+				y: Math.round(n.y),
+				w: r,
+				h: i
+			};
+			this.rearrange([...this.modules, {
+				...a,
+				...y(a, this.modules)
+			}], `${this.subjectOf(e)} foi para a mesa`);
+		}
+		this.reveal(e);
+	}
+	remove(e) {
+		this.rearrange(this.modules.filter((t) => t.id !== e), `${this.subjectOf(e)} saiu da mesa`);
 	}
 	reveal(e) {
 		let [t, n] = [this.find(e), this.boxOf(e)];
-		!t || !n || (this.camera.flyTo(T(t, this.camera.view)), n.setAttribute("data-flash", ""), window.setTimeout(() => n.removeAttribute("data-flash"), j));
+		!t || !n || (this.camera.flyTo(w(t, this.camera.view)), n.setAttribute("data-flash", ""), window.setTimeout(() => n.removeAttribute("data-flash"), A));
 	}
 	ownerOf(e) {
 		let t = e.target;
@@ -536,7 +540,7 @@ var z = class {
 		return "desk";
 	}
 	onWheel(e) {
-		if (!this.wide.matches || e.target.closest("dialog, [popover]") || (this.wheelOwner ??= this.ownerOf(e), window.clearTimeout(this.wheelTimer), this.wheelTimer = window.setTimeout(() => this.wheelOwner = null, P), this.wheelOwner === "module")) return;
+		if (!this.wide.matches || e.target.closest("dialog, [popover]") || (this.wheelOwner ??= this.ownerOf(e), window.clearTimeout(this.wheelTimer), this.wheelTimer = window.setTimeout(() => this.wheelOwner = null, N), this.wheelOwner === "module")) return;
 		if (e.preventDefault(), this.wheelOwner === "map") {
 			e.target.closest(".board-scene") && this.camera.nameOwner("map");
 			return;
@@ -568,7 +572,7 @@ var z = class {
 			x: e.clientX,
 			y: e.clientY
 		};
-		M((e) => {
+		j((e) => {
 			this.camera.pan(e.clientX - t.x, e.clientY - t.y), t = {
 				x: e.clientX,
 				y: e.clientY
@@ -580,7 +584,7 @@ var z = class {
 		if (!r || !i || !a) return;
 		e.preventDefault();
 		let o = this.camera.onDesk(e), s = null;
-		M((c) => {
+		j((c) => {
 			if (!s && Math.hypot(c.clientX - e.clientX, c.clientY - e.clientY) < se) return;
 			let l = this.camera.onDesk(c), [u, d] = [(l.x - o.x) / 44, (l.y - o.y) / 44];
 			i.setAttribute("data-moving", ""), this.glide(), a.hidden = !1;
@@ -593,7 +597,7 @@ var z = class {
 				x: r.x + u,
 				y: r.y + d
 			};
-			s = n ? S(this.modules, t, {
+			s = n ? x(this.modules, t, {
 				w: Math.round(f.w),
 				h: Math.round(f.h)
 			}) : this.movedTo(f);
@@ -607,13 +611,13 @@ var z = class {
 				this.draw();
 				return;
 			}
-			this.rearrange(s, `${I[t]} mudou de ${n ? "tamanho" : "lugar"}`);
+			this.rearrange(s, `${this.subjectOf(t)} mudou de ${n ? "tamanho" : "lugar"}`);
 			let r = this.find(t);
 			r && this.camera.bringHeadIn(r);
 		});
 	}
 	movedTo(e) {
-		let t = this.modules.filter((t) => t.id !== e.id), n = b({
+		let t = this.modules.filter((t) => t.id !== e.id), n = y({
 			...e,
 			x: Math.round(e.x),
 			y: Math.round(e.y)
@@ -630,11 +634,11 @@ var z = class {
 			e.preventDefault(), e.stopPropagation(), this.reveal("inbox");
 			return;
 		}
-		let n = t.closest("[data-desk-do]")?.getAttribute("data-desk-do");
-		n === "in" && this.camera.zoom(1.2), n === "out" && this.camera.zoom(1 / 1.2), n === "reset" && this.camera.zoomBack(), n === "all" && this.camera.flyTo(T(w(this.shown()), this.camera.view)), n === "undo" && this.undo(), n === "place-inbox" && this.placeInbox(), n === "unplace-inbox" && this.rearrange(this.modules.filter((e) => e.id !== "inbox"), "As notificações voltaram para o sino");
+		let n = t.closest("[data-desk-do]"), [r, i] = [n?.dataset.deskDo, n?.dataset.deskModule];
+		r === "in" && this.camera.zoom(1.2), r === "out" && this.camera.zoom(1 / 1.2), r === "reset" && this.camera.zoomBack(), r === "all" && this.camera.flyTo(w(C(this.shown()), this.camera.view)), r === "undo" && this.undo(), r === "place" && i && this.place(i), r === "remove" && i && this.remove(i);
 	}
 	onKeyDown(e) {
-		if (!this.wide.matches || L() || document.querySelector("dialog[open], :popover-open")) return;
+		if (!this.wide.matches || I() || document.querySelector("dialog[open], :popover-open")) return;
 		if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
 			if (this.past.length === 0) return;
 			e.preventDefault(), this.undo();
@@ -642,7 +646,7 @@ var z = class {
 		}
 		let t = document.activeElement?.closest("[data-desk-grip]");
 		if (t) {
-			this.moveByKey(e, t.closest("[data-module]")?.getAttribute("data-module"));
+			this.moveByKey(e, t.closest("[data-module]")?.getAttribute("data-module") ?? "");
 			return;
 		}
 		e.code !== "Space" || document.activeElement?.matches(":focus-visible:not(body, main)") || (e.preventDefault(), this.desk.setAttribute("data-hand", ""));
@@ -671,10 +675,10 @@ var z = class {
 		}[e.key], this.find(t)];
 		if (!n || !r) return;
 		if (e.preventDefault(), e.stopPropagation(), e.shiftKey) {
-			this.rearrange(S(this.modules, t, {
+			this.rearrange(x(this.modules, t, {
 				w: r.w + n.x,
 				h: r.h + n.y
-			}), `${I[t]} mudou de tamanho`);
+			}), `${this.subjectOf(t)} mudou de tamanho`);
 			return;
 		}
 		let i = {
@@ -682,13 +686,13 @@ var z = class {
 			x: r.x + n.x,
 			y: r.y + n.y
 		};
-		this.rearrange(O(this.modules, i, n), `${I[t]} mudou de lugar`), this.camera.bringHeadIn(this.find(t) ?? i);
+		this.rearrange(D(this.modules, i, n), `${this.subjectOf(t)} mudou de lugar`), this.camera.bringHeadIn(this.find(t) ?? i);
 	}
-}, B = 8e3, V = 250, H = 1500;
-function U(e) {
+}, z = 8e3, B = 250, V = 1500;
+function H(e) {
 	return e.querySelector(":scope > section")?.getAttribute("data-request-key") ?? "";
 }
-function ue(e, t) {
+function U(e, t) {
 	return t !== "" && t !== e;
 }
 function W() {
@@ -703,14 +707,14 @@ function K(e, t) {
 function q(e) {
 	e.removeAttribute("data-fresh"), K(e, !1);
 }
-function de(e) {
-	e.setAttribute("data-flash", ""), window.setTimeout(() => e.removeAttribute("data-flash"), H);
+function le(e) {
+	e.setAttribute("data-flash", ""), window.setTimeout(() => e.removeAttribute("data-flash"), V);
 }
-function fe(e) {
+function ue(e) {
 	let t = document.querySelector("[data-inbox-said]"), n = e.querySelector(":scope > section")?.getAttribute("aria-label");
 	t && n && (t.textContent = `Novo pedido: ${n}`);
 }
-function pe() {
+function de() {
 	let e = /* @__PURE__ */ new Map(), t = /* @__PURE__ */ new Map(), n = () => {
 		if (!document.hidden) {
 			for (let [e, n] of t) {
@@ -718,22 +722,22 @@ function pe() {
 					t.delete(e);
 					continue;
 				}
-				e.hasAttribute("data-expanded") || e.matches(":hover, :focus-within") || (t.set(e, n + V), n + V >= B && q(e));
+				e.hasAttribute("data-expanded") || e.matches(":hover, :focus-within") || (t.set(e, n + B), n + B >= z && q(e));
 			}
 			t.size === 0 && i();
 		}
 	}, r = 0, i = () => {
 		window.clearInterval(r), r = 0;
 	}, a = (e) => {
-		if (fe(e), G()) {
-			K(e, !0), de(e);
+		if (ue(e), G()) {
+			K(e, !0), le(e);
 			return;
 		}
-		e.style.setProperty("--notice-ms", `${B}ms`), e.setAttribute("data-fresh", ""), t.set(e, 0), r ||= window.setInterval(n, V);
+		e.style.setProperty("--notice-ms", `${z}ms`), e.setAttribute("data-fresh", ""), t.set(e, 0), r ||= window.setInterval(n, B);
 	}, o = (t) => {
 		for (let n of W()) {
-			let r = n.dataset.request ?? "", i = U(n);
-			!t && ue(e.get(r), i) && a(n), n.querySelector(":scope > section[hidden]") && q(n), e.set(r, i);
+			let r = n.dataset.request ?? "", i = H(n);
+			!t && U(e.get(r), i) && a(n), n.querySelector(":scope > section[hidden]") && q(n), e.set(r, i);
 		}
 	};
 	document.addEventListener("click", (e) => {
@@ -745,7 +749,7 @@ function pe() {
 	}), new MutationObserver((e) => {
 		if (e.some((e) => e.attributeName === "data-open" || e.attributeName === "data-placed") && G()) {
 			for (let e of W()) e.removeAttribute("data-fresh");
-			let e = W().filter((e) => U(e) !== "");
+			let e = W().filter((e) => H(e) !== "");
 			e[0] && !e.some((e) => e.hasAttribute("data-expanded")) && K(e[0], !0);
 		}
 		e.some((e) => e.target.closest?.("#gm-inbox")) && o(!1);
@@ -785,7 +789,7 @@ function Y(e, t) {
 		easing: "ease-out"
 	}).finished.then(() => i.remove()).catch(() => i.remove());
 }
-function me(e) {
+function fe(e) {
 	J(e) && e.animate([
 		{
 			transform: "scale(1)",
@@ -805,7 +809,7 @@ function me(e) {
 		easing: "ease-out"
 	});
 }
-function he(e) {
+function pe(e) {
 	J(e) && e.animate([{
 		opacity: 0,
 		transform: "scale(0.92)"
@@ -827,7 +831,7 @@ function X(e) {
 		lin: Number(n[1])
 	};
 }
-function ge(e, t, n, r) {
+function me(e, t, n, r) {
 	if (!J(e)) return;
 	let i = (t.col - n.col) * r, a = (t.lin - n.lin) * r;
 	i === 0 && a === 0 || e.animate([{ transform: `translate(${i}px, ${a}px)` }, { transform: "translate(0, 0)" }], {
@@ -837,8 +841,8 @@ function ge(e, t, n, r) {
 }
 //#endregion
 //#region serve/web/assets/src/table.ts
-var _e = "(prefers-reduced-motion: reduce)";
-function ve(e) {
+var he = "(prefers-reduced-motion: reduce)";
+function Z(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "style") continue;
@@ -847,7 +851,7 @@ function ve(e) {
 			let n = X(e.oldValue), r = X(t.getAttribute("style"));
 			if (!n || !r) continue;
 			let i = Number.parseFloat(getComputedStyle(t).getPropertyValue("--quadrado"));
-			!Number.isFinite(i) || i <= 0 || ge(t, n, r, i);
+			!Number.isFinite(i) || i <= 0 || me(t, n, r, i);
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -856,7 +860,7 @@ function ve(e) {
 		attributeFilter: ["style"]
 	});
 }
-function Z(e) {
+function ge(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "aria-valuenow") continue;
@@ -876,7 +880,7 @@ function Q(e) {
 	let t = /^\s*(-?\d+)\s*\//.exec(e ?? "");
 	return t ? Number(t[1]) : null;
 }
-function ye(e) {
+function _e(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			let t = e.target, n = t.parentElement;
@@ -892,12 +896,12 @@ function ye(e) {
 		characterDataOldValue: !0
 	});
 }
-function be(e) {
+function ve(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "aria-current") continue;
 			let t = e.target;
-			t.getAttribute("aria-current") === "true" && me(t);
+			t.getAttribute("aria-current") === "true" && fe(t);
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -905,18 +909,18 @@ function be(e) {
 		attributeFilter: ["aria-current"]
 	});
 }
-function xe(e) {
+function ye(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) for (let t of e.addedNodes) {
 			if (t.nodeType !== Node.ELEMENT_NODE) continue;
 			let e = t, n = e.matches("[data-condicao]") ? [e] : [...e.querySelectorAll("[data-condicao]")];
-			for (let e of n) he(e);
+			for (let e of n) pe(e);
 		}
 	}).observe(document.body, {
 		subtree: !0,
 		childList: !0
 	});
 }
-var $ = window.matchMedia(_e);
-ve($), Z($), ye($), be($), xe($), m(), pe(), R();
+var $ = window.matchMedia(he);
+Z($), ge($), _e($), ve($), ye($), m(), de(), L();
 //#endregion

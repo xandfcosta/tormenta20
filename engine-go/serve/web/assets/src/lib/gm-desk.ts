@@ -1,5 +1,5 @@
 import { DeskCamera, followPointer, HINT_MS } from '@/lib/desk-camera'
-import { boundsOf, cameraOver, CELL, type DeskModule, firstLayout, GAP, jumpOver, type ModuleId, nearestFree, type Point, readSaved, resized, type SavedDesk, seenThrough } from '@/lib/desk-layout'
+import { boundsOf, cameraOver, CELL, type DeskModule, firstLayout, GAP, jumpOver, nearestFree, type Point, readSaved, resized, type SavedDesk, seenThrough } from '@/lib/desk-layout'
 
 /**
  * A MESA INFINITA do mestre (ver GLOSSARY): move e redimensiona os módulos, anda e muda o zoom.
@@ -22,8 +22,6 @@ const GLIDE_MS = 260
 const UNDO_MS = 6000
 const UNDO_STEPS = 40
 
-
-const LABEL: Record<ModuleId, string> = { queue: 'A Fila', board: 'O Tabuleiro', inbox: 'O módulo das notificações' }
 
 /** Local, e não a do `scene-nav`: duas entradas que dividem um arquivo fazem o empacotador criar um terceiro, que toda página baixaria. */
 function isTyping(): boolean {
@@ -63,7 +61,8 @@ class GmDesk {
   }
 
   start(): void {
-    const saved = readSaved(this.storage.getItem(STORAGE_KEY))
+    const idsOf = (selector: string) => [...this.world.querySelectorAll<HTMLElement>(selector)].map((box) => box.dataset.module ?? '')
+    const saved = readSaved(this.storage.getItem(STORAGE_KEY), { known: idsOf('[data-module]'), always: idsOf('[data-module]:not([data-module-optional])') })
     this.arranged = saved !== null
     if (saved) {
       this.modules = saved.modules
@@ -102,11 +101,11 @@ class GmDesk {
     this.fitToView()
   }
 
-  private boxOf(id: ModuleId): HTMLElement | null {
+  private boxOf(id: string): HTMLElement | null {
     return this.world.querySelector<HTMLElement>(`[data-module="${id}"]`)
   }
 
-  private find(id: ModuleId): DeskModule | undefined {
+  private find(id: string): DeskModule | undefined {
     return this.modules.find((module) => module.id === id)
   }
 
@@ -119,6 +118,7 @@ class GmDesk {
     this.seatInbox()
     if (!this.wide.matches || this.modules.length === 0) return
     this.desk.setAttribute('data-desk-ready', '')
+    for (const box of this.world.querySelectorAll<HTMLElement>('[data-module-optional]')) box.toggleAttribute('data-placed', this.find(box.dataset.module ?? '') !== undefined)
     for (const module of this.modules) {
       const box = this.boxOf(module.id)
       if (box && !box.hasAttribute('data-moving')) this.put(box, module)
@@ -194,21 +194,34 @@ class GmDesk {
     if (!inbox || !box || !foot) return
     const placed = this.wide.matches && this.find('inbox') !== undefined
     const home = placed ? box.querySelector('[data-desk-body]') : foot
-    box.toggleAttribute('data-placed', placed)
     if (!home || inbox.parentElement === home) return
     if (placed) inbox.querySelector<HTMLElement>('[data-inbox-close]')?.click()
     home.append(inbox)
     inbox.toggleAttribute('data-placed', placed)
   }
 
-  private placeInbox(): void {
-    const seen = seenThrough(this.camera.at, this.camera.view)
-    const wanted: DeskModule = { id: 'inbox', x: Math.round(seen.x + seen.w / 2 - 4), y: Math.round(seen.y), w: 9, h: 11 }
-    this.rearrange([...this.modules, { ...wanted, ...nearestFree(wanted, this.modules) }], 'As notificações foram para a mesa')
-    this.reveal('inbox')
+  /** Como o aviso de desfazer chama o módulo. */
+  private subjectOf(id: string): string {
+    return this.boxOf(id)?.dataset.moduleSubject ?? ''
   }
 
-  private reveal(id: ModuleId): void {
+  /** Põe um opcional na mesa, no meio do que está à vista; quem já está nela só é mostrado. */
+  private place(id: string): void {
+    const box = this.boxOf(id)
+    if (box && !this.find(id)) {
+      const seen = seenThrough(this.camera.at, this.camera.view)
+      const [w, h] = [Number(box.dataset.moduleWidth), Number(box.dataset.moduleHeight)]
+      const wanted: DeskModule = { id, x: Math.round(seen.x + (seen.w - w) / 2), y: Math.round(seen.y), w, h }
+      this.rearrange([...this.modules, { ...wanted, ...nearestFree(wanted, this.modules) }], `${this.subjectOf(id)} foi para a mesa`)
+    }
+    this.reveal(id)
+  }
+
+  private remove(id: string): void {
+    this.rearrange(this.modules.filter((module) => module.id !== id), `${this.subjectOf(id)} saiu da mesa`)
+  }
+
+  private reveal(id: string): void {
     const [module, box] = [this.find(id), this.boxOf(id)]
     if (!module || !box) return
     this.camera.flyTo(cameraOver(module, this.camera.view))
@@ -262,7 +275,7 @@ class GmDesk {
       this.camera.followMinimap(event, mini)
       return
     }
-    const id = target.closest('[data-module]')?.getAttribute('data-module') as ModuleId | undefined
+    const id = target.closest('[data-module]')?.getAttribute('data-module')
     if (!id) return
     if (target.closest('[data-desk-size]')) this.grabModule(event, id, true)
     else if (target.closest('.ds-desk-head') && !target.closest('button:not([data-desk-grip])')) this.grabModule(event, id, false)
@@ -282,7 +295,7 @@ class GmDesk {
     )
   }
 
-  private grabModule(event: PointerEvent, id: ModuleId, sizing: boolean): void {
+  private grabModule(event: PointerEvent, id: string, sizing: boolean): void {
     const [module, box] = [this.find(id), this.boxOf(id)]
     const ghost = this.world.querySelector<HTMLElement>('[data-desk-ghost]')
     if (!module || !box || !ghost) return
@@ -312,7 +325,7 @@ class GmDesk {
           this.draw()
           return
         }
-        this.rearrange(next, `${LABEL[id]} mudou de ${sizing ? 'tamanho' : 'lugar'}`)
+        this.rearrange(next, `${this.subjectOf(id)} mudou de ${sizing ? 'tamanho' : 'lugar'}`)
         const landed = this.find(id)
         if (landed) this.camera.bringHeadIn(landed)
       },
@@ -335,14 +348,15 @@ class GmDesk {
       this.reveal('inbox')
       return
     }
-    const act = target.closest('[data-desk-do]')?.getAttribute('data-desk-do')
+    const button = target.closest<HTMLElement>('[data-desk-do]')
+    const [act, id] = [button?.dataset.deskDo, button?.dataset.deskModule]
     if (act === 'in') this.camera.zoom(1.2)
     if (act === 'out') this.camera.zoom(1 / 1.2)
     if (act === 'reset') this.camera.zoomBack()
     if (act === 'all') this.camera.flyTo(cameraOver(boundsOf(this.shown()), this.camera.view))
     if (act === 'undo') this.undo()
-    if (act === 'place-inbox') this.placeInbox()
-    if (act === 'unplace-inbox') this.rearrange(this.modules.filter((module) => module.id !== 'inbox'), 'As notificações voltaram para o sino')
+    if (act === 'place' && id) this.place(id)
+    if (act === 'remove' && id) this.remove(id)
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -355,7 +369,7 @@ class GmDesk {
     }
     const grip = document.activeElement?.closest('[data-desk-grip]')
     if (grip) {
-      this.moveByKey(event, grip.closest('[data-module]')?.getAttribute('data-module') as ModuleId)
+      this.moveByKey(event, grip.closest('[data-module]')?.getAttribute('data-module') ?? '')
       return
     }
     // Num botão com o foco do TECLADO, Espaço é o clique dele.
@@ -368,18 +382,18 @@ class GmDesk {
     this.desk.removeAttribute('data-hand')
   }
 
-  private moveByKey(event: KeyboardEvent, id: ModuleId): void {
+  private moveByKey(event: KeyboardEvent, id: string): void {
     const steps: Record<string, Point> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
     const [step, module] = [steps[event.key], this.find(id)]
     if (!step || !module) return
     event.preventDefault()
     event.stopPropagation()
     if (event.shiftKey) {
-      this.rearrange(resized(this.modules, id, { w: module.w + step.x, h: module.h + step.y }), `${LABEL[id]} mudou de tamanho`)
+      this.rearrange(resized(this.modules, id, { w: module.w + step.x, h: module.h + step.y }), `${this.subjectOf(id)} mudou de tamanho`)
       return
     }
     const moved = { ...module, x: module.x + step.x, y: module.y + step.y }
-    this.rearrange(jumpOver(this.modules, moved, step), `${LABEL[id]} mudou de lugar`)
+    this.rearrange(jumpOver(this.modules, moved, step), `${this.subjectOf(id)} mudou de lugar`)
     this.camera.bringHeadIn(this.find(id) ?? moved)
   }
 }

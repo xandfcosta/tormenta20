@@ -1,6 +1,8 @@
 package table
 
 import (
+	"strconv"
+
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
 )
@@ -13,17 +15,8 @@ import (
 templ gmDesk(v View) {
 	<div class="ds-gm-grid" data-desk data-class="{'ds-gm-no-queue': !$gm_queue_open}">
 		<div class="ds-desk-world" data-desk-world>
-			@gmDeskModule("queue", "Fila", "ListOrdered", surfaceShown(superficieDaMesa)) {
-				@sessionScroll("A fila") {
-					@gmQueue(v)
-				}
-			}
-			@gmDeskModule("board", "Tabuleiro", "LayoutGrid", surfaceShown(superficieDoTabuleiro)) {
-				@gmBoardRegion(v)
-			}
-			// O MÓDULO das notificações nasce vazio: o nó delas é um só, e a ilha o traz do pé da tela para cá.
-			@gmDeskModule("inbox", "Notificações", "Bell", nil) {
-				<div class="ds-desk-body" data-desk-body></div>
+			for _, module := range gmModules(v) {
+				@gmDeskModule(module)
 			}
 			<div class="ds-desk-ghost" data-desk-ghost hidden></div>
 		</div>
@@ -45,21 +38,42 @@ templ gmDesk(v View) {
 
 // gmDeskModule é um módulo: a cabeça que o move, o miolo e o canto que muda o tamanho. A alça é um botão para o
 // teclado, que move com as setas e muda o tamanho com Shift.
-templ gmDeskModule(id, label, icon string, attrs templ.Attributes) {
-	<section class="ds-session-surface ds-gm-col" data-module={ id } aria-label={ label } { attrs... }>
+templ gmDeskModule(m gmModule) {
+	<section
+		class="ds-session-surface ds-gm-col"
+		data-module={ m.ID }
+		data-module-subject={ m.Subject }
+		aria-label={ m.Label }
+		if m.Optional {
+			data-module-optional
+			data-module-width={ strconv.Itoa(m.Cells.Width) }
+			data-module-height={ strconv.Itoa(m.Cells.Height) }
+		}
+		{ m.Attrs... }
+	>
 		<div class="ds-desk-head">
-			<button type="button" data-desk-grip aria-label={ "Mover " + label + ": as setas movem, Shift com as setas muda o tamanho" }>
+			<button type="button" data-desk-grip aria-label={ "Mover " + m.Label + ": as setas movem, Shift com as setas muda o tamanho" }>
 				@ui.Icon("GripVertical", "ds-icon")
 			</button>
-			@ui.Icon(icon, "ds-icon")
-			<b>{ label }</b>
-			if id == "inbox" {
-				@ds.IconButton(ds.ButtonGhost, "X", "Tirar as notificações da mesa", templ.Attributes{"type": "button", "data-desk-do": "unplace-inbox"})
+			@ui.Icon(m.Icon, "ds-icon")
+			<b>{ m.Label }</b>
+			if m.Optional {
+				@ds.IconButton(ds.ButtonGhost, "X", "Tirar da mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "remove", "data-desk-module": m.ID})
 			}
 		</div>
-		{ children... }
+		@m.Body
 		<span class="ds-desk-size" data-desk-size title="Mudar o tamanho" aria-hidden="true"></span>
 	</section>
+}
+
+templ gmQueueModule(v View) {
+	@sessionScroll("A fila") {
+		@gmQueue(v)
+	}
+}
+
+templ gmInboxModule() {
+	<div class="ds-desk-body" data-desk-body></div>
 }
 
 // gmDeskMap é o canto da mesa infinita: o zoom sempre à vista, e o mapinha que abre em cima dele quando ela se mexe

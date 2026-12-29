@@ -173,7 +173,7 @@ test('as notificações vão para a mesa como módulo, e o sino leva até elas',
   await bell.click()
   await expect(inbox, 'o sino não levou até o módulo').toBeInViewport()
 
-  await inbox.getByRole('button', { name: 'Tirar as notificações da mesa' }).click()
+  await inbox.getByRole('button', { name: 'Tirar da mesa: Notificações' }).click()
   await expect(inbox).toBeHidden()
   await bell.click()
   await expect(page.getByText('Nada esperando você.'), 'o painel do sino não voltou').toBeVisible()

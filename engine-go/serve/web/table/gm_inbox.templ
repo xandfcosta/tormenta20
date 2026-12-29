@@ -16,7 +16,7 @@ templ gmInbox(v View) {
 	<aside id="gm-inbox" class="ds-inbox" aria-label="Notificações" data-attr:data-open="$gm_inbox_open">
 		<div class="ds-inbox-head">
 			<b>Notificações</b>
-			@ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr as notificações na mesa", templ.Attributes{"type": "button", "data-desk-do": "place-inbox"})
+			@ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr as notificações na mesa", templ.Attributes{"type": "button", "data-desk-do": "place", "data-desk-module": "inbox"})
 			@ds.IconButton(ds.ButtonGhost, "X", "Fechar as notificações", templ.Attributes{"type": "button", "data-inbox-close": true, "data-on:click": "$gm_inbox_open = false"})
 		</div>
 		<p class="ds-help ds-inbox-empty">Nada esperando você.</p>
