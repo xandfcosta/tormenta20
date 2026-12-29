@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	xhtml "golang.org/x/net/html"
+
+	"t20engine/domain/sheet"
 )
 
 // O HISTÓRICO DA ABA É DO SERVIDOR (ALE-637). A aba continua trocando só a cena, por morph; o endereço
@@ -91,6 +93,20 @@ func TestTheMoreSectionsLinksSwitchLikeTheTabs(t *testing.T) {
 		}
 		if !strings.Contains(gesture, "close()") {
 			t.Errorf("%s troca a cena e deixa o diálogo aberto por cima", attr(link, "href"))
+		}
+	}
+}
+
+// O DIÁLOGO QUE SE PEDE PELA QUERY abre sozinho quando a cena chega com ele: se o pedido ficasse no endereço, o F5 o abriria
+// de novo, depois de já respondido.
+func TestTheDialogAskedDoesNotStayInTheAddress(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Guerreiro", 5, 0)
+	const view = "/personagens/%d?tab=abilities&visao=nivel"
+	want := fmt.Sprintf(`history.replaceState({}, "", "`+view+`")`, id)
+	power, _ := rowWith(levelRows(t, f, id), sheet.LevelKindClass, "Guerreiro")
+	for _, asked := range []string{"&treinar=", "&treinar=Guerreiro", "&treinar=Guerreiro&poderes=1", fmt.Sprintf("&trocar=%d", power.ID)} {
+		if body := datastarTabGet(t, f, fmt.Sprintf(view, id)+asked); !strings.Contains(body, want) {
+			t.Errorf("o diálogo pedido com %q ficou no endereço, e recarregar o abre de novo", asked)
 		}
 	}
 }
