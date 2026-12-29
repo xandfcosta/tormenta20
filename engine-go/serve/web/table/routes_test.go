@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"t20engine/serve/web/sheetui"
 )
 
 // NENHUM SINAL DA MESA É DECLARADO DUAS VEZES.
@@ -124,6 +126,16 @@ func TestEverySignalTheTableDeclaresHasAReader(t *testing.T) {
 	// mede o jeito incomum, e o que sobra parece resposta.
 	signalConstant := regexp.MustCompile(`^\s*(?:const\s+)?([a-zA-Z][a-zA-Z0-9_]*)\s*=\s*"([a-zA-Z_][a-zA-Z0-9_]*)"`)
 
+	// O NOME MONTADO, e só o dos sinais da FICHA (`sheetui.SheetSignalsDeclared`): eles saem de tabela e de posição
+	// (`"spell_roll_" + n`, a lista dos poderes), e quem os lê escreve o literal, e não o `$nome`.
+	literal := regexp.MustCompile(`"([a-z_][a-z0-9_]*)"`)
+	position := regexp.MustCompile(`_?\d+$`)
+	ofTheSheet := map[string]bool{}
+	for _, name := range topLevelSignals("{" + sheetui.SheetSignalsDeclared() + "}") {
+		ofTheSheet[name] = true
+	}
+	literals := map[string]bool{}
+
 	readers := map[string]bool{}
 	byConstant := map[string]string{}
 	uses := map[string]int{}
@@ -147,6 +159,9 @@ func TestEverySignalTheTableDeclaresHasAReader(t *testing.T) {
 				for _, m := range re.FindAllStringSubmatch(row, -1) {
 					readers[m[1]] = true
 				}
+			}
+			for _, m := range literal.FindAllStringSubmatch(row, -1) {
+				literals[strings.TrimSuffix(m[1], "_")] = true
 			}
 			for _, m := range signalConstant.FindAllStringSubmatch(row, -1) {
 				byConstant[m[2]] = m[1]
@@ -173,7 +188,8 @@ func TestEverySignalTheTableDeclaresHasAReader(t *testing.T) {
 
 	var loose []string
 	for _, name := range declared {
-		if !readers[name] {
+		mounted := ofTheSheet[name] && literals[position.ReplaceAllString(name, "")]
+		if !readers[name] && !mounted {
 			loose = append(loose, name)
 		}
 	}

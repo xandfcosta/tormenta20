@@ -168,7 +168,11 @@ func tableSignalsExpr(revision string) string {
 		// `sheet_version` é o carimbo que o servidor empurra quando o personagem
 		// muda no banco, e ele nasce vazio porque a página já chega com a ficha
 		// de agora.
-		fmt.Sprintf("sheet_tab: '%s', sheet_version: ''", sheetui.AskedTab("")),
+		fmt.Sprintf("sheet_tab: '%s'", sheetui.AskedTab("")),
+		// E OS SINAIS DELA, os mesmos da ficha solta: sem a declaração o contador do
+		// aprimoramento nascia texto vazio, a leitura do `Signals` falhava INTEIRA, e a
+		// magia saía sem ele. Quem cobra é o `TestEverySheetSignalIsDeclaredByTheTable`.
+		sheetui.SheetSignalsDeclared(),
 		// O TRILHO de ferramentas: um sinal só, e o valor É a ferramenta.
 		"tool: '', marker_chosen: '', map_selection: ''",
 		// O ALVO DA VEZ, escolhido uma vez no topo das Ações e lido por todo
@@ -179,12 +183,12 @@ func tableSignalsExpr(revision string) string {
 		// A VEZ, na sessão do jogador: a barra de alvo a escreve a cada tique do
 		// stream, e as Ações apagam o que gasta a vez quando ela é falsa.
 		"my_turn: true",
-		// OS SINAIS DA FICHA QUE A ABA AÇÕES LÊ, com o TIPO certo: o contador de
-		// degraus (postura e Marca da Presa) e a tira do impulso de PM. Sem a
+		// OS SINAIS QUE SÓ A ABA AÇÕES LÊ, com o TIPO certo: a tira do impulso de
+		// PM e a da dose. Sem a
 		// declaração eles nascem texto vazio, e a leitura do `Signals` da ficha
 		// falha INTEIRA — o golpe chegava sem o `turn_target` (ALE-499). Quem
 		// cobra é o `TestEveryTypedSignalTheActionsSurfaceReadsIsDeclaredByTheTable`.
-		"stance_degrees: 0, boost_weapon: -1, boost_power: '', boost_steps: 0, boost_split: '', boost_addon: '', dose_weapon: -1, dose_choice: ''",
+		"boost_weapon: -1, boost_power: '', boost_steps: 0, boost_split: '', boost_addon: '', dose_weapon: -1, dose_choice: ''",
 		// O ATAQUE EM ABERTO, que a barra de alvo escreve como escreve a vez.
 		"attack_open: false",
 		"extra_open: false",
@@ -197,9 +201,6 @@ func tableSignalsExpr(revision string) string {
 		"follow_up_open: ''",
 		// O PAINEL DAS AÇÕES NO TABULEIRO, que o toque na peça do alvo abre (ALE-660).
 		"board_panel: false",
-		// E os gastos de PM do teste de perícia (ALE-489), pela mesma razão: o
-		// diálogo da perícia também é desenhado dentro da Mesa.
-		sheetui.ExpertiseSpendsDeclaration(),
 		// O MENU DA PEÇA. `token_chosen` é qual menu está aberto e `token_edited`
 		// é qual peça o diálogo está editando: são DOIS porque abrir o diálogo
 		// FECHA o menu, e um sinal só faria o gesto de abrir apagar o alvo do

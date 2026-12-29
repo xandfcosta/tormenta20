@@ -202,13 +202,13 @@ func spendsResetCommand(row expertiseRow) string {
 	return out
 }
 
-// ExpertiseSpendsDeclaration é a declaração do sinal com TODAS as chaves que o
+// expertiseSpendsDeclared é a declaração do sinal com TODAS as chaves que o
 // catálogo conhece, valendo zero. As duas páginas que desenham o diálogo — a
 // ficha e a Mesa — a usam: sem ela a chave nasceria texto ao ser lida (o defeito
 // da ALE-499).
 //
-//	ExpertiseSpendsDeclaration() // "expertise_spends: {audacia: 0, …}"
-func ExpertiseSpendsDeclaration() string {
+//	expertiseSpendsDeclared() // "expertise_spends: {audacia: 0, …}"
+func expertiseSpendsDeclared() string {
 	keys := map[string]bool{}
 	for _, a := range book.Activations() {
 		if a.SkillSpend != nil {
