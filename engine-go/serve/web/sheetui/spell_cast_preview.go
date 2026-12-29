@@ -23,23 +23,21 @@ import (
 // castPreview é o que a folha anuncia de uma conjuração.
 type castPreview struct {
 	Roll spellRollPreview
-	// Cost é o PM que o servidor cobraria, já com os cortes da ficha.
+	// Cost é o PM que o servidor cobraria, já com os cortes da ficha, vazio na escolha que ele recusaria.
 	Cost string
 	// Help é o que se diz do dado, ou por que a escolha não vale.
 	Help string
 }
 
 // castPreviewOf é a prévia da conjuração com estas escolhas. A combinação que o livro não aceita não tem preço: a folha diz
-// a recusa, e o custo fica o da magia sem escolha.
+// a recusa e põe um traço no custo, em vez de sugerir um número para o que não se pode conjurar (decisão do dono).
 func castPreviewOf(dto sheet.CharacterDTO, powers sheet.SpellRollPowers, effects engine.ItemEffects, onSheet sheet.SpellOnTheSheet, picks sheet.CastPicks) castPreview {
 	preview := castPreview{Roll: spellRollPreviewOf(dto, powers, onSheet, picks)}
 	preview.Help = preview.Roll.Help
 	pm, err := sheet.PmBeforeTheCast(dto, effects, onSheet, picks)
 	if err != nil {
 		preview.Help = capitalized(err.Error())
-		if pm, err = sheet.PmBeforeTheCast(dto, effects, onSheet, sheet.CastPicks{}); err != nil {
-			return preview
-		}
+		return preview
 	}
 	preview.Cost = strconv.Itoa(pm)
 	return preview
@@ -104,8 +102,18 @@ func (s castPreviewSheet) shown(signal, bare string) templ.Attributes {
 // cost é a expressão do PM que a conjuração cobra, só o número.
 func (s castPreviewSheet) cost() string { return "(" + s.text("spell_cost", s.Bare.Cost) + ")" }
 
-// writtenCost é a expressão do custo como a folha o diz: "5 PM".
-func (s castPreviewSheet) writtenCost() string { return s.cost() + " + ' PM'" }
+// priced é a expressão "a escolha tem preço".
+func (s castPreviewSheet) priced() string { return s.cost() + " != ''" }
+
+// writtenCost é a expressão do custo como a folha o diz: "5 PM", ou "—" na escolha recusada.
+func (s castPreviewSheet) writtenCost() string {
+	return s.priced() + " ? " + s.cost() + " + ' PM' : '—'"
+}
+
+// castLabel é a expressão do botão: "Conjurar · 5 PM", ou só "Conjurar" na escolha recusada.
+func (s castPreviewSheet) castLabel() string {
+	return s.priced() + " ? 'Conjurar · ' + " + s.cost() + " + ' PM' : 'Conjurar'"
+}
 
 // ritualBill é a expressão da conta do ritual: "T$ 10 por PM gasto" (p131). Ela só aparece, e o app não
 // cobra (decisão do dono).

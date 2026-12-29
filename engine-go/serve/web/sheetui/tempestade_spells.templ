@@ -160,7 +160,7 @@ templ spellSheet(v View, spell learnedSpellRow) {
 			<p class="ds-help" { ui.ShownWhen(catalyst.picked(), ui.StartsHidden)... }>{ catalyst.spending() }</p>
 		}
 		if v.Spells.Ritual {
-			<p class="ds-help" data-text={ spell.Preview.ritualBill() }></p>
+			<p class="ds-help" { ui.ShownWhen(spell.Preview.priced(), ui.StartsShown)... } data-text={ spell.Preview.ritualBill() }></p>
 		}
 		if spell.CostNote != "" {
 			<p class="ds-help">{ spell.CostNote }</p>
@@ -173,7 +173,7 @@ templ spellSheetFootBody(v View, spell learnedSpellRow) {
 		Esquecer
 	}
 	@ds.Button(ds.ButtonPrimary, castConfirmAttrs(v, spell)) {
-		<span data-text={ "'Conjurar · ' + " + spell.Preview.writtenCost() }>{ "Conjurar · " + spell.Preview.Bare.Cost + " PM" }</span>
+		<span data-text={ spell.Preview.castLabel() }>{ "Conjurar · " + spell.Preview.Bare.Cost + " PM" }</span>
 	}
 }
 

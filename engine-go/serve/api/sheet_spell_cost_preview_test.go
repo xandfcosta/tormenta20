@@ -55,3 +55,10 @@ func TestTheSheetOfASpellWithoutDiceAsksItsCost(t *testing.T) {
 		t.Errorf("a folha da Luz não pergunta o custo das escolhas:\n%s", recorte(light))
 	}
 }
+
+// A escolha que o livro não aceita NÃO TEM PREÇO: a folha diz a recusa, e o custo vai vazio em vez do da magia sem escolha,
+// que sugeriria um preço para o que não se pode conjurar. O truque não aceita outro aprimoramento (p171).
+func TestARefusedChoiceHasNoCost(t *testing.T) {
+	f := turnCasterAtTheTable(t, "Arcanista")
+	previewSays(t, previewsCast(t, f, "explosao-de-chamas", `{"augment0":1,"augment1":1}`), `"spell_cost":""`, `"spell_preview_help":"`)
+}
