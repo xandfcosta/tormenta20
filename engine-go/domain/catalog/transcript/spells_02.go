@@ -13,7 +13,6 @@ var spellsPart02 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Causa 6d6 de dano de trevas no alvo. O conjurador recupera PV iguais à metade do dano causado.",
 		Augments: []SpellAugment{
@@ -51,7 +50,6 @@ var spellsPart02 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Raio em linha de 30m causa 6d6 de dano de eletricidade em todas as criaturas e objetos.",
 		Augments: []SpellAugment{
@@ -83,7 +81,6 @@ var spellsPart02 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Muda aparência e forma (inclusive equipamento) para outra criatura. +20 em Enganação para disfarce.",
 		Augments: []SpellAugment{
@@ -141,7 +138,6 @@ var spellsPart02 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Dissipa magias ativas em alvo ou área de 3m de raio. Faça teste de Misticismo; dissipa magias com CD igual ou menor que o resultado. Contra item mágico, transforma em mundano por 1d6 rodadas (Vontade anula).",
 		Augments: []SpellAugment{
@@ -166,7 +162,6 @@ var spellsPart02 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Escudo místico se manifesta momentaneamente. Alvo recebe +2 na Defesa.",
 		Augments: []SpellAugment{
@@ -210,7 +205,6 @@ var spellsPart02 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Cria barreira mágica impenetrável contra efeitos nocivos mentais ou físicos, à sua escolha. Mental: imune a abalado, alquebrado, apavorado, atordoado, confuso, esmorecido, fascinado, frustrado, pasmo, encantamento e ilusão. Físico: imune a atordoado, cego, debilitado, enjoado, envenenado, exausto, fatigado, fraco, lento, ofuscado, paralisado, acertos críticos, ataques furtivos e doenças.",
 		Augments: []SpellAugment{
@@ -283,7 +277,6 @@ var spellsPart02 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Intuição aguçada sobre perigos. Esfera 18m. Quando criatura hostil ou armadilha entra, faça teste de Percepção (CD a critério do mestre). Sucesso revela origem, direção e distância; falha revela apenas que perigo existe.",
 		Augments: []SpellAugment{

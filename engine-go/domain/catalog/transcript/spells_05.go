@@ -13,7 +13,6 @@ var spellsPart05 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Recebe deslocamento de voo 12m. Voar é simples como andar — pode atacar e lançar magias normalmente. Quando termina, desce lentamente como Queda Suave.",
 		Augments: []SpellAugment{
@@ -45,7 +44,6 @@ var spellsPart05 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Purifica e abençoa alimento para 1 criatura, tornando comida suja/estragada/envenenada própria para consumo. Oferece 5 PV temporários ou 1 PM temporário. Bônus de alimentação duram um dia; cada personagem só pode receber um bônus de alimentação por dia.",
 		Augments: []SpellAugment{
@@ -77,7 +75,6 @@ var spellsPart05 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Animal (1 alvo) fica prestativo em relação ao conjurador — não sob controle, mas percebe palavras/ações favoravelmente. +10 em Adestramento e Diplomacia contra o animal. Alvo hostil em combate recebe +5 na resistência. Ação hostil dissipa a magia.",
 		Augments: []SpellAugment{
@@ -109,7 +106,6 @@ var spellsPart05 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Adaga imaterial contra a mente de 1 criatura: 2d6 dano psíquico + atordoado 1 rodada. Resistência = metade do dano e evita a condição. Uma criatura só pode ficar atordoada por esta magia uma vez por cena.",
 		Augments: []SpellAugment{
@@ -145,7 +141,6 @@ var spellsPart05 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Barreira invisível (esfera 9m de raio) detecta criaturas que tocarem/entrarem. Ao lançar, escolhe criaturas isentas. Aviso telepático (alerta o conjurador até 1km, acorda-o) ou sonoro (alerta todos em alcance longo).",
 		Augments: []SpellAugment{
@@ -179,7 +174,6 @@ var spellsPart05 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Vínculo mental com animal prestativo (1 alvo). Obedece no melhor de suas capacidades. Funciona como parceiro veterano de tipo à escolha entre ajudante, combatente, fortão, guardião, montaria ou perseguidor.",
 		Augments: []SpellAugment{
@@ -236,7 +230,6 @@ var spellsPart05 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Visualiza todas as possibilidades de um evento: rola novamente um teste de resistência com +10, ou faz um inimigo repetir um ataque contra o conjurador com -10.",
 		Augments:   []SpellAugment{},

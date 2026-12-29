@@ -13,7 +13,6 @@ var spellsPart10 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Toque em texto: entende palavras sem conhecer idioma. Toque em criatura inteligente: comunica sem idioma comum. Toque em não-inteligente (animal): percebe sentimentos. Ação de movimento: ouve pensamentos (alvo involuntário faz Vontade para bloquear).",
 		Augments: []SpellAugment{
@@ -51,7 +50,6 @@ var spellsPart10 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "União com natureza local revela informações da região (dia de viagem). 6d4 dados de auxílio. Em teste de perícia em área natural: gasta 2d4 (+2d4 por círculo acima do 3º disponível) e adiciona ao teste. Termina se acabarem os dados.",
 		Augments: []SpellAugment{
@@ -79,7 +77,6 @@ var spellsPart10 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Transfere poder divino a 1 criatura. Escolha magia até 2º círc conhecida; alvo lança 1x sem pagar PM base (aprimoramentos usam PM do alvo). Conjurador sofre -3 PM até ser descarregada.",
 		Augments: []SpellAugment{
@@ -104,7 +101,6 @@ var spellsPart10 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Amplia percepção — em teste de ataque rola 2 dados e usa o melhor.",
 		Augments: []SpellAugment{
@@ -151,7 +147,6 @@ var spellsPart10 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Conhece posição e status (PV, condições, magias ativas) de até 5 alvos. Distância não importa; deixa de detectar apenas se morrer ou mudar de plano.",
 		Augments: []SpellAugment{
@@ -172,7 +167,6 @@ var spellsPart10 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Transforma porção de elemento inerte (fogueira, tocha, poça) em elemental Grande (ar/água/fogo/terra). Parceiro mestre: destruidor (habilidade 2 PM) + 1 tipo do elemento. Auxilia apenas conjurador, não conta no limite. Ar: assassino/perseguidor/vigilante, dano eletricidade. Água: ajudante/guardião/médico, dano frio. Fogo: atirador/combatente/fortão, dano fogo. Terra: combatente/guardião/montaria, dano impacto.",
 		Augments: []SpellAugment{
@@ -246,7 +240,6 @@ var spellsPart10 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Enche esfera de 9m com energia positiva. Cura por efeitos de luz é maximizada na área — inclui dano em mortos-vivos por esses efeitos (ex: Curar Ferimentos cura automaticamente 18 PV). Não pode ser lançada em área com símbolo dedicado a outra divindade. Anula Profanar.",
 		Augments: []SpellAugment{

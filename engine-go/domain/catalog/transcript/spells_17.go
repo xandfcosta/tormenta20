@@ -13,7 +13,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Muro 30m×3m ou cúpula 3m raio. Fogo: lado quente à escolha — 2d6 fogo em 6m ao lançar e no início do turno; atravessar = 8d6 fogo; presas testam Reflexos, escape ao lado quente sofre +2d6. Gelo: parede 15cm; cúpula prende criaturas (Reflexos escapa antes). Trecho 3m: Defesa 8, 40 PV, RD 5. Fogo causa dano dobrado. Atravessar trecho rompido = 4d8 frio.",
 		Augments: []SpellAugment{
@@ -46,7 +45,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Névoa espessa (nuvem 6m raio × 6m altura). Camuflagem leve até 1,5m, camuflagem total a partir 3m. Vento forte dispersa em 4 rodadas, vendaval em 1. Não funciona sob a água.",
 		Augments: []SpellAugment{
@@ -88,7 +86,6 @@ var spellsPart17 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Aliados no alcance +2 em perícia/dano; inimigos no alcance -2 em perícia/dano. Cumulativo com outras magias. Componente material: T$ 20 por PM em incensos/oferendas.",
 		Augments: []SpellAugment{
@@ -137,7 +134,6 @@ var spellsPart17 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "1 criatura rola 2 dados e usa o melhor no próximo teste de perícia.",
 		Augments: []SpellAugment{
@@ -170,7 +166,6 @@ var spellsPart17 = []Spell{
 		Duration:     "instantanea",
 		SaveType:     "vontade",
 		Resistance:   ptr("parcial"),
-		Components:   []string{"verbal", "gestual"},
 		Classes:      []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect:   "Palavra do idioma primordial da Criação em 1 criatura com menos níveis que o conjurador. Escolha: Atordoar (1d4+1 rodadas, 1x/cena; sucesso ou já atordoada = desprevenida 1d4). Cegar (cega; sucesso = ofuscada 1d4). Matar (morre; se >metade PV também testa Fortitude; sucesso em qualquer = perde 10d8 PV + sangrando).",
 		Augments:     []SpellAugment{},
@@ -189,7 +184,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Pele de rocha: RD 5.",
 		Augments: []SpellAugment{
@@ -228,7 +222,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Amaldiçoa criaturas escolhidas: -1 em ataque e dano. Anula Bênção.",
 		Augments: []SpellAugment{
@@ -253,7 +246,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "fortitude",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Nuvem 6m raio de energia negativa. Ao lançar e no início do turno do conjurador: criaturas na área sofrem 2d8+8 trevas (Fortitude metade). Falha = sem cura de PV por 1 rodada.",
 		Augments: []SpellAugment{
@@ -284,7 +276,6 @@ var spellsPart17 = []Spell{
 		Duration:   "dia",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Projeta consciência no corpo do alvo (1 criatura). Controle total; próprio corpo inconsciente; alvo inerte. Usa ficha própria com atributos físicos/deslocamento do alvo. Sucesso: alvo sabe da tentativa, imune por 1 dia. Corpo alvo morre com conjurador dentro: alvo morre; Vontade contra CD da própria magia — sucesso volta ao corpo (se em alcance); falha morre. Voltar voluntariamente = ação livre.",
 		Augments: []SpellAugment{
@@ -318,7 +309,6 @@ var spellsPart17 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Canaliza divindade: +1 categoria de tamanho (equipamento ajusta), Força +4, RD 10. Não pode lançar magias enquanto ativa.",
 		Augments: []SpellAugment{
@@ -364,7 +354,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Vislumbres do futuro. Uma vez por rodada rola novamente um teste recém realizado; aceita o novo resultado.",
 		Augments: []SpellAugment{
@@ -390,7 +379,6 @@ var spellsPart17 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "1 criatura: +9m deslocamento + +10 Atletismo.",
 		Augments: []SpellAugment{

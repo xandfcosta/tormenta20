@@ -13,7 +13,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "9 cubos 1,5m — manipula densidade/forma de terra/pedra/lama/argila/areia. Amolecer: teto/coluna/suporte = desabamento 10d6 impacto (Reflexos metade); piso vira terreno difícil. Solidificar: areia vira terra/pedra, criaturas com pés na superfície agarradas (padrão + Atletismo escapa).",
 		Augments: []SpellAugment{
@@ -39,7 +38,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Invoca 1 objeto de até 2 espaços de qualquer lugar para a mão. Objeto deve ter runa pessoal (T$ 5). Se estiver com outra criatura: sabe localização/carregador (ou descrição física).",
 		Augments: []SpellAugment{
@@ -74,7 +72,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Crânio envolto em energia negativa: 4d8+4 dano trevas + som horrendo (abalado no alvo e inimigos em 3m; já abalados = apavorados 1d4 rodadas). Sucesso: metade dano, sem condição.",
 		Augments: []SpellAugment{
@@ -101,7 +98,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Cria pequena porção de elemento (real, não mágico). Água: enche recipiente Minúsculo ou cria cubo de gelo Minúsculo. Ar: vento fraco em 1,5m² purifica gás/fumaça ou remove névoa 1 rodada. Fogo: chama como tocha (segurar sem queimar) ou surge em 1,5m² (1d6 fogo, Reflexos evita em chamas). Terra: cubo Minúsculo terra/argila/pedra. Também pode criar objetos simples de gelo/terra/pedra.",
 		Augments: []SpellAugment{
@@ -131,7 +127,6 @@ var spellsPart12 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Cúpula invisível impede aproximação de tipo/raça escolhida. Criatura afetada que tente ficar adjacente (3m): Vontade — falha = gasta ação, tenta novamente na rodada seguinte. Impede corpo a corpo, não à distância. Se ultrapassar 3m: rompe cúpula, dissipa.",
 		Augments: []SpellAugment{
@@ -161,7 +156,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Emana energia (esfera 15m). Criaturas: 150 dano essência + itens mágicos (exceto artefatos) viram mundanos. Conjurador não é afetado. Fortitude sucesso: metade dano, itens voltam após 1 dia.",
 		Augments: []SpellAugment{
@@ -182,7 +176,6 @@ var spellsPart12 = []Spell{
 		Duration:       "definida",
 		SaveType:       "none",
 		Resistance:     nil,
-		Components:     []string{"verbal", "gestual"},
 		Classes:        []string{"Arcanista", "Bardo"},
 		BaseEffect:     "Mais poderosa das arcanas — altera realidade. Opções base: dissipa magia até 4º; transporta 10 criaturas voluntárias em alcance longo para qualquer plano; desfaz ataque da rodada anterior de criatura no alcance. Com sacrifício de 2 PM: cria item mundano até T$ 30.000; duplica magia até 4º (mantém componentes materiais); +1 em atributo (uma vez por atributo). Efeitos maiores possíveis mas com riscos — mestre decide.",
 		Augments:       []SpellAugment{},
@@ -203,7 +196,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Humanoides em cone 6m: fracos + frustrados até fim da cena (ou 1 rodada com sucesso).",
 		Augments: []SpellAugment{
@@ -234,7 +226,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Raio esverdeado: 10d12 dano essência em 1 criatura/objeto. Sucesso: 2d12. PV a 0 ou menos = completamente desintegrado (só pó).",
 		Augments: []SpellAugment{
@@ -260,7 +251,6 @@ var spellsPart12 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Som agudo em 1 criatura ou objeto mundano Pequeno: 1d8+2 impacto (dobro + ignora RD contra construto/objeto mundano) + atordoado 1 rodada (uma vez por cena). Fortitude reduz metade + evita atordoamento. Anula Transmutar Objetos.",
 		Augments: []SpellAugment{
@@ -300,7 +290,6 @@ var spellsPart12 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Desperta consciência de 1 animal ou planta. Vira parceiro veterano de tipo à escolha (ajudante/combatente/fortão/guardião/médico/perseguidor/vigilante). Em parceiro existente: aumenta um tipo em um passo (1x/parceiro). Já mestre: recebe iniciante extra. Vira racional, INT -1, fala.",
 		Augments: []SpellAugment{
@@ -335,7 +324,6 @@ var spellsPart12 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Oculta 1 criatura ou objeto contra meios mágicos de detecção (inclui Detectar Magia). Conjurador que use adivinhação para detectar: Vontade — falha = magia não funciona, PM gastos. Em criatura, protege também equipamento.",
 		Augments: []SpellAugment{
@@ -360,7 +348,6 @@ var spellsPart12 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Brilho multicolorido/divino em esfera 6m. Dissipa magias até 3º círc na área (Religião oposto por CD). Aliados: +4 resistências + redução trevas 10 até fim da cena. Inimigos: cegos 1d4 rodadas (1x/cena). Anula Anular a Luz (instantâneo).",
 		Augments: []SpellAugment{
@@ -398,7 +385,6 @@ var spellsPart12 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("desacredita"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Muda aparência (incluindo equipamento): altura/peso/pele/cabelo/voz. +10 Enganação para disfarce. Sem novas habilidades; equipamento continua funcional (espada disfarçada de bordão causa dano de espada).",
 		Augments: []SpellAugment{
@@ -445,7 +431,6 @@ var spellsPart12 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Cópia ilusória semirreal do conjurador — idêntica em aparência/som/cheiro, intangível. A cada turno escolhe ver/ouvir pela cópia ou corpo. Cópia reproduz todas as ações (inclui fala). Magias de toque+ podem originar da cópia. Movimento diferente do corpo: ação de movimento. Interação: Vontade percebe ilusão. Magias originadas dela são reais. Some se sair do alcance.",
 		Augments:   []SpellAugment{{PMCost: 3, Kind: "aumenta", Description: "Cria uma cópia adicional."}},

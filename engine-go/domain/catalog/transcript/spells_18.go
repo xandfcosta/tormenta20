@@ -13,7 +13,6 @@ var spellsPart18 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Enche esfera 9m com energia negativa. Dano de trevas maximizado na área. Não pode ser lançada em área com símbolo dedicado a outra divindade. Anula Consagrar.",
 		Augments: []SpellAugment{
@@ -49,7 +48,6 @@ var spellsPart18 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Consciência sai do corpo e vai a local conhecido ou perto de criatura (mesmo plano). Forma fantasmagórica invisível — ação de movimento para se mostrar. Move 18m, atravessa objetos sólidos. Restrita ao local escolhido ou alcance curto da criatura alvo. Vê e ouve como presente. Fala mentalmente com criaturas visíveis com idioma comum.",
 		Augments: []SpellAugment{
@@ -74,7 +72,6 @@ var spellsPart18 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "1 criatura: +5 em testes de resistência contra magias.",
 		Augments: []SpellAugment{
@@ -117,7 +114,6 @@ var spellsPart18 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Barreira mística: 1 criatura recebe +2 em testes de resistência.",
 		Augments: []SpellAugment{
@@ -164,7 +160,6 @@ var spellsPart18 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Remove uma condição da criatura tocada: abalado/apavorado/alquebrado/atordoado/cego/confuso/debilitado/enjoado/envenenado/esmorecido/exausto/fascinado/fatigado/fraco/frustrado/lento/ofuscado/paralisado.",
 		Augments: []SpellAugment{
@@ -196,7 +191,6 @@ var spellsPart18 = []Spell{
 		Duration:   "cena",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Raio púrpura em 1 criatura. Falha = fatigado. Sucesso = vulnerável. Não acumula (2 castes contra mesmo alvo não deixa exausto).",
 		Augments: []SpellAugment{
@@ -229,7 +223,6 @@ var spellsPart18 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Raio azul-esbranquiçado em 1 criatura: 10d8 frio + preso em bloco de gelo (paralisado). Sucesso = metade dano + lento 1 rodada. Bloco: 20 PV, RD 10, vulnerável a fogo. Presa: ação completa + Atletismo — sucesso causa 10 dano ao bloco (ignora RD).",
 		Augments: []SpellAugment{
@@ -260,7 +253,6 @@ var spellsPart18 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Rajada de energia positiva em linha 30m. Criaturas: 4d8 luz (4d12 em mortos-vivos) + ofuscadas 1 rodada. Sucesso = metade dano + sem ofuscada.",
 		Augments: []SpellAugment{
@@ -305,7 +297,6 @@ var spellsPart18 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Reanima criatura morta na mesma cena. Tipo vira morto-vivo; retém memórias e habilidades (inclui magia). Pensa e fala livre; obedece cegamente. Fim da cena volta morta. Destruída = não pode ser reanimada de novo.",
 		Augments:   []SpellAugment{},
@@ -323,7 +314,6 @@ var spellsPart18 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Domo 6m raio imóvel, opaco por fora / transparente por dentro. Protege calor/frio/forças pequenas (neve, vento) — não dano (flecha, Bola de Fogo). Camuflagem total contra ataques externos. Entrada/saída livre. Descanso normal (PV+PM).",
 		Augments: []SpellAugment{
@@ -364,7 +354,6 @@ var spellsPart18 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Uma mão em chamas + outra eletrificada. Ação de movimento por turno: bola de fogo (10d6 esfera 6m) OU relâmpago (10d6 linha). Ação padrão duas mãos: energia mista (20d12, metade fogo/metade eletricidade, esfera 9m) — encerra a magia. Precisa das duas mãos livres. Tempo de execução não pode ser reduzido.",
 		Augments: []SpellAugment{

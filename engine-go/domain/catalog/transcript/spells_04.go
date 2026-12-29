@@ -13,7 +13,6 @@ var spellsPart04 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Apenas em ambientes abertos. Cilindro 15m raio × 15m altura. Vendaval: ataques à distância -5; chamas apagam; névoas dissipam. Pode gerar chuva (-5 Percepção), neve (chuva + terreno difícil) ou granizo (chuva + 1 dano impacto/rodada).",
 		Augments: []SpellAugment{
@@ -50,7 +49,6 @@ var spellsPart04 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo"},
 		BaseEffect: "Manto de energia sombria torna você incorpóreo (com equipamento). Só afetado por armas e habilidades mágicas ou criaturas incorpóreas; atravessa objetos sólidos mas não manipula. Vulnerável a luz direta (1 dano/rodada exposto). Ação de movimento + 1 PM: entra em sombra do seu tamanho ou maior e teletransporta para outra sombra em alcance médio.",
 		Augments: []SpellAugment{
@@ -75,7 +73,6 @@ var spellsPart04 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Três cópias ilusórias suas aparecem e imitam suas ações. +6 na Defesa. Cada ataque que erra destrói uma cópia (1 cópia = +4 Defesa, 0 = +2). Oponente precisa ver as cópias para se confundir.",
 		Augments: []SpellAugment{
@@ -111,7 +108,6 @@ var spellsPart04 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Sopra ar gélido em cone de 9m: 4d6 dano de frio (Fortitude metade). Criaturas Médias que falham ficam caídas e empurradas 6m. Parede no caminho para o movimento, mas vítima sofre +2d6 de impacto.",
 		Augments: []SpellAugment{
@@ -143,7 +139,6 @@ var spellsPart04 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Conjura 6 esqueletos capangas Médios em espaços desocupados. Movimento (ação de mov): andam 9m. Ataque (ação padrão): mordida 1d6+2 trevas em criaturas adjacentes. Esqueletos têm For 2 / Des 2 / Defesa 18 / 1 PV; falham automaticamente em resistências; imunes a atordoamento, cansaço, dano não letal, doença, encantamento, frio, ilusão, paralisia, sono e veneno.",
 		Augments: []SpellAugment{
@@ -170,7 +165,6 @@ var spellsPart04 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Tranca porta ou item que possa ser aberto/fechado (baú, caixa). CD para abrir com Força ou Ladinagem +10. Você abre livremente sua própria tranca. Componente material: chave de bronze T$ 25.",
 		Augments: []SpellAugment{
@@ -209,7 +203,6 @@ var spellsPart04 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvo (1 criatura) pode realizar uma ação padrão ou de movimento adicional por turno. Não pode lançar magias nem ativar engenhocas.",
 		Augments: []SpellAugment{

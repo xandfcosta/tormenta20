@@ -13,7 +13,6 @@ var spellsPart16 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Manto de energia divina. Escolha versão ao aprender (fixa). Manto de Luz: início do turno, conjurador + aliados em alcance curto recuperam 2d8 PV; imune a trevas; ataques causam +2d8 dano de luz. Manto de Trevas: início do turno, inimigos em alcance curto sofrem 4d8 trevas; conjurador cura metade do dano causado.",
 		Augments:   []SpellAugment{},
@@ -50,7 +49,6 @@ var spellsPart16 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Mão Grande flutuante entre conjurador e oponente escolhido. Cobertura leve (+5 Defesa) contra o oponente; imune a escuridão/invisibilidade/metamorfose/disfarce. Defesa 20, PV e resistências do conjurador. Ação de movimento: muda oponente ou executa. Agarrar: manobra usando Misticismo +10 (mantém sem dano). Esmagar: 2d6+10 impacto em agarrado. Empurrar: manobra usando Misticismo +10 (mão acompanha).",
 		Augments: []SpellAugment{
@@ -108,7 +106,6 @@ var spellsPart16 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Fagulha esboça mapa em superfície/objeto plano. Lugar conhecido = mapa completo; desconhecido = esboço geral + ponto de referência + lugar de interesse (mestre). Máximo 10km². Dentro de construção = mostra o andar atual.",
 		Augments: []SpellAugment{
@@ -132,7 +129,6 @@ var spellsPart16 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Grava marca mística em 1 criatura + ordem verbal (\"não me ataque\", \"siga-me\", \"não saia\"). Alvo gasta todas as ações do turno para obedecer. Sem ordens genéricas (\"ajude-me\") ou suicidas. Cada rodada: Vontade — sucesso dissipa.",
 		Augments: []SpellAugment{
@@ -163,7 +159,6 @@ var spellsPart16 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Execução ritual de 2 rodadas (2 cânticos). Carga de energia em cone 30m: 20d12 essência em criaturas/construções/objetos livres. Cada resultado 12 rolado = +1d12. Lenta, difícil em combate.",
 		Augments: []SpellAugment{
@@ -190,7 +185,6 @@ var spellsPart16 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "1 criatura recebe +2 em Inteligência, Sabedoria ou Carisma. Sem PV/PM/perícias adicionais.",
 		Augments: []SpellAugment{
@@ -217,7 +211,6 @@ var spellsPart16 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Nuvem 6m raio: 5d6 ácido + enjoados 1 rodada. Sucesso = metade + sem condição.",
 		Augments: []SpellAugment{
@@ -252,7 +245,6 @@ var spellsPart16 = []Spell{
 		Duration:   "dia",
 		SaveType:   "vontade",
 		Resistance: ptr("desacredita"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Cubo 90m parece outro terreno (sons e cheiros). Planície vira pântano, floresta vira montanha. Cria armadilhas (areia movediça vira terra firme, precipício vira lago). Altera/inclui/esconde estruturas; não cria criaturas (podem se esconder nas estruturas ilusórias).",
 		Augments: []SpellAugment{
@@ -282,7 +274,6 @@ var spellsPart16 = []Spell{
 		Duration:   "definida",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Alvo (1 criatura) deve cumprir tarefa escolhida. Dura 1 semana ou até cumprir. Pode recusar — fim do dia sem esforço = Vontade; falha = -2 cumulativo em testes/rolagens. Não força ato suicida ou missão impossível.",
 		Augments: []SpellAugment{
@@ -309,7 +300,6 @@ var spellsPart16 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Convoca parceiro cavalo (ou pônei) de guerra veterano. Animal negro, crina cinzenta, cascos de fumaça (aparência editável). Atravessa terreno difícil sem redução. Misticismo substitui Cavalgar (inclui treinado).",
 		Augments: []SpellAugment{
@@ -358,7 +348,6 @@ var spellsPart16 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Parede de ossos (15m×9m×1,5m, qualquer forma tocando o solo). Criaturas na área/adjacentes: 4d8 corte + Reflexos ou agarradas. Agarrada: ação padrão + Atletismo — sucesso sai adjacente, falha = 4d8 corte. Trecho 3m: Defesa 8, 40 PV, RD 10 corte/frio/perfuração. Escalar: Atletismo + 4d8 corte por 3m.",
 		Augments: []SpellAugment{

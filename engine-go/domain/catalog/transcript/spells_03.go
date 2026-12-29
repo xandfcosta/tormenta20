@@ -13,7 +13,6 @@ var spellsPart03 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Você pode conversar com criaturas de qualquer raça/tipo (animal, construto, espírito, humanoide, monstro, morto-vivo). Pode fazer perguntas e entender respostas mesmo sem idioma comum, respeitando a Inteligência da criatura. Atitude não muda, mas pode usar Diplomacia.",
 		Augments: []SpellAugment{
@@ -42,7 +41,6 @@ var spellsPart03 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual", "foco"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Através de uma superfície reflexiva (bacia de água benta, lago, bola de cristal, espelho...) você vê e ouve uma criatura escolhida e seus arredores (6m). Vontade anula. Modificadores conforme conhecimento: não conhece +10; ouviu falar +5; outro plano +5; encontrou em pessoa +0; retrato/escultura -2; conhece bem -5; pertence pessoal -5; parte do corpo -10.",
 		Augments:   []SpellAugment{},
@@ -60,7 +58,6 @@ var spellsPart03 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Invoca espíritos da natureza para abrir caminho. Alvos recebem deslocamento +3m e ignoram penalidades por terreno difícil em terrenos naturais.",
 		Augments: []SpellAugment{
@@ -89,7 +86,6 @@ var spellsPart03 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Transporta até 5 criaturas voluntárias para lugar à sua escolha em até 1.000 km. Teste de Misticismo: CD 20 familiar; CD 30 conhecido; CD 40 só por descrição. Falha = 1d10 × 10 km fora; falha por 5+ = lugar parecido mas errado; 1 natural = falha + atordoado 1d4 rodadas.",
 		Augments: []SpellAugment{
@@ -121,7 +117,6 @@ var spellsPart03 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "O alvo (1 animal ou humanoide) é envolvido por energias sombrias. Falha: apavorado 1 rodada, depois abalado. Sucesso: abalado 1d4 rodadas.",
 		Augments: []SpellAugment{
@@ -151,7 +146,6 @@ var spellsPart03 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "fortitude",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Manipula o sistema nervoso do alvo. Ao sofrer e no início de cada turno do alvo, Fortitude anula. Em falha, todas as ações físicas no turno são controladas pelo conjurador. Vítima fica consciente e pode falar e lançar magias com esforço. Você precisa de linha de efeito; sem ela, vítima fica paralisada até retomar controle ou magia terminar.",
 		Augments:   []SpellAugment{},
@@ -169,7 +163,6 @@ var spellsPart03 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Leque de chamas de suas mãos causa 2d6 de fogo em criaturas na área (cone 6m).",
 		Augments: []SpellAugment{

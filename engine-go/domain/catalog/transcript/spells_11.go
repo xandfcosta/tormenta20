@@ -13,7 +13,6 @@ var spellsPart11 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Mente viaja a outro plano; contrata entidade (gênio/demônio) que se alimenta de mana. 6d6 dados de auxílio. Em teste de perícia: gasta 1d6 (+1d6 por círc acima do 3º) e adiciona ao teste. Cada \"6\" rolado suga 1 PM. Termina se gastar dados / ficar sem PM / fim do dia.",
 		Augments: []SpellAugment{
@@ -39,7 +38,6 @@ var spellsPart11 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Controla gravidade em cubo de 12m. Ação padrão muda efeito. Aumentar: início do turno = Atletismo — sucesso fatigado, falha fatigado + caído. Inverter: criaturas/objetos \"caem\" 12m ao teto em 1 rodada; obstáculo = 1d6 impacto por 1,5m; senão flutuam; voadoras normais; Reflexos para agarrar. Reduzir: Médios ou menores voam 6m; +20 Atletismo escalar/saltar; -2 ataque instável.",
 		Augments:   []SpellAugment{},
@@ -57,7 +55,6 @@ var spellsPart11 = []Spell{
 		Duration:       "cena",
 		SaveType:       "none",
 		Resistance:     nil,
-		Components:     []string{"verbal", "gestual"},
 		Classes:        []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect:     "Controla água em esfera 30m. Congelar: água mundana congela, nadadores imóveis; escapar = padrão + Atletismo/Acrobacia. Derreter: gelo vira água, termina. Enchente: eleva nível 4,5m ou muda alvo p/ embarcação (+3m deslocamento). Evaporar: água/gelo evaporam; elementais/plantas monstruosas/imunes a frio 10d8 fogo (outros metade, Fortitude reduz metade). Partir: diminui nível 4,5m; caminho seco em raso; redemoinho em profundo; elementais lentos.",
 		Augments:       []SpellAugment{{PMCost: 2, Kind: "aumenta", Description: "Aumenta o dano em +2d8."}},
@@ -76,7 +73,6 @@ var spellsPart11 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Cria/molda/move/extingue chamas. Chamejar: armas +1d6 fogo (inclui naturais/desarmado). Esquentar: 1 objeto sofre 1d6 fogo/rodada + causa dano a quem segura/veste; pode pegar fogo; padrão + água resfria. Extinguir: 1 chama Grande ou menor apagada, nuvem 3m raio (camuflagem leve). Modelar: 1 chama Grande ou menor move 9m/rodada (ação livre); atravessa criatura = 2d6 fogo (1x/rodada por alvo).",
 		Augments: []SpellAugment{
@@ -107,7 +103,6 @@ var spellsPart11 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "1 objeto de madeira Grande ou menor. Objeto de criatura involuntária: Vontade anula. Fortalecer: armas dano +1 passo, escudos +2 Defesa (cumulativo), itens +5 RD e dobra PV. Modelar: muda forma (galho→espada, tronco→caixa). Sem mecanismos complexos ou consumíveis. Repelir: ataques com arma repelida falham; portas se abrem; objetos desviam. Retorcer: porta emperra (For CD 25); armas/itens -5 perícia; escudos sem bônus (penalidades mantém); barco afunda ao fim da cena.",
 		Augments: []SpellAugment{
@@ -148,7 +143,6 @@ var spellsPart11 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Muda clima em esfera de 2km: chuva, neve, ventos, névoa. Efeitos em Cap 6: O Mestre.",
 		Augments: []SpellAugment{
@@ -175,7 +169,6 @@ var spellsPart11 = []Spell{
 		Duration:     "definida",
 		SaveType:     "none",
 		Resistance:   nil,
-		Components:   []string{"verbal", "gestual"},
 		Classes:      []string{"Arcanista", "Bardo"},
 		BaseEffect:   "Congelar o tempo: bolha do próprio tamanho — 3 rodadas locais (2 turnos extras) sem efeitos contínuos; efeitos que gerar não saem da área ocupada ao lançar; sem preparar ações. Saltar no tempo: até 5 criaturas voluntárias saltam 1-24h para o futuro; ressurgem no mesmo lugar; obstáculo = área vazia mais próxima. Voltar no tempo: desfaz rodada anterior (inclui PV/PM exceto custo desta magia); conjurador é o único que lembra; só 1x por rodada.",
 		Augments:     []SpellAugment{},
@@ -195,7 +188,6 @@ var spellsPart11 = []Spell{
 		Duration:   "cena",
 		SaveType:   "reflexos",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Área com vegetação (quadrado 9m). Plantas se enroscam — falha = enredado. Libertar: padrão + Acrobacia ou Atletismo. Terreno difícil. Início do turno: novo Reflexos tenta enredar.",
 		Augments: []SpellAugment{

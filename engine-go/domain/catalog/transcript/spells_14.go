@@ -13,7 +13,6 @@ var spellsPart14 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Sangue do alvo (1 criatura) ferve. No lançamento e no início de cada turno do conjurador: 4d8 fogo + enjoado 1 rodada (Fortitude metade + evita condição). 2 Fortitude seguidos passados = dissipa. Reduzido a 0 PV = corpo explode, 6d6 fogo em 3m (Reflexos metade). Não afeta sem sangue (construtos/mortos-vivos).",
 		Augments: []SpellAugment{
@@ -44,7 +43,6 @@ var spellsPart14 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Alvo (1 criatura) recebe +2 em Força, Destreza ou Constituição à escolha. Sem PV/PM adicionais.",
 		Augments: []SpellAugment{
@@ -71,7 +69,6 @@ var spellsPart14 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Projétil: 4d6 ácido em 1 criatura ou objeto. Falha = muco corrosivo + 2d6 ácido no início dos 2 próximos turnos. Objeto sem posse: dano dobrado + ignora RD.",
 		Augments: []SpellAugment{
@@ -111,7 +108,6 @@ var spellsPart14 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Transporta conjurador + equipamento para o plano etéreo. Vira fantasma (mas viva): invisível (alterna ação livre), incorpórea, move em qualquer direção. Enxerga material em cinza; visão/audição reduzidas a 18m. Só abjuração/essência afetam etéreas. Etérea não ataca material. Etéreas se afetam. Materializar: ação de movimento encerra magia. Materializar em espaço ocupado = joga para o não-ocupado mais próximo + 1d6 impacto por 1,5m.",
 		Augments: []SpellAugment{
@@ -143,7 +139,6 @@ var spellsPart14 = []Spell{
 		Duration:       "sustentada",
 		SaveType:       "none",
 		Resistance:     nil,
-		Components:     []string{"verbal", "gestual"},
 		Classes:        []string{"Clérigo", "Druida"},
 		BaseEffect:     "Tempestade em cubo 90m. Ventos impedem ataques à distância + condição terrível para lançar magias na área. Inimigos: visibilidade reduzida (como Névoa). Ação de movimento por turno: Nevasca (10d6 frio, Fortitude metade, terreno difícil até siroco/fim cena); Raios (10d8 eletricidade, Reflexos metade); Siroco (10d6 metade corte + metade fogo + sangrando, Fortitude metade + evita); Trovões (10d6 impacto + desprevenido 1 rodada, Fortitude metade + evita).",
 		Augments:       []SpellAugment{},
@@ -195,7 +190,6 @@ var spellsPart14 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Globo flutuante 50cm diâmetro mostra cena vista até 1 semana atrás pelo conjurador ou criatura tocada (Vontade anula pergunta indesejada).",
 		Augments: []SpellAugment{
@@ -226,7 +220,6 @@ var spellsPart14 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Esfera 3m raio detém magias até 2º círculo. Nenhuma magia contra alvo dentro; área ineficaz. De dentro para fora, magias funcionam. Dissipação só afeta se usada diretamente contra conjurador (área não). Magias entrando são suprimidas (voltam ao sair se duração continua). Imóvel; não afeta criaturas/objetos. Entrada/saída livre após lançar.",
 		Augments: []SpellAugment{
@@ -257,7 +250,6 @@ var spellsPart14 = []Spell{
 		Duration:     "definida",
 		SaveType:     "none",
 		Resistance:   nil,
-		Components:   []string{"verbal", "gestual"},
 		Classes:      []string{"Clérigo", "Druida"},
 		BaseEffect:   "Elemental Pequeno em forma de orbe de luz divina. Incorpóreo, imune a dano, ilumina como tocha. Tem 100 pontos de luz. Uma vez por rodada no turno do conjurador: move (voo 18m) + gasta pontos para curar em alcance curto — 1 PV por 1 ponto ou 1 condição por 3 pontos (abalado/apavorado/alquebrado/atordoado/cego/confuso/debilitado/enjoado/esmorecido/exausto/fascinado/fatigado/fraco/frustrado/ofuscado/pasmo/sangrando/surdo/vulnerável). Encerra sem pontos.",
 		Augments:     []SpellAugment{},
@@ -276,7 +268,6 @@ var spellsPart14 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Alvo: 1 criatura. Imbui com coragem e valentia. Fica imune a medo, recebe 40 PV temporários e +4 em testes de ataque e rolagens de dano contra o inimigo de maior ND na cena.",
 		Augments:   []SpellAugment{{PMCost: 2, Kind: "muda", Description: "Muda o bônus para +6."}},
@@ -314,7 +305,6 @@ var spellsPart14 = []Spell{
 		Duration:   "definida",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvos: 1 animal ou humanoide. Palavras e movimentos ritmados deixam o alvo fascinado. Só afeta criaturas que possam perceber o conjurador. Em combate, o alvo recebe +5 na resistência. Se passar, fica imune por um dia.",
 		Augments: []SpellAugment{
@@ -360,7 +350,6 @@ var spellsPart14 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Ilusão de perigo mortal em cubo 9m. No lançamento: criaturas na área testam Vontade — falha = crê real + 3d6 psíquico não letal. Início do turno na área repete Vontade; falha = repete dano. Só quem falha vê a ilusão e racionaliza (mesmo teto pode \"cair\" várias vezes).",
 		Augments: []SpellAugment{

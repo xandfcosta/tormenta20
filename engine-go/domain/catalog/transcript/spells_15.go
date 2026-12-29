@@ -13,7 +13,6 @@ var spellsPart15 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "1 humanoide ou animal fica paralisado; sucesso = lento. Cada rodada: ação completa faz novo Vontade — sucesso liberta.",
 		Augments: []SpellAugment{
@@ -35,7 +34,6 @@ var spellsPart15 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Energia negativa em 1 criatura: 2d8+2 trevas (ou cura 2d8+2 PV em morto-vivo). Anula Curar Ferimentos.",
 		Augments: []SpellAugment{
@@ -76,7 +74,6 @@ var spellsPart15 = []Spell{
 		Duration:       "definida",
 		SaveType:       "none",
 		Resistance:     nil,
-		Components:     []string{"verbal", "gestual"},
 		Classes:        []string{"Clérigo", "Druida"},
 		BaseEffect:     "Divindade intercede. Base: cura PV + condições de até 10 criaturas em alcance longo (dano em mortos-vivos); dissipa magias até 4º círc. Com sacrifício 2 PM: item mundano T$ 30.000; duplica magia até 4º (materiais mantidos); proteger cidade de desastre; ressuscitar criatura em alcance longo morta há 1 rodada (1 PV); outras ações à discrição do mestre e da divindade.",
 		Augments:       []SpellAugment{},
@@ -97,7 +94,6 @@ var spellsPart15 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "1 criatura falha na resistência = perde habilidade de lançar magias arcanas até fim da cena. Sucesso = perde por 1 rodada.",
 		Augments: []SpellAugment{
@@ -127,7 +123,6 @@ var spellsPart15 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Projétil: 4d6 fogo + 4d6 perfuração em 1 criatura + em chamas (2d6/rodada). Sucesso = metade + sem chamas. Respingos de rocha atingem adjacentes ao alvo (Reflexos evita ficarem em chamas).",
 		Augments: []SpellAugment{
@@ -177,7 +172,6 @@ var spellsPart15 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Domina mente de até 10 criaturas na área. Obedecem cegamente exceto ordens claramente suicidas. Fim do turno = novo teste; sucesso = abalado 1 rodada.",
 		Augments:   []SpellAugment{{PMCost: 1, Kind: "aumenta", Description: "Aumenta o número de alvos em +1."}},
@@ -195,7 +189,6 @@ var spellsPart15 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Descobre informações sobre criatura/objeto/local tocado — mestre modula detalhe/pistas. Por rodada mantida revela: tudo que testes de Conhecimento revelariam (raça/classe/nível/atributos/magias/resistências/fraquezas para criatura); efeito/funcionamento de item mágico; magias ativas.",
 		Augments: []SpellAugment{
@@ -220,7 +213,6 @@ var spellsPart15 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Cone 4,5m de luzes. Animais e humanoides na área: atordoados 1 rodada (1x/cena, Vontade anula) + ofuscados pela cena. Não afeta cegas.",
 		Augments: []SpellAugment{
@@ -256,7 +248,6 @@ var spellsPart15 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Alvo (1 criatura) imune a efeitos de movimento; ignora restrições de deslocamento. Usa habilidades de liberdade de movimentos mesmo com armadura/escudo.",
 		Augments: []SpellAugment{
@@ -295,7 +286,6 @@ var spellsPart15 = []Spell{
 		Duration:   "dia",
 		SaveType:   "fortitude",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Conexão corpo-a-corpo com 1 criatura (marca idêntica na pele de ambos). Quando o conjurador sofrer dano ou condição: alvo faz Fortitude — falha = mesmo dano/condição. Termina se alvo chegar a 0 PV.",
 		Augments: []SpellAugment{
@@ -319,7 +309,6 @@ var spellsPart15 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Elo mental entre 2 criaturas voluntárias (INT -3+; conjurador pode ser uma). Comunicam sem idioma comum, sem limite de distância; falha em mundos diferentes.",
 		Augments: []SpellAugment{
@@ -345,7 +334,6 @@ var spellsPart15 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Encontra 1 criatura ou objeto (geral ou específico). Indica direção e distância do mais próximo em esfera 90m. Específico exige imagem precisa; imprecisa = falha (PM gastos). Bloqueada por fina camada de chumbo.",
 		Augments: []SpellAugment{

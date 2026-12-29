@@ -13,7 +13,6 @@ var spellsPart09 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Película protetora: 30 PV temporários.",
 		Augments: []SpellAugment{
@@ -69,7 +68,6 @@ var spellsPart09 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvo (1 criatura) fica com imagem nublada — recebe efeitos de camuflagem leve.",
 		Augments: []SpellAugment{
@@ -104,7 +102,6 @@ var spellsPart09 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Meteoros caem em quadrado 18m de lado. Criaturas: 15d6 impacto + 15d6 fogo + caídas + agarradas (escombros). Sucesso = metade do dano total, sem cair/agarrar. Escapar dos escombros: ação padrão + Atletismo. Área vira terreno difícil coberto de escombros + nuvem de poeira (camuflagem leve). Só a céu aberto.",
 		Augments: []SpellAugment{
@@ -130,7 +127,6 @@ var spellsPart09 = []Spell{
 		Duration:   "dia",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Também conhecida como Lágrimas de Hynnn. Esfera 9m. Criaturas: -10 em Acrobacia/Enganação/Furtividade/Ladinagem, não podem mentir deliberadamente (mas podem evadir/omitir). Sucesso na resistência: penalidades reduzidas a -5, pode mentir.",
 		Augments: []SpellAugment{
@@ -166,7 +162,6 @@ var spellsPart09 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Círculo de luz (esfera 3m). Criatura viva que termina turno dentro: recupera 3d8+3 PV e 1 PM. Mortos-vivos e criaturas vulneráveis a luz perdem PV/PM na mesma quantidade. Máximo 5 PM por dia recuperados por esta magia.",
 		Augments: []SpellAugment{
@@ -197,7 +192,6 @@ var spellsPart09 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Fulgor dourado em esfera 6m. Criaturas: cegas 1d4 rodadas + em chamas + 10d6 dano de fogo (mortos-vivos 10d8). Sucesso: sem cegueira/chamas, metade do dano.",
 		Augments: []SpellAugment{
@@ -230,7 +224,6 @@ var spellsPart09 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Pilar de fogo sagrado (cilindro 3m raio, 30m altura): 6d6 dano de fogo + 6d6 dano de luz em criaturas e objetos livres.",
 		Augments: []SpellAugment{
@@ -262,7 +255,6 @@ var spellsPart09 = []Spell{
 		Duration:   "definida",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Ordem irresistível (1 humanoide deve ouvir; não precisa entender). Falha na resistência = obedece no próprio turno. Escolha: Fuja (afasta usando todas ações), Largue (solta itens, ação livre, não pega até próximo turno), Pare (pasmo, uma vez/cena), Senta (senta ou desce ao chão, não levanta até próximo turno), Venha (aproxima usando todas ações).",
 		Augments: []SpellAugment{

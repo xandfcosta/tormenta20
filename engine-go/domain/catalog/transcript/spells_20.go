@@ -13,7 +13,6 @@ var spellsPart20 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Até 3 servos invisíveis/silenciosos executam tarefas simples (apanhar lenha, colher, varrer, alimentar cavalo). Mantêm mansão/torre, preparam acampamento (ver Sobrevivência p123). Tarefas complexas: gasta 1 servo por +2 não cumulativo em teste de perícia (exceto ataque/resistência). Não são mágicos, não lutam, falham automaticamente em qualquer resistência/teste oposto e são destruídos.",
 		Augments: []SpellAugment{
@@ -40,7 +39,6 @@ var spellsPart20 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "2 setas de energia: 1d4+1 essência cada. Alvos diferentes ou concentradas. Bônus de dano de magia (ex: Arcano de Batalha) aplica só a 1 seta por magia.",
 		Augments: []SpellAugment{
@@ -87,7 +85,6 @@ var spellsPart20 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Silêncio sepulcral em esfera 6m. Sem som produzido; criaturas ficam surdas. Impede lançamento de magia (palavras mágicas bloqueadas).",
 		Augments: []SpellAugment{
@@ -117,7 +114,6 @@ var spellsPart20 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Gesticula soco: 1 criatura sofre 4d6 + Força de impacto + empurrada 3m. Sucesso = metade dano + sem empurrão.",
 		Augments: []SpellAugment{
@@ -150,7 +146,6 @@ var spellsPart20 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Duplicata ilusória do alvo (silhueta ligada à sombra). Ataca o alvo automaticamente. Ação hostil do alvo (ataque/habilidade/magia) = sombra imediatamente replica contra o alvo (mesmas stats/rolagens). Sombra pode ser atacada; mesmas stats do alvo; 0 PV = destruída. Sucesso = sombra some no fim do turno após copiar ação da rodada.",
 		Augments: []SpellAugment{
@@ -170,7 +165,6 @@ var spellsPart20 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Entra no sonho de 1 criatura viva; conversa até ela acordar. Se não dormindo, entra em transe até adormecer (indefeso/sem consciência dos arredores; sai voluntariamente = magia termina).",
 		Augments: []SpellAugment{
@@ -201,7 +195,6 @@ var spellsPart20 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Cone 9m de poeira reluzente. Só aliados na área: 2d8+4 PV + remove 1 condição (abalado/atordoado/apavorado/alquebrado/cego/confuso/debilitado/enfeitiçado/enjoado/envenenado/esmorecido/exausto/fascinado/fatigado/fraco/frustrado/lento/ofuscado/paralisado/pasmo/surdo).",
 		Augments: []SpellAugment{
@@ -233,7 +226,6 @@ var spellsPart20 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "1 criatura fica imune a calor/frio extremos; respira na água (ou vice-versa); não sufoca em fumaça densa.",
 		Augments: []SpellAugment{
@@ -264,7 +256,6 @@ var spellsPart20 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Murmura palavras desconexas: 1 humanoide fica confuso.",
 		Augments: []SpellAugment{
@@ -286,7 +277,6 @@ var spellsPart20 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Lâmina de ar em cone 9m: 10d8 corte + sangrando. Sucesso = metade dano + sem sangramento.",
 		Augments: []SpellAugment{
@@ -319,7 +309,6 @@ var spellsPart20 = []Spell{
 		Duration:   "cena",
 		SaveType:   "reflexos",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Fibras entrelaçadas pegajosas em cubo 6m. Falha em Reflexos = enredada. Libertar: ação padrão + Acrobacia/Atletismo. Área = terreno difícil. Inflamável — dano de fogo destrói e liberta criaturas em chamas.",
 		Augments: []SpellAugment{
@@ -350,7 +339,6 @@ var spellsPart20 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Move objetos/criaturas por concentração. Força Contínua (sustentada): move 1 criatura Médio- ou objeto até 10 espaços a 6m/rodada; alvo anula por Vontade; cai no chão ao sair do alcance/terminar. Empurrão Violento (instantânea): arremessa até 10 objetos (10 espaços) até 3m entre si até o alcance. Dano por espaço: 1 impacto (macio) a 1d6 (duro/afiado). Alvos: Reflexos metade. Criaturas Médio- podem ser arremessadas (Vontade evita). Criatura contra superfície = 1d6 impacto por 3m \"voados\".",
 		Augments: []SpellAugment{

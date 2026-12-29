@@ -13,7 +13,6 @@ var spellsPart08 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo"},
 		BaseEffect: "Emana aura brilhante em esfera de 9m de raio. Conjurador + aliados devotos da mesma divindade: imunes a encantamento, +10 Defesa e testes de resistência. Aliados não devotos: +5 Defesa e resistência. Inimigos que entrem: Vontade — falha = uma condição à escolha entre esmorecido/debilitado/lento até fim da cena. Teste refeito ao reentrar.",
 		Augments: []SpellAugment{
@@ -44,7 +43,6 @@ var spellsPart08 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Aviso telepático para 1 criatura (sem linha de efeito exigida). Escolha: Alerta (+5 no próximo Iniciativa e Percepção até fim da próxima cena); Mensagem (25 palavras, idioma comum); Localização (alvo sabe posição no momento — não atualiza).",
 		Augments: []SpellAugment{
@@ -79,7 +77,6 @@ var spellsPart08 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Expulsa criatura não nativa de Arton. Execução: 1d3+1 rodadas (ritual). Nativa de outro mundo: teletransportada de volta. Morto-vivo: conexão com energia negativa rompida, reduzida a 0 PV. Sucesso na resistência = enjoada 1d4 rodadas. Itens que se oponham ao alvo (ex: água benta contra frios, tocha) aumentam CD em +2 por item — mestre decide validade.",
 		Augments: []SpellAugment{
@@ -104,7 +101,6 @@ var spellsPart08 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "4 esferas (ácido, eletricidade, fogo, frio) até ponto escolhido. Cada explode em área de 12m de raio: 6d6 dano do respectivo tipo. Reflexos = metade. Alvos podem ser diferentes por esfera; criatura em múltiplas resiste por esfera. Efeitos por falha: Ácido = vulnerável até fim da cena; Elétrica = atordoado 1 rodada (uma vez/cena); Fogo = em chamas; Frio = lento até fim da cena.",
 		Augments: []SpellAugment{
@@ -145,7 +141,6 @@ var spellsPart08 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Aliados no alcance recebem +1 em testes de ataque e rolagens de dano. Anula Perdição.",
 		Augments: []SpellAugment{
@@ -190,7 +185,6 @@ var spellsPart08 = []Spell{
 		Duration:   "definida",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Clérigo"},
 		BaseEffect: "Vácuo em espaço desocupado. Início de cada um dos 3 turnos seguintes: criaturas em alcance longo (incl. conjurador) fazem Fortitude. Falha = caído + puxado 30m. Objetos soltos também são puxados. Ação de movimento para se segurar em objeto fixo dá +2 na resistência. Criatura/objeto que inicia turno no espaço do buraco: gasta ação de movimento + Fortitude para se arrastar 1,5m. Falha = perde ação (pode gastar outra). Terminar turno no espaço = sugado, desaparece para sempre. Destino desconhecido (Sombria?).",
 		Augments: []SpellAugment{
@@ -211,7 +205,6 @@ var spellsPart08 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Barreira invisível 3m de raio acompanha o conjurador. Habilidades mágicas ou itens mágicos na área são suprimidos. Convocadas na área desaparecem — reaparecem quando termina o Campo (se a duração da magia convocadora ainda não terminou). Criaturas mágicas não são afetadas mas não podem usar magia dentro. Magias dissipadoras não dissipam o Campo; 2 Campos na mesma área não se neutralizam. Artefatos e deuses maiores imunes.",
 		Augments:   []SpellAugment{},

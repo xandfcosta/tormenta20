@@ -13,7 +13,6 @@ var spellsPart13 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Disco de energia (1,5m diâmetro) imune a dano, imóvel. Contramagia automática contra magias em alcance médio (exceto do conjurador) usando Misticismo. Vitória: anula + absorve PM como temporários. No turno do conjurador, se em alcance: gasta PM do disco para lançar magias.",
 		Augments: []SpellAugment{
@@ -38,7 +37,6 @@ var spellsPart13 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "fortitude",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Enxame Médio (1,5m²) — besouros/gafanhotos/ratos/morcegos/serpentes. Passa por espaços; permite outras criaturas. Fim do turno: 2d12 dano de corte a criaturas no espaço (Fortitude metade). Ação de movimento: move 12m.",
 		Augments: []SpellAugment{
@@ -96,7 +94,6 @@ var spellsPart13 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Enxame Grande (3m²) de criaturas da Tormenta. Passa por espaços; permite outras. Fim do turno: 4d12 dano ácido em criaturas no espaço (Reflexos metade). Ação de movimento: move 12m.",
 		Augments: []SpellAugment{
@@ -145,7 +142,6 @@ var spellsPart13 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Estacas de gelo (quadrado 6m): 4d6 corte + 4d6 frio + caído. Sucesso Reflexos = evita corte e queda. Estacas duram cena — área terreno difícil + cobertura leve. Destruídas por qualquer dano de fogo mágico.",
 		Augments: []SpellAugment{
@@ -179,7 +175,6 @@ var spellsPart13 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Altera sons do alvo (1 criatura ou objeto). Omite (carroça silenciosa) ou transforma (fala vira canto de pássaro). Não cria sons; não fala idioma desconhecido. Escolha fixa. Voz drasticamente modificada impede lançar magia.",
 		Augments: []SpellAugment{
@@ -203,7 +198,6 @@ var spellsPart13 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "1 objeto emana sombras (esfera 6m raio). Criaturas na área: camuflagem leve por escuridão leve. Luz natural não ilumina. Objeto guardado interrompe (revelado volta). Objeto de criatura involuntária: Vontade anula. Anula Luz.",
 		Augments: []SpellAugment{
@@ -242,7 +236,6 @@ var spellsPart13 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Luzes estroboscópicas + sons cacofônicos em esfera 6m. Efeito por nível/ND: ≤4 falha=inconsciente, sucesso=atordoado 1d4 + enjoado cena; 5-9 falha=atordoado 1d4 + enjoado cena, sucesso=atordoado 1 + enjoado 1d4; ≥10 falha=atordoado 1 + enjoado 1d4, sucesso=desprevenido + enjoado 1 rodada. Atordoamento 1x/cena por criatura.",
 		Augments:   []SpellAugment{},
