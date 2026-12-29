@@ -80,50 +80,31 @@ func (die dieRoller) theCast(
 	if err != nil {
 		return SpellCast{}, err
 	}
-	roll, err := onSheet.CastRoll(augments)
+	dice, err := asked.Dice(dto, powers, powerAugments)
 	if err != nil {
 		return SpellCast{}, err
 	}
-	// OS PODERES QUE SÃO APRIMORAMENTO agem no dado antes de ele rolar: a Magia Sagrada troca o tipo do dano, e é
-	// por isso que o frio que virou luz não ganha o Aspecto do Inverno (ver GLOSSARY, **dado da magia**).
-	god := ""
-	if dto.God != nil {
-		god = *dto.God
-	}
-	powered, err := sheet.PoweredCastOf(powerAugments, book.GodEnergy(god))
-	if err != nil {
-		return SpellCast{}, err
-	}
-	roll.Parts = powered.Apply(roll.Parts)
-	cast.ByText = roll.ByText
-	// O CATALISADOR vem por último: o fogo que a Magia Sagrada trocou por luz não é mais fogo para a Essência abissal, e
-	// o dado da baga continua fogo. No dado que se rola PELO TEXTO o app não tem parcela para mexer, e a faixa diz o que
-	// ele faz.
+	cast.ByText = dice.ByText
 	cast.improveWith(asked.Catalyst)
-	if !roll.ByText {
-		if roll.Parts, err = asked.ImprovedByTheCatalyst(roll.Parts); err != nil {
-			return SpellCast{}, err
-		}
-	}
 	// A CONJURAÇÃO QUE CRIA CARGAS não rola nada: a faixa diz o que ficou no lugar ("Dardo de lava ×4").
-	if roll.Charges > 0 {
-		cast.Option, cast.Charges = onSheet.Actions(augments).Options[0].Name, roll.Charges
+	if dice.Charges > 0 {
+		cast.Option, cast.Charges = onSheet.Actions(augments).Options[0].Name, dice.Charges
 	}
-	if powered.Maximize {
-		cast.Parts, err = maximizedParts(roll.Parts)
+	if dice.Maximize {
+		cast.Parts, err = maximizedParts(dice.Parts)
 	} else {
-		cast.Parts, err = die.theParts(cast.Name, roll.Parts, fromTheTable)
+		cast.Parts, err = die.theParts(cast.Name, dice.Parts, fromTheTable)
 	}
 	if err != nil {
 		return SpellCast{}, err
 	}
-	if powered.VitalShare {
+	if dice.VitalShare {
 		cast.VitalShare = halfTheHealing(cast.Parts)
 	}
 	// OS DARDOS DA LANÇA valem "em vez do efeito normal": a conjuração que só os cria não atinge ninguém, e a marca
 	// sai de cada dardo (`ActOnSpell`).
-	if roll.Charges == 0 {
-		cast.Bonuses = powers.CastBonuses(roll.Parts)
+	cast.Bonuses = dice.Bonuses
+	if dice.Charges == 0 {
 		if cast.Lingering, err = lingeringOf(onSheet, augments, asked.Catalyst, cast, powers); err != nil {
 			return SpellCast{}, err
 		}

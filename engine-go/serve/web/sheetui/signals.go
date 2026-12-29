@@ -236,6 +236,18 @@ func (s Signals) catalystItem() (int64, error) {
 	return id, nil
 }
 
+// castPicks são as escolhas da folha da magia, as mesmas para a prévia do dado e para conjurar.
+func (s Signals) castPicks() (sheet.CastPicks, error) {
+	catalyst, err := s.catalystItem()
+	if err != nil {
+		return sheet.CastPicks{}, err
+	}
+	return sheet.CastPicks{
+		Augments: s.augments(), PowerAugments: s.powerAugments(),
+		Variety: s.SpellVariety, Partners: s.spellPartners(), CatalystItem: catalyst,
+	}, nil
+}
+
 // spellHandTotals são os totais da mão até o último informado, ou nil quando a mesa não rolou nada: aí o app
 // rola. Um zero no meio fica, e o caso de uso o recusa dizendo o que os dados tiram.
 func (s Signals) spellHandTotals() []int {

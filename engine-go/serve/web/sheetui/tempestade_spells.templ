@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -150,8 +151,8 @@ templ spellSheet(v View, spell learnedSpellRow) {
 		if len(spell.Catalysts) > 0 {
 			@catalystField(spell)
 		}
-		for _, roll := range spell.Rolls {
-			@spellRollRow(roll)
+		if spell.Roll != nil {
+			@spellRollRows(v, *spell.Roll)
 		}
 		if spell.Partner != nil {
 			<p class="ds-help" { ui.ShownWhen(spell.Partner.missing(), ui.StartsHidden)... }>{ spell.Partner.Missing }</p>
@@ -341,30 +342,28 @@ templ learnSpellSheet(v View) {
 	}
 }
 
-// spellRollRow é uma linha do dado da magia: o dado com os aumentos ligados e o "ou rolei", ou a frase do
-// aprimoramento que manda rolar pelo texto. Quem começa escondida o diz pelo `rollRowAttrs`.
-templ spellRollRow(roll spellRollLine) {
-	<div { rollRowAttrs(roll)... }>
-		if roll.ByText {
-			<p class="ds-help">{ roll.Static }</p>
-		} else {
+// spellRollRows são as linhas do dado da magia: cada parcela com o "ou rolei" dela, e embaixo o que vale além do dado. O
+// nó escondido pergunta ao servidor a cada escolha, e é UM por folha, para o toque seguinte cancelar a pergunta anterior.
+templ spellRollRows(v View, roll spellRollSheet) {
+	if roll.Asks {
+		<div hidden data-on-signal-patch-filter="{include: /^(augment|spell_catalyst$)/}" data-on-signal-patch__debounce.50ms={ asksTheRoll(v, roll) }></div>
+	}
+	for _, row := range roll.Rows() {
+		<div { roll.shown(spellRollSignal(row), roll.part(row).Written)... }>
 			<div class="ds-sum-line">
 				<span class="ds-help">
-					Rola <b data-text={ roll.Text }>{ roll.Static }</b>
-					if roll.Extra {
-						a mais
-					}
+					<span data-text={ roll.maximized() + " ? 'Dá' : 'Rola'" }>Rola</span>
+					<b data-text={ roll.text(spellRollSignal(row), roll.part(row).Written) }>{ roll.part(row).Written }</b>
 				</span>
-				<span class="ds-sum-line flex-nowrap">
+				<span class="ds-sum-line flex-nowrap" { ui.ShownWhen("!"+roll.maximized(), ui.StartsShown)... }>
 					<span class="ds-row-meta">ou rolei</span>{ " " }
-					@handTotalField(roll.Signal, roll.Label)
+					@handTotalField(spellHandSignal(row), fmt.Sprintf("O total da parcela %d que você rolou na mesa para %s", row, roll.Name))
 				</span>
 			</div>
-			if roll.Note != "" {
-				<p class="ds-help">{ roll.Note }</p>
-			}
-		}
-	</div>
+			<p class="ds-help" { roll.shown(spellRollNoteSignal(row), roll.part(row).Note)... } data-text={ roll.text(spellRollNoteSignal(row), roll.part(row).Note) }>{ roll.part(row).Note }</p>
+		</div>
+	}
+	<p class="ds-help" { roll.shown("spell_roll_help", roll.Bare.Help)... } data-text={ roll.text("spell_roll_help", roll.Bare.Help) }>{ roll.Bare.Help }</p>
 }
 
 // handTotalField é o "ou rolei" de uma parcela do dado da magia, ligado ao sinal da parcela. A conjuração e o dado

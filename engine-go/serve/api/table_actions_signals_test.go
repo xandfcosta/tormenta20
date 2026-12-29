@@ -1,7 +1,9 @@
 package api
 
 import (
+	"fmt"
 	"html"
+	"net/http"
 	"reflect"
 	"regexp"
 	"sort"
@@ -52,13 +54,7 @@ func expectTypedSignalsDeclared(t *testing.T, page string, controls ...string) {
 		}
 	}
 
-	declared := map[string]bool{}
-	for _, m := range regexp.MustCompile(`data-signals="([^"]*)"`).FindAllStringSubmatch(page, -1) {
-		for _, key := range regexp.MustCompile(`([a-z_][a-z0-9_]*)\s*:`).FindAllStringSubmatch(html.UnescapeString(m[1]), -1) {
-			declared[key[1]] = true
-		}
-	}
-
+	declared := signalsDeclaredBy(page)
 	typed := reflect.TypeOf(sheetui.Signals{})
 	measured, missing := 0, []string{}
 	for i := 0; i < typed.NumField(); i++ {
@@ -71,7 +67,7 @@ func expectTypedSignalsDeclared(t *testing.T, page string, controls ...string) {
 			continue
 		}
 		measured++
-		if !declared[name] {
+		if declared[name] == "" {
 			missing = append(missing, name)
 		}
 	}
@@ -83,6 +79,34 @@ func expectTypedSignalsDeclared(t *testing.T, page string, controls ...string) {
 		t.Errorf("a aba Ações lê %v e a Mesa não os declara (de %d sinais tipados lidos).\n"+
 			"Declare cada um no `tableSignalsExpr` com o valor do tipo certo: sem isso ele nasce "+
 			"texto, a leitura do `Signals` falha inteira e o golpe chega sem alvo.", missing, measured)
+	}
+}
+
+// signalsDeclaredBy são os sinais que a página declara, com o valor de cada um.
+func signalsDeclaredBy(page string) map[string]string {
+	declared := map[string]string{}
+	for _, m := range regexp.MustCompile(`data-signals="([^"]*)"`).FindAllStringSubmatch(page, -1) {
+		for _, pair := range regexp.MustCompile(`([a-z_][a-z0-9_]*)\s*:\s*('[^']*'|\[[^\]]*\]|\{[^}]*\}|[^,}]+)`).FindAllStringSubmatch(html.UnescapeString(m[1]), -1) {
+			declared[pair[1]] = pair[2]
+		}
+	}
+	return declared
+}
+
+// A FICHA ABERTA DENTRO DA MESA lê os mesmos sinais que a ficha solta, e quem os declara é a página. O que a Mesa não
+// declara nasce texto vazio no lugar do número: a leitura do corpo falha inteira, e o Conjurar com um aprimoramento ligado
+// saía sem ele, com o botão dizendo o preço dos dois.
+func TestEverySheetSignalIsDeclaredByTheTable(t *testing.T) {
+	f := turnCasterAtTheTable(t, "Arcanista")
+	alone := signalsDeclaredBy(f.requests(t, f.player, http.MethodGet, fmt.Sprintf("/personagens/%d", f.charID), "").Body.String())
+	table := signalsDeclaredBy(f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String())
+	if _, found := alone["augment0"]; !found {
+		t.Fatal("a ficha solta não declara o augment0: o caso não tem o que comparar")
+	}
+	for name, value := range alone {
+		if got, declared := table[name]; !declared || got != value {
+			t.Errorf("a ficha declara %s: %s, e a Mesa diz %q: declare pelo `sheetui.SheetSignalsDeclared`, que serve às duas", name, value, got)
+		}
 	}
 }
 

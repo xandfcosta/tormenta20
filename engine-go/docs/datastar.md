@@ -251,9 +251,16 @@ campo, e converte com `+valor`: o campo vazio vira o NÚMERO 0, e o Datastar
 escreve "0" de volta nele. O exemplo do `placeholder` some, e o campo parece
 digitado. Só o sinal de TEXTO deixa o campo vazio, e aí o valor chega ao
 servidor como texto ("14", ou "" sem nada digitado). **O sinal do "ou rolei" é
-declarado como texto vazio no `<body>` da ficha**, com os outros sinais dela, e
+declarado como texto vazio no `SheetSignalsDeclared`**, com os outros sinais da ficha, e
 o servidor lê o total pelo `tableDie`, que aceita texto e número. Declarado como
 0 ali, o campo mostra o 0 do mesmo jeito. Quem zera o campo zera com `''`.
+
+### A ficha tem DUAS páginas, e uma lista de sinais só
+
+A ficha solta e a Mesa mostram a mesma ficha, e quem declara os sinais é a página. O sinal que a expressão lê e a página
+não declara nasce texto vazio; no lugar de um número, ele derruba a leitura do corpo INTEIRO, e o gesto segue sem nada do
+que se escolheu. **Sinal novo da ficha entra no `sheetui.SheetSignalsDeclared`**, que as duas páginas usam, e o
+`TestEverySheetSignalIsDeclaredByTheTable` cobra.
 
 ### O nó que muda de DOCUMENTO perde o Datastar, e continua desenhado
 

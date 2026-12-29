@@ -142,6 +142,28 @@ test('ligar o truque zera o custo na tela e apaga o aprimoramento ligado', async
 })
 
 /**
+ * A PRÉVIA DO DADO, e o navegador é a única testemunha: quem pergunta ao servidor é um ouvinte de sinal, que nenhum
+ * teste de Go dispara. Fechar a folha tem de voltar ao dado sem escolha, ou a próxima abertura mostraria o de antes.
+ */
+test('o dado da magia acompanha o aprimoramento, e fechar a folha o devolve', async ({ page }) => {
+  const address = await sheetOf(page, CONJURADOR)
+  await page.goto(`${address}?tab=spells`)
+  const row = page.locator('button.ds-action-row-open', { hasText: 'Bola de Fogo' })
+  await row.click()
+  const cast = page.getByRole('dialog', { name: 'Bola de Fogo' })
+  await expect(cast.getByText('Rola 6d6 de fogo')).toBeVisible()
+  await expect(cast.getByRole('spinbutton'), 'só a parcela que rola tem campo da mão').toHaveCount(1)
+
+  await cast.getByRole('button', { name: /^Mais de Aumenta o dano/ }).click()
+  await expect(cast.getByText('Rola 8d6 de fogo'), 'a folha não perguntou o dado do aprimoramento').toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(cast).toBeHidden()
+  await row.click()
+  await expect(cast.getByText('Rola 6d6 de fogo'), 'a folha reabriu com o dado da vez anterior').toBeVisible()
+})
+
+/**
  * A MOCHILA ABERTA, com a ficha de um item e o catálogo do Capítulo 3.
  *
  * O caminhar pelas sete abas cobre as listas, mas nenhum dos DIÁLOGOS —
