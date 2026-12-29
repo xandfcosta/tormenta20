@@ -5760,7 +5760,7 @@
     }
     /* O canto do zoom da mesa fica livre: a faixa de colar e a tela da mesa moram no pé do mapa. */
     [data-desk-ready] .ds-board-foot {
-      right: 14.5rem;
+      right: 15.5rem;
     }
     [data-desk-ready] .ds-gm-col[data-module='inbox'][data-placed] {
       display: flex;
@@ -5887,10 +5887,11 @@
       cursor: auto;
       translate: -50%;
     }
+    /* Recuado o bastante para o canto que redimensiona o módulo de baixo dele continuar à mão. */
     [data-desk-ready] > .ds-desk-map {
       position: absolute;
-      right: 1rem;
-      bottom: 1rem;
+      right: 2rem;
+      bottom: 2rem;
       z-index: 10;
       display: block;
       width: 13rem;

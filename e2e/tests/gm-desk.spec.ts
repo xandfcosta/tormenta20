@@ -72,6 +72,9 @@ test('mudar o tamanho empurra o vizinho, e as setas fazem o mesmo na alça', asy
   await setTheTable(page, table)
   const [queue, board] = [moduleOf(page, 'Fila'), moduleOf(page, 'Tabuleiro')]
   const [before, neighbour] = [await boxOf(queue), await boxOf(board)]
+  const [corner, zoom] = [await boxOf(board.locator('.ds-desk-size')), await boxOf(page.getByRole('group', { name: 'Vista da mesa' }))]
+  const free = corner.x >= zoom.x + zoom.width || corner.y >= zoom.y + zoom.height
+  expect(free, 'o controle de zoom cobre o canto que redimensiona o Tabuleiro').toBe(true)
   await dragBy(page, queue.locator('.ds-desk-size'), 132, 0, { x: 8, y: 8 })
   expect((await boxOf(queue)).width - before.width).toBeCloseTo(132, 0)
   expect((await boxOf(board)).x - neighbour.x, 'o vizinho não abriu espaço').toBeCloseTo(132, 0)
