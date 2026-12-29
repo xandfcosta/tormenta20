@@ -2771,23 +2771,33 @@
   .ds-turns {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.5rem;
     margin: 0;
-    padding: 0;
+    /* O selo da cópia sobe da peça, e o rolador o cortaria sem esta folga. */
+    padding: 0.25rem 0.25rem 0 0;
     overflow-x: auto;
     list-style: none;
     scrollbar-width: none;
   }
+  /* A FAIXA É DE PEÇAS: o disco do mapa, com a barra do PV embaixo para o
+     mestre. Só a vez de agora e o personagem de quem olha abrem a pílula com o
+     nome; o dos outros vai na dica e no leitor de tela. */
   .ds-turn {
+    position: relative;
+    display: grid;
     flex: none;
-    padding: 0.25rem 0.625rem;
-    border: 1px solid var(--ds-line);
-    border-radius: 999px;
-    color: var(--ds-ink-2);
+    justify-items: center;
+    gap: 0.1875rem;
     font-size: var(--ds-t-xs);
     white-space: nowrap;
   }
-  .ds-turn[data-mine] {
+  .ds-turn:is([data-now], [data-mine]) {
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    padding: 0.125rem 0.75rem 0.125rem 0.125rem;
+    border: 1px solid var(--ds-line-strong);
+    border-radius: var(--ds-r-pill);
     color: var(--ds-ink);
     font-weight: 700;
   }
@@ -2795,7 +2805,41 @@
     border-color: var(--ds-action);
     background: var(--ds-action);
     color: var(--ds-action-ink);
+  }
+  .ds-turn:not([data-now], [data-mine]) > .ds-turn-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* O gradiente é o da `.board-token`: a peça da faixa e a do mapa são a mesma. */
+  .ds-turn-piece {
+    position: relative;
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 999px;
+    background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.3 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
+    color: oklch(0.97 0.01 85);
     font-weight: 700;
+  }
+  .ds-turn-copy {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    min-width: 1.125rem;
+    padding: 0 0.1875rem;
+    border-radius: 999px;
+    background: var(--ds-ink);
+    color: var(--ds-surface);
+    line-height: 1.125rem;
+    text-align: center;
+  }
+  .ds-turn-pv {
+    width: 2rem;
+    height: 0.25rem;
   }
   .ds-round-mark {
     flex: none;

@@ -136,11 +136,29 @@ templ endlessStrip(v View) {
 					class="ds-turn"
 					if p.Now {
 						data-now
+						aria-current="true"
 					}
 					if p.Mine {
 						data-mine
 					}
-				>{ turnStripName(p) }</li>
+					title={ turnHint(p) }
+				>
+					<span class="ds-turn-piece" aria-hidden="true" style={ fmt.Sprintf("--matiz:%d;", p.Piece.Hue) }>
+						{ p.Piece.Monogram }
+						if p.Piece.Instance != "" {
+							<span class="ds-turn-copy">{ p.Piece.Instance }</span>
+						}
+					</span>
+					<span class="ds-turn-name">{ turnStripName(p) }</span>
+					if p.PV != nil && !p.Now {
+						// `img` e não o `meter` do `vitalBar`: o `meter` é o gatilho da
+						// piscada de quem sangrou, e aqui cada lugar troca de combatente a
+						// cada turno — a mesa inteira piscaria sem ninguém ter se ferido.
+						<span class="ds-bar ds-turn-pv" role="img" aria-label={ barLabel("PV", *p.PV) }>
+							<span data-kind="pv" data-tone={ ui.HpTone(p.PV.Pct) } style={ fmt.Sprintf("width:%d%%", p.PV.Pct) }></span>
+						</span>
+					}
+				</li>
 			}
 		</ol>
 	} else {

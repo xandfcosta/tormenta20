@@ -469,6 +469,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	marcaAPresenca(view.Group, connected)
 	if role == "gm" {
 		r := ofViewGm(st)
+		view.Endless = gmStripOf(st)
 		r.DamageTaken = damageTakenOf(sheets, onTable)
 		// A MARCA NA FILA lê as condições que a linha já desenha (`withSheetState`), então vem depois delas.
 		r.Due = dueViewsOf(view, st)
