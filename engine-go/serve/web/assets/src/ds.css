@@ -3941,7 +3941,12 @@
     flex: 1;
     min-height: 0;
     gap: 0.75rem;
-    grid-auto-rows: minmax(0, 1fr);
+    /* Na tela baixa cada lado guarda 10rem, e quem rola é o conjunto: o teclado do celular tira metade da altura. */
+    grid-auto-rows: minmax(10rem, 1fr);
+    overflow-y: auto;
+    /* A folga do anel de foco, que a rolagem cortaria: 2px de anel a 2px do campo. */
+    margin: -4px;
+    padding: 4px;
   }
   @container (min-width: 40rem) {
     .ds-notes-layout[data-mode="duplo"] {
@@ -4004,9 +4009,8 @@
     color: var(--ds-danger);
   }
   .ds-gm-notes-text {
-    flex: 1;
     height: auto;
-    min-height: 16rem;
+    min-height: 0;
     padding: 0.75rem;
     font-family: var(--font-ds);
     font-size: var(--ds-t-sm);
