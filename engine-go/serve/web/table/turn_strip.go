@@ -1,6 +1,11 @@
 package table
 
-import "t20engine/domain/live"
+import (
+	"fmt"
+
+	"t20engine/domain/board"
+	"t20engine/domain/live"
+)
 
 // A FAIXA DE QUEM VEM DEPOIS: a vez de agora e quem vem a seguir, na ordem da
 // mesa, dando a volta.
@@ -8,18 +13,27 @@ import "t20engine/domain/live"
 // Ler a lista não responde "chamo quem depois?" no ÚLTIMO da rodada — ali o
 // próximo está no TOPO, e é justamente o turno em que a pergunta mais importa.
 //
-// Ela não substitui o "Próximo: Arwen" do botão, e a repetição é deliberada: a
-// faixa é onde se LÊ a ordem, o botão é o que o CLIQUE vai fazer.
+// Ela é desenhada com as PEÇAS do mapa, e só a vez de agora e, no jogador, o
+// personagem dele levam o nome escrito. O botão de passar a vez é só o ícone
+// porque a faixa já diz quem vem.
 
 // turnAhead é um lugar na faixa.
 type turnAhead struct {
 	Label string
+	// Piece é a peça do mapa: a mesma cor e o mesmo monograma, para a mesma
+	// criatura não ter duas caras na tela.
+	Piece board.TokenAppearance
+	// PV é a barra da linha, e só a faixa do MESTRE a preenche (`gmStripOf`). Nil
+	// nela é linha sem PV rastreado.
+	PV *tableBar
 	// Mine é o meu personagem, e é o que faz a faixa responder "quanto falta para
 	// mim?" — a pergunta do JOGADOR, que é quem mais precisa dela.
 	Mine bool
 	// Now é a vez em curso. Sempre a primeira, e escrito mesmo assim: o
 	// desenho não deve depender da posição no laço para saber o que destacar.
 	Now bool
+	// Next é quem entra quando o mestre passar a vez.
+	Next bool
 	// NewRound é o número da rodada que começa nesta posição, e zero onde nenhuma
 	// começa. Sem ele a faixa mentiria por omissão: "Zumbi 2 › Ogro" parece a mesma
 	// rodada, e não é.
@@ -51,7 +65,7 @@ func endlessStripOf(st *live.SessionRuntimeState, mine map[int64]bool) []turnAhe
 	for step := 0; step < size+endlessTail; step++ {
 		position := st.TurnIndex + step
 		entry := st.Initiative[position%size]
-		ahead := turnAhead{Label: entry.Label, Now: step == 0}
+		ahead := turnAhead{Label: entry.Label, Now: step == 0, Next: step == 1, Piece: board.AppearanceOf(entry.Label)}
 		if entry.CharacterID != nil && mine[*entry.CharacterID] {
 			ahead.Mine = true
 			minePresent[*entry.CharacterID] = true
@@ -67,6 +81,30 @@ func endlessStripOf(st *live.SessionRuntimeState, mine map[int64]bool) []turnAhe
 		}
 	}
 	return strip
+}
+
+// gmStripOf é a faixa do MESTRE: a mesma ordem, com o PV de cada um e sem
+// "você" — ele conduz todos, inclusive o personagem que é dele.
+//
+// O PV é posto aqui, e não escondido na tela do jogador: a faixa dele não tem o
+// número para vazar, nem quando a fila o mostra.
+func gmStripOf(st *live.SessionRuntimeState) []turnAhead {
+	strip := endlessStripOf(st, nil)
+	for i := range strip {
+		entry := st.Initiative[(st.TurnIndex+i)%len(st.Initiative)]
+		strip[i].PV = poolBar(entry.HpCurrent, entry.HpMax, entry.HpHidden, false)
+	}
+	return strip
+}
+
+// turnHint é a dica da peça: o nome, que ela não escreve, e o PV quando a faixa o tem.
+//
+// @example turnHint(turnAhead{Label: "Ogro", PV: &tableBar{Current: 12, Max: 130}}) // "Ogro · PV 12/130"
+func turnHint(p turnAhead) string {
+	if p.PV == nil {
+		return p.Label
+	}
+	return fmt.Sprintf("%s · PV %d/%d", p.Label, p.PV.Current, p.PV.Max)
 }
 
 // endlessTail é quanto da rodada seguinte a faixa sem fim mostra depois da

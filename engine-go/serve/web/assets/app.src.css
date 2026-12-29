@@ -511,16 +511,23 @@ html {
     color: var(--ds-map-gold);
   }
 
+  /* A TINTA DA CRIATURA, no mapa e na faixa de turnos: uma regra só, para ela
+   * não ter duas cores na mesma tela.
+   *
+   * O matiz é NÚMERO calculado por nome, então não há classe do Tailwind para
+   * ele — seriam 360 que o scanner nunca veria. Vem por variável de estilo. */
+  .board-token,
+  .ds-turn-piece {
+    background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.30 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
+    color: oklch(0.97 0.01 85);
+  }
+
   .board-token {
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
     border: 1px solid oklch(0.8 0.11 85 / 0.35);
-    /* O matiz é NÚMERO calculado por nome, então não há classe do Tailwind para
-     * ele — seriam 360 que o scanner nunca veria. Vem por variável de estilo. */
-    background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.30 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
-    color: oklch(0.97 0.01 85);
     outline: none;
     transition: box-shadow 120ms ease;
   }

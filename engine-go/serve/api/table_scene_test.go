@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"golang.org/x/net/html"
+
+	"t20engine/domain/live"
 )
 
 func TestTheGmOpensTheSceneThroughTheDialog(t *testing.T) {
@@ -367,11 +369,113 @@ func TestTheTurnStripReachesBothScreens(t *testing.T) {
 		}
 		var turns []string
 		for _, item := range elementsWhere(strips[0], func(node *html.Node) bool { return node.Data == "li" }) {
-			turns = append(turns, spacedText(item))
+			// O nome, e não o monograma da peça, que é desenho: um turno sem nome escrito deixaria a faixa muda para o
+			// leitor de tela.
+			for _, name := range nodesWithClassToken(item, "ds-turn-name") {
+				turns = append(turns, spacedText(name))
+			}
+			if attr(item, "class") == "ds-round-mark" {
+				turns = append(turns, spacedText(item))
+			}
 		}
 		if len(turns) < len(c.want) || !slices.Equal(turns[:len(c.want)], c.want) {
 			t.Errorf("a faixa do %s diz %q, e devia começar por %q", c.name, turns, c.want)
 		}
+	}
+}
+
+// A FAIXA É DE PEÇAS, as mesmas do mapa, e o PV é só do mestre (decisão do dono): o jogador vê quem vem, e não
+// quanto falta para cair — nem quando o mestre deixou o PV à vista na fila.
+func TestTheTurnStripShowsHitPointsOnlyToTheGm(t *testing.T) {
+	f := newSceneFixture(t)
+	f.scene(t)
+	current, full := int64(9), int64(20)
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
+		Label: "Zumbi 2", Initiative: 5, Type: "npc", HpCurrent: &current, HpMax: &full,
+	}); err != nil {
+		t.Fatalf("semear o zumbi de PV à vista: %v", err)
+	}
+	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
+
+	stripOf := func(who int64) (rendered string, pieces []string) {
+		page := parsedPage(t, f.requests(t, who, http.MethodGet, f.tableUrl(), ""))
+		strips := nodesWithClassToken(page, "ds-turns")
+		if len(strips) != 1 {
+			t.Fatalf("a página tem %d faixas de turno, esperada uma", len(strips))
+		}
+		for _, piece := range nodesWithClassToken(strips[0], "ds-turn-piece") {
+			pieces = append(pieces, spacedText(piece))
+		}
+		return renderNode(t, strips[0]), pieces
+	}
+	gm, gmPieces := stripOf(f.gm)
+	player, playerPieces := stripOf(f.player)
+	for _, want := range []string{"PV 12 de 130", "PV 9 de 20"} {
+		if !strings.Contains(gm, want) {
+			t.Errorf("a faixa do mestre não tem %q", want)
+		}
+	}
+	// O ogro, o Arcanista e o segundo zumbi, com o número da cópia no selo.
+	want := []string{"OC", "AR", "ZU 2"}
+	if len(gmPieces) < len(want) || !slices.Equal(gmPieces[:len(want)], want) || !slices.Equal(gmPieces, playerPieces) {
+		t.Errorf("as peças são %q no mestre e %q no jogador, e deviam começar por %q nos dois", gmPieces, playerPieces, want)
+	}
+	// O PRÓXIMO é marcado nos dois papéis: é ele que ganha o nome escrito no celular, onde não há dica.
+	for who, rendered := range map[string]string{"mestre": gm, "jogador": player} {
+		if n := strings.Count(rendered, "data-next"); n != 1 {
+			t.Errorf("a faixa do %s marca %d turnos como o próximo, esperado um", who, n)
+		}
+	}
+	if strings.Contains(player, "PV ") {
+		t.Errorf("a faixa do jogador mostra PV: %s", player)
+	}
+}
+
+// O MESTRE NÃO É "VOCÊ" na faixa, nem quando um personagem dele está na fila: ele conduz todos, e a pílula com o nome
+// tomaria o lugar da peça e da barra de PV que ele lê.
+func TestTheGmsOwnCharacterIsAPieceLikeTheOthers(t *testing.T) {
+	f := newSceneFixture(t)
+	f.scene(t)
+	squire := seedCharacterAtLevel(t, f.s, f.gm, "Escudeiro", "Guerreiro", 3, 20, 5)
+	seedMember(t, f.s, f.campaignID, squire)
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
+		Label: "Escudeiro", Initiative: 5, Type: "character", CharacterID: &squire,
+	}); err != nil {
+		t.Fatalf("pôr o personagem do mestre na fila: %v", err)
+	}
+	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
+
+	page := parsedPage(t, f.requests(t, f.gm, http.MethodGet, f.tableUrl(), ""))
+	squires := 0
+	for _, turn := range nodesWithClassToken(page, "ds-turn") {
+		if attr(turn, "data-mine") != "" || strings.Contains(textOf(turn), "você") {
+			t.Errorf("a faixa do mestre trata um personagem como dele: %s", renderNode(t, turn))
+		}
+		if strings.Contains(textOf(turn), "Escudeiro") {
+			squires++
+		}
+	}
+	if squires == 0 {
+		t.Error("o personagem do mestre não está na faixa pelo nome")
+	}
+}
+
+// PASSAR A VEZ é só o ícone, e o nome de quem entra vai no rótulo e na dica: a faixa já diz quem vem.
+func TestTheAdvanceIsAnIconThatNamesWhoComesNext(t *testing.T) {
+	f := newSceneFixture(t)
+	f.scene(t)
+	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
+
+	bar := findNode(parsedPage(t, f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "")), "id", "table-commands")
+	button := findNode(bar, "aria-label", "Próximo: Arcanista")
+	if button == nil {
+		t.Fatal("a linha do turno não tem o botão que passa a vez para Arcanista")
+	}
+	if text := strings.TrimSpace(textOf(button)); text != "" {
+		t.Errorf("o botão de passar a vez escreve %q, e devia ser só o ícone", text)
+	}
+	if findNode(bar, "title", "Próximo: Arcanista") == nil {
+		t.Error("o botão de passar a vez não tem a dica com o nome")
 	}
 }
 

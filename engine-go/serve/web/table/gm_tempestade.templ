@@ -97,9 +97,15 @@ templ gmTurnBar(v View) {
 			<p class="ds-help ds-reg-error" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {
 				@ds.IconButton(ds.ButtonSecondary, "ChevronLeft", "Turno anterior", gmTurnAttrs(v, "iniciativa/vez-anterior"))
-				@ds.Button(ds.ButtonPrimary, gmTurnAttrs(v, "iniciativa/proxima-vez")) {
-					{ v.GM.Advance.Label }
-					@ui.Icon("ChevronRight", "ds-icon")
+				// COMEÇAR e a fila vazia seguem escritos: ali a faixa ainda não existe,
+				// e um ícone sozinho não diria o que falta nem o que vai começar.
+				if len(v.Endless) > 0 {
+					@ds.IconButton(ds.ButtonPrimary, "ChevronRight", v.GM.Advance.Label, gmTurnAttrs(v, "iniciativa/proxima-vez"))
+				} else {
+					@ds.Button(ds.ButtonPrimary, gmTurnAttrs(v, "iniciativa/proxima-vez")) {
+						{ v.GM.Advance.Label }
+						@ui.Icon("ChevronRight", "ds-icon")
+					}
 				}
 			}
 		}
