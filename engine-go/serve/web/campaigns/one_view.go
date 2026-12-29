@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"t20engine/domain/engine"
 	"time"
 
 	"t20engine/app"
@@ -171,6 +172,12 @@ var optionalRules = []optionalRule{
 		Title: "Limites de carga",
 		Description: "Passar do limite sobrecarrega: −5 de penalidade de armadura e −3m de deslocamento (p141). " +
 			"Os espaços continuam somados na mochila mesmo com a regra desligada.",
+	},
+	{
+		ID:    engine.RuleTrainingEnds,
+		Title: "O treinamento acaba ao subir de nível",
+		Description: "Subir de nível encerra os benefícios treinados antes (p277). Com a regra desligada, eles passam para o " +
+			"próximo nível, e quem junta quatro sobe na hora: os personagens podem ficar em níveis diferentes.",
 	},
 }
 

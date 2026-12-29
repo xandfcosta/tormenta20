@@ -55,6 +55,39 @@ func TestLevellingAnotherClassErasesTheStoredTraining(t *testing.T) {
 	}
 }
 
+// Com a regra desligada pelo interruptor da campanha, o treino passa de nível, e o quarto benefício sobe na hora. A ficha é a
+// da mesa: a regra é da campanha, e o rascunho segue o livro.
+func TestTheTableThatKeepsTheTrainingCarriesItToTheNextLevel(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Guerreiro", 5, 0)
+	f.requests(t, f.gm, http.MethodPost, fmt.Sprintf("/campanhas/%d/regras/treino-acaba", f.campaignID), "")
+	const warrior = "treinamento/Guerreiro/"
+	trainingGesture(t, f, id, warrior+sheet.TrainedHitPoints)
+	trainingGesture(t, f, id, warrior+sheet.TrainedAbility+"/vitalidade")
+	seven := trainingGesture(t, f, id, "nivel/Guerreiro/1")
+	for _, line := range []string{"Nível 7 · Guerreiro 7", "Já somados ao máximo", "1 benefício a escolher"} {
+		if !strings.Contains(seven, line) {
+			t.Errorf("a ficha do nível 6 não mostra %q", line)
+		}
+	}
+	trainingGesture(t, f, id, warrior+sheet.TrainedManaPoints)
+	// O 8 é par: com a habilidade e o +1 em perícias, são quatro.
+	trainingGesture(t, f, id, "nivel/Guerreiro/1")
+	trainingGesture(t, f, id, warrior+sheet.TrainedExpertises)
+	asked := f.requests(t, f.player, http.MethodGet,
+		fmt.Sprintf("/personagens/%d?tab=abilities&visao=nivel&treinar=Guerreiro&poderes=1", id), "").Body.String()
+	if !strings.Contains(asked, "Este é o quarto benefício: o personagem sobe para o nível 8 na hora") {
+		t.Error("o diálogo não avisa que o próximo benefício sobe o nível")
+	}
+	trainingGesture(t, f, id, warrior+sheet.TrainedAbility+"/ataque-poderoso")
+	var level int64
+	if err := f.s.pools.Reads.QueryRow("SELECT level FROM characters WHERE id = ?", id).Scan(&level); err != nil {
+		t.Fatal(err)
+	}
+	if level != 8 || trainingRowsStored(t, f, id) != 0 {
+		t.Errorf("o quarto benefício deixou o nível %d e %d treino gravado", level, trainingRowsStored(t, f, id))
+	}
+}
+
 func TestTheCampaignCopyKeepsTheTraining(t *testing.T) {
 	f := newSceneFixture(t)
 	if _, err := f.s.pools.Writes.ExecContext(context.Background(),

@@ -89,3 +89,15 @@ func TestLevellingUpSaysWhatTheTrainingAlreadyGave(t *testing.T) {
 		t.Errorf("o − não diz que o treino vai junto: %v", loss.Lines)
 	}
 }
+
+// Na mesa em que o treino não acaba ao subir, o `+` diz que ele continua, e o que ainda se escolhe não some da conta.
+func TestLevellingUpSaysWhenTheTrainingCarriesOver(t *testing.T) {
+	dto := warriorInTraining(t, &engine.Training{ClassName: "Guerreiro", ToChoose: 1}, sheet.ClassDTO{ClassName: "Guerreiro", Level: 5})
+	dto.IgnoredRules.TrainingEnds = true
+	if got, want := levelUpText(levelUpTrainingOf(dto)), "O nível 6 dá só o que faltava, e o treino passa para o 7."; got != want {
+		t.Errorf("o + diz %q, e devia dizer %q", got, want)
+	}
+	if card := trainingViewOf(dto, nil); trainingLeftTitle(*card) != "1 benefício a escolher" {
+		t.Errorf("o cartão diz %q com um benefício a escolher", trainingLeftTitle(*card))
+	}
+}

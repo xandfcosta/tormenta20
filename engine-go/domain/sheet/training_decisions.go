@@ -17,6 +17,7 @@ type TrainingAsk struct {
 }
 
 // ReceiveTraining dá ao personagem um benefício do próximo nível. Cada um se recebe uma vez, e todos são da mesma classe.
+// Na mesa em que o treino não acaba ao subir, o quarto sobe o nível na hora.
 //
 //	err := d.ReceiveTraining(sheet.TrainingAsk{Class: "Guerreiro", Benefit: sheet.TrainedHitPoints})
 func (d *Decision) ReceiveTraining(ask TrainingAsk) error {
@@ -53,7 +54,14 @@ func (d *Decision) ReceiveTraining(ask TrainingAsk) error {
 	if err := d.add(fact); err != nil {
 		return err
 	}
-	return d.settleTraining(before, nil, chosen)
+	if err := d.settleTraining(before, nil, chosen); err != nil || !NextBenefitRaisesTheLevel(before) {
+		return err
+	}
+	trained, err := d.Sheet()
+	if err != nil {
+		return err
+	}
+	return raiseClass(d, trained, ask.Class, offer.ClassLevel-1, offer.ClassLevel, nil)
 }
 
 // UndoTraining desfaz o benefício treinado `benefit`: o treino marcado por engano, ou que a mesa voltou atrás.

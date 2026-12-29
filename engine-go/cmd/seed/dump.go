@@ -66,7 +66,10 @@ var dumpTables = []string{
 	"character_level_choices",
 	// Depois de `characters`, pela FK: o que o personagem já treinou do próximo nível (p277).
 	"character_training",
+	"character_training_to_choose",
 	"campaign_members",
+	// Depois de `campaigns`, pela FK.
+	"campaign_ignored_rules",
 	"sessions",
 	// Depois de `campaigns`, que é o pai dele pela FK (ALE-292).
 	"campaign_places",

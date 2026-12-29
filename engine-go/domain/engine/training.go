@@ -14,6 +14,9 @@ type Training struct {
 	Expertises bool `json:"expertises,omitempty"`
 	// Ability é a habilidade de classe do próximo nível, pelo id: a que o nível dá, ou o poder escolhido na vaga dele.
 	Ability string `json:"ability,omitempty"`
+	// ToChoose são os benefícios que vieram do nível anterior e ainda não se escolheram, na mesa em que o treino não acaba ao
+	// subir: a habilidade é outra a cada nível, e o nível ímpar não dá o +1 em perícias.
+	ToChoose int64 `json:"toChoose,omitempty"`
 	// Grows é a habilidade de base que Ability faz crescer, quando ela é um degrau com verbete próprio (o Ataque Especial +8).
 	// Quem o preenche é a montagem da ficha: não se guarda, porque sai do livro.
 	Grows string `json:"-"`

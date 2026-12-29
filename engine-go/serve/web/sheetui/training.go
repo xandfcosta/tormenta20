@@ -47,9 +47,11 @@ type trainingView struct {
 	Class   string
 	Trained []sheet.TrainedBenefit
 	// Left são os benefícios que ainda dá para treinar.
-	Left   []string
-	Level  int64
-	Dialog *trainingDialogView
+	Left  []string
+	Level int64
+	// ToChoose são os benefícios que vieram do nível anterior e esperam a escolha.
+	ToChoose int64
+	Dialog   *trainingDialogView
 }
 
 // trainingDialogView é o diálogo de treinar, numa de três formas: a escolha da classe, os benefícios, ou os poderes.
@@ -60,6 +62,9 @@ type trainingDialogView struct {
 	Class      string
 	Benefits   []trainingRow
 	Powers     []swapOption
+	// ToChoose diz que o benefício veio do nível anterior, e não pede os testes. RaisesLevel, que ele é o quarto, e sobe o nível.
+	ToChoose    bool
+	RaisesLevel bool
 }
 
 // trainingRow é um benefício do diálogo. Target é o caminho do gesto; vazio, o benefício se escolhe na lista de poderes.
@@ -98,6 +103,9 @@ func trainingViewOf(dto sheet.CharacterDTO, asked *trainingAsked) *trainingView 
 		view.Title += fmt.Sprintf(" · %s %d", class, offer.ClassLevel)
 	}
 	view.Left = benefitsLeft(dto, offer)
+	if dto.Training != nil {
+		view.ToChoose = dto.Training.ToChoose
+	}
 	if asked != nil {
 		view.Dialog = trainingDialogOf(dto, offer.Level, *asked)
 	}
@@ -105,7 +113,10 @@ func trainingViewOf(dto sheet.CharacterDTO, asked *trainingAsked) *trainingView 
 }
 
 func trainingDialogOf(dto sheet.CharacterDTO, level int64, asked trainingAsked) *trainingDialogView {
-	dialog := &trainingDialogView{Level: level, Class: asked.Class}
+	dialog := &trainingDialogView{
+		Level: level, Class: asked.Class, ToChoose: dto.Training != nil && dto.Training.ToChoose > 0,
+		RaisesLevel: sheet.NextBenefitRaisesTheLevel(dto),
+	}
 	if asked.Class == "" {
 		for _, class := range dto.Classes {
 			dialog.Classes = append(dialog.Classes, class.ClassName)
@@ -202,6 +213,12 @@ func trainedKeeps(benefit sheet.TrainedBenefit) string {
 }
 
 func trainingLeftTitle(t trainingView) string {
+	if t.ToChoose == 1 {
+		return "1 benefício a escolher"
+	}
+	if t.ToChoose > 1 {
+		return fmt.Sprintf("%d benefícios a escolher", t.ToChoose)
+	}
 	if len(t.Trained) == 0 {
 		return "Nenhum benefício ainda"
 	}
@@ -209,16 +226,50 @@ func trainingLeftTitle(t trainingView) string {
 }
 
 func trainingLeftText(t trainingView) string {
+	if t.ToChoose > 0 {
+		return "Do treino para o nível anterior: " + writtenOr(t.Left)
+	}
 	if len(t.Trained) == 0 {
 		return fmt.Sprintf("Treinando entre as aventuras, um pedaço do nível %d chega antes (p277)", t.Level)
 	}
 	return writtenOr(t.Left)
 }
 
+func trainingLeftButton(t trainingView) string {
+	if t.ToChoose > 0 {
+		return "Escolher"
+	}
+	return "Treinar"
+}
+
+func benefitsTitle(d trainingDialogView) string {
+	if d.ToChoose {
+		return "O benefício"
+	}
+	return "Passou? O benefício"
+}
+
+// receiveLabel é o botão que recebe o benefício: o quarto também sobe o nível, e diz isso antes do toque.
+func receiveLabel(d trainingDialogView) string {
+	if d.RaisesLevel {
+		return "Receber e subir"
+	}
+	return "Receber"
+}
+
+func receiveAria(d trainingDialogView, row trainingRow) string {
+	if d.RaisesLevel {
+		return "Receber " + row.Name + " e subir de nível"
+	}
+	return "Receber " + row.Name
+}
+
 // levelUpTraining é o que o `+` do nível diz de um treino em curso.
 type levelUpTraining struct {
 	Class string
 	Level int64
+	// Carries diz que os benefícios passam para o nível seguinte, na mesa em que o treino não acaba ao subir.
+	Carries bool
 	// Account é o que a classe do treino já recebeu, e o que o nível ainda dá.
 	Account string
 }
@@ -236,11 +287,16 @@ func levelUpTrainingOf(dto sheet.CharacterDTO) *levelUpTraining {
 		received = append(received, benefit.Name)
 	}
 	left := append(benefitsLeft(dto, offer), restOfTheAbilities(dto, offer)...)
-	account := "Já treinado: " + strings.Join(received, ", ") + "."
-	if len(left) > 0 {
-		account += " Falta receber: " + strings.Join(left, ", ")
+	account := ""
+	if len(received) > 0 {
+		account = "Já treinado: " + strings.Join(received, ", ") + ". "
 	}
-	return &levelUpTraining{Class: offer.ClassName, Level: offer.Level, Account: account}
+	if len(left) > 0 {
+		account += "Falta receber: " + strings.Join(left, ", ")
+	}
+	return &levelUpTraining{
+		Class: offer.ClassName, Level: offer.Level, Carries: sheet.TrainingCarriesOver(dto), Account: strings.TrimSpace(account),
+	}
 }
 
 // restOfTheAbilities são as habilidades do nível que o treino de UMA não deu: elas chegam com o nível.
@@ -273,6 +329,9 @@ func trainingLoss(training *levelUpTraining, class string) string {
 func levelUpText(training *levelUpTraining) string {
 	if training == nil {
 		return "O nível do personagem é a soma dos níveis de classe, então o nível é sempre de UMA delas."
+	}
+	if training.Carries {
+		return fmt.Sprintf("O nível %d dá só o que faltava, e o treino passa para o %d.", training.Level, training.Level+1)
 	}
 	return fmt.Sprintf("O treino para o nível %d acaba ao subir: o nível dá só o que faltava.", training.Level)
 }

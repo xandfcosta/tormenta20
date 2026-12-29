@@ -3711,11 +3711,23 @@ func (q *Queries) ListSpellsByCharacter(ctx context.Context, characterid int64) 
 }
 
 const listTrainingsByCharacters = `-- name: ListTrainingsByCharacters :many
-SELECT characterid, classname, hitpoints, manapoints, expertises, ability FROM character_training WHERE characterId IN (/*SLICE:ids*/?)
+SELECT t.characterId, t.className, t.hitPoints, t.manaPoints, t.expertises, t.ability, COALESCE(c.benefits, 0) AS toChoose
+FROM character_training t LEFT JOIN character_training_to_choose c ON c.characterId = t.characterId
+WHERE t.characterId IN (/*SLICE:ids*/?)
 `
 
+type ListTrainingsByCharactersRow struct {
+	Characterid int64  `json:"characterid"`
+	Classname   string `json:"classname"`
+	Hitpoints   bool   `json:"hitpoints"`
+	Manapoints  bool   `json:"manapoints"`
+	Expertises  bool   `json:"expertises"`
+	Ability     string `json:"ability"`
+	Tochoose    int64  `json:"tochoose"`
+}
+
 // O treino soma no PV e no PM maximos: ele se le no lote dos pocos.
-func (q *Queries) ListTrainingsByCharacters(ctx context.Context, ids []int64) ([]CharacterTraining, error) {
+func (q *Queries) ListTrainingsByCharacters(ctx context.Context, ids []int64) ([]ListTrainingsByCharactersRow, error) {
 	query := listTrainingsByCharacters
 	var queryParams []interface{}
 	if len(ids) > 0 {
@@ -3731,9 +3743,9 @@ func (q *Queries) ListTrainingsByCharacters(ctx context.Context, ids []int64) ([
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CharacterTraining{}
+	items := []ListTrainingsByCharactersRow{}
 	for rows.Next() {
-		var i CharacterTraining
+		var i ListTrainingsByCharactersRow
 		if err := rows.Scan(
 			&i.Characterid,
 			&i.Classname,
@@ -3741,6 +3753,7 @@ func (q *Queries) ListTrainingsByCharacters(ctx context.Context, ids []int64) ([
 			&i.Manapoints,
 			&i.Expertises,
 			&i.Ability,
+			&i.Tochoose,
 		); err != nil {
 			return nil, err
 		}

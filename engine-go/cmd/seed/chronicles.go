@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"t20engine/app/campaign"
+	"t20engine/domain/engine"
 	"t20engine/infra/db"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -70,6 +71,8 @@ type demoCampaign struct {
 	members     []demoMember
 	sessions    []demoSession
 	places      []demoPlace
+	// ignoredRules são as regras opcionais que o mestre desligou.
+	ignoredRules []string
 }
 
 var demoCampaigns = []demoCampaign{
@@ -256,6 +259,15 @@ var demoCampaigns = []demoCampaign{
 			{1, "A caçada ao urso-coruja", "active", "2026-08-22T20:00:00.000Z", "", ""},
 		},
 	},
+	{
+		// A MESA EM QUE O TREINO NÃO ACABA AO SUBIR (p277): o guerreiro chega com dois benefícios do nível 6, que passam para
+		// o 7. O mestre é o `user.json`, e quem joga é o `player.json`.
+		name:         "Liceu das Lâminas",
+		ownerEmail:   "mestre@t20.local",
+		description:  "Mestres de armas e longos invernos de treino.",
+		members:      []demoMember{{"jogador@t20.local", "Guerreiro em Treino Nv5"}},
+		ignoredRules: []string{engine.RuleTrainingEnds},
+	},
 }
 
 // A cena guardada de "O Chamado de Valkaria".
@@ -311,6 +323,11 @@ func seedChronicles(database *sql.DB) error {
 		campID, _ := res.LastInsertId()
 		if err := seedMembers(database, campID, dc); err != nil {
 			return err
+		}
+		for _, rule := range dc.ignoredRules {
+			if _, err := database.Exec(`INSERT INTO campaign_ignored_rules (campaignId, rule, updatedAt) VALUES (?, ?, ?)`, campID, rule, seedChronicleDate); err != nil {
+				return fmt.Errorf("a regra %s desligada em %q: %w", rule, dc.name, err)
+			}
 		}
 		if err := seedSessions(database, campID, dc); err != nil {
 			return err

@@ -201,6 +201,12 @@ var sheetTables = []sheetTable{
 				"manaPoints": &s.Training.ManaPoints, "expertises": &s.Training.Expertises, "ability": &s.Training.Ability,
 			}
 		}),
+	oneOf(theSheet, "character_training_to_choose", []string{"characterId"},
+		func(s *sheet.CharacterState) bool { return s.Training != nil && s.Training.ToChoose > 0 },
+		func(*sheet.CharacterState) {},
+		func(s *sheet.CharacterState) fields {
+			return fields{"characterId": &s.ID, "benefits": &s.Training.ToChoose}
+		}),
 	oneOf(theSheet, "character_wild_shape", []string{"characterId"},
 		func(s *sheet.CharacterState) bool { return s.WildShape != nil },
 		func(s *sheet.CharacterState) { s.WildShape = &sheet.WildShapeTaken{} },
