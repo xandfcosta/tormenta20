@@ -3,11 +3,8 @@ import type { Page } from '@playwright/test'
 /**
  * OS PISOS DO SISTEMA TEMPESTADE (ALE-479).
  *
- * A UI está migrando tela a tela (ALE-497), e o sistema novo subiu dois pisos:
- * texto de no mínimo 12px e alvo de toque de no mínimo 44×44. Os dois valem
- * SÓ dentro de `.scene-ds` — as telas do grimório continuam com os pisos delas
- * até a vez de cada uma, e cobrá-las aqui reprovaria a transição inteira no
- * primeiro dia.
+ * São dois: texto de no mínimo 12px e alvo de toque de no mínimo 44×44. Eles valem
+ * dentro de `.scene-ds`, que é a casca de toda cena.
  *
  * O alvo é 44 nos DOIS lados, e não o círculo de 24px do WCAG 2.5.8: o dono
  * decidiu o piso do 2.5.5 (AAA) para o sistema novo, e a regra de espaçamento

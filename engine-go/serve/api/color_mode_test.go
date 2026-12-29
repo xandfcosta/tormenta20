@@ -112,8 +112,7 @@ func TestThePageComesBackInTheChosenMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}
-	// O hub, que ainda veste o grimório: o modo é da PESSOA e vale para toda
-	// cena — a casca o escreve no `<html>` sem perguntar qual sistema veste.
+	// O modo é da PESSOA e vale para toda cena: a casca o escreve no `<html>`.
 	page := func(mode string) string {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.AddCookie(&http.Cookie{Name: s.cfg.CookieName, Value: session})

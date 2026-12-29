@@ -34,15 +34,13 @@ const SAIDA = resolve(AQUI, '../serve/web/ui/icons.templ')
 
 /** Os ícones que as cenas pedem. Acrescentar aqui e rodar o gerador. */
 const QUERIDOS = [
-  // A porta (ALE-524) e a mesa do mestre no Tempestade (ALE-522). Estes sete
+  // A porta (ALE-524) e a mesa do mestre no Tempestade (ALE-522). Eles
   // entraram à mão no `icons.templ`, e o gerador os apagava a cada rodada.
   'CircleAlert',
   'BookOpen',
   'Paintbrush',
   'ListOrdered',
   'PanelLeftClose',
-  'PanelRightOpen',
-  'PanelRightClose',
   'ArrowLeftRight',
   'Wind',
   'Users2',
@@ -52,12 +50,8 @@ const QUERIDOS = [
   'ScrollText',
   'Target',
   'Wand2',
-  'PlayCircle',
   'Settings',
-  'Volume2',
-  'VolumeX',
   'Maximize',
-  'Minimize',
   'UserPlus',
   'ShieldCheck',
   'LogOut',
@@ -66,7 +60,6 @@ const QUERIDOS = [
   'Search',
   'Plus',
   'KeyRound',
-  'Mail',
   'Crown',
   'Trash2',
   'Flame',
@@ -90,15 +83,9 @@ const QUERIDOS = [
   // ficava desabilitado e não acendiam em dourado na vez. Os nomes abaixo são
   // os MESMOS que a `session-gm-view` importa do lucide, para o mestre que
   // aprendeu um lado reconhecer o outro.
-  'NotebookPen',
   'PanelLeftOpen',
-  // O alternador de ONDE as notas vivem (ALE-218): encostadas ou flutuando.
-  'PictureInPicture2',
   'ExternalLink',
   'X',
-  'Settings2',
-  'Hourglass',
-  'Moon',
   'Theater',
   'Library',
   'Info',
@@ -125,6 +112,8 @@ const QUERIDOS = [
   'LayoutGrid',
   // O menu de contexto da peça (ALE-206): duplicar.
   'Copy',
+  // Copiar para colar, no rascunho, onde duplicar é um botão à parte.
+  'ClipboardCopy',
   // A MÃO que arrasta a vista sobre o plano infinito (ALE-203). É o ícone que
   // toda ferramenta de tela infinita usa para o mesmo gesto — Figma, Excalidraw,
   // Miro —, e reconhecê-lo é metade do que faz a ferramenta ser descoberta.
@@ -149,13 +138,7 @@ const QUERIDOS = [
   // cartão de arma. Dois desenhos diferentes com nomes a uma letra de distância.
   'Sword',
   'Sparkles',
-  // O painel de Perícias (ALE-272, fatia 4): o haltere do treino, o cadeado da
-  // perícia que o livro fecha sem treinamento, e a lixeira do ofício. `Star`,
-  // `Search`, `Plus` e `Scroll` já estavam na lista.
-  'Dumbbell',
-  // A gaveta de filtros do celular deitado (ALE-230): a única porta para os
-  // filtros naquela forma precisa parecer um controle de filtro.
-  'SlidersHorizontal',
+  // O painel de Perícias: o cadeado da perícia que o livro fecha sem treinamento.
   'Lock',
   // A Mochila (ALE-272, fatia 7): o glifo de cada categoria no ladrilho, os
   // mesmos que a `bag-tile` da SPA escolhe. `Sword`, `Shield` e `Wand2` já

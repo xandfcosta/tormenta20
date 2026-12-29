@@ -87,6 +87,8 @@ export function piscarVital(target: Element | null | undefined, options: { curou
   if (!podeAnimar(target)) return
   const box = target.getBoundingClientRect()
   if (box.width === 0 || box.height === 0) return
+  // A COR sai da linha: as tintas valem dentro da cena, e o véu mora no `<body>`, onde o `var()` delas é transparente.
+  const inScene = getComputedStyle(target)
   const veil = document.createElement('div')
   veil.setAttribute('aria-hidden', 'true')
   // O DATA-ATRIBUTO é o que o guarda procura. Sem ele o teste teria de casar
@@ -99,10 +101,10 @@ export function piscarVital(target: Element | null | undefined, options: { curou
     `left:${box.left}px`,
     `width:${box.width}px`,
     `height:${box.height}px`,
-    `border-radius:${getComputedStyle(target).borderRadius}`,
+    `border-radius:${inScene.borderRadius}`,
     'pointer-events:none',
     'z-index:40',
-    `background:var(${options.curou ? '--hp-full' : '--hp-critical'})`,
+    `background:${inScene.getPropertyValue(options.curou ? '--ds-map-green' : '--ds-map-danger')}`,
   ].join(';')
   document.body.appendChild(veil)
 

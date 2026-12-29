@@ -198,9 +198,8 @@ const dragOffsetStyle = "`--arrasto-x:${$drag_x}px; --arrasto-y:${$drag_y}px`"
 // peça sem marca move só ela: mover um grupo marcado em outro canto do mapa agiria sobre
 // o que a pessoa não está olhando.
 func takeToken(v BoardView, id string) string {
-	// No RASCUNHO não há grupo marcado nem alvo do turno, e a única coisa que o mestre
-	// quer fazer com uma peça guardada é mudá-la de lugar. O jogador nunca marca.
-	if v.Draft || !v.GM {
+	// O jogador nunca marca.
+	if !v.GM {
 		return startsTheDrag(id)
 	}
 	return fmt.Sprintf("if (%s) { %s } else { %s }",
@@ -215,11 +214,10 @@ func takeToken(v BoardView, id string) string {
 // o fim do caminho — é o que faz a próxima parada contar do lugar onde a peça
 // está.
 func dropToken(v BoardView, p boardToken) string {
-	if v.Draft {
-		return draftMoveDrop(v, p)
-	}
 	own := freeDrop(v, p)
-	if v.DragsToken == p.ID {
+	if v.Draft {
+		own = draftMoveDrop(v, p)
+	} else if v.DragsToken == p.ID {
 		own = erasePreview + "; " + dropFor(v, p.ID, p.X, p.Y)
 	}
 	if !v.GM {
@@ -273,11 +271,8 @@ func followToken(v BoardView, p boardToken) string {
 	// Fora da sessão não há turno, então a seta desenharia um orçamento que não
 	// existe — a peça só está sendo posta no lugar. Pela mesma razão, a peça que o
 	// mestre arrasta fora da vez também não pede prévia.
-	if v.Draft {
-		return followsFinger(p.ID)
-	}
 	own := followsFinger(p.ID)
-	if v.DragsToken == p.ID {
+	if !v.Draft && v.DragsToken == p.ID {
 		own = fingerFollowsWithPreview(v, p)
 	}
 	if !v.GM {

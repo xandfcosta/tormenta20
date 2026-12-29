@@ -130,3 +130,47 @@ test('no rascunho, arrastar a segunda peça move a SEGUNDA — e nenhuma outra',
     await remove()
   }
 })
+
+/**
+ * MONTAR UM GRUPO no rascunho: duplicar num toque, copiar e colar com o teclado, e laçar para mover juntas.
+ *
+ * E2E porque a rota existir não basta: a peça marcada tem de pegar o arrasto do GRUPO, o colar compete com o do navegador, e o
+ * laço é ponteiro sobre a camada de repouso.
+ */
+test('no rascunho, duplicar, colar e laçar montam o grupo e o movem junto', async ({ page }) => {
+  const { apagar: remove } = await aDraftWith(page, [{ nome: 'Zumbi', x: 3, y: 3 }])
+  const tokens = page.locator('.board-token')
+  try {
+    await tokens.first().click({ button: 'right' })
+    await page.getByRole('button', { name: /^Duplicar / }).click()
+    await expect(tokens, 'duplicar não pôs a segunda peça').toHaveCount(2)
+
+    await tokens.first().click({ button: 'right' })
+    await page.getByRole('button', { name: /^Copiar .* para colar/ }).click()
+    await page.keyboard.press('Control+v')
+    await expect(tokens, 'o CTRL+V não colou a terceira').toHaveCount(3)
+    await page.getByRole('button', { name: 'Esvaziar a área de transferência' }).click()
+
+    const before = await whereEachTokenIs(page)
+    const square = await theSquareSide(page)
+    const boxes = await Promise.all([0, 1, 2].map(async (i) => (await tokens.nth(i).boundingBox())!))
+    const left = Math.min(...boxes.map((b) => b.x)), top = Math.min(...boxes.map((b) => b.y))
+    const right = Math.max(...boxes.map((b) => b.x + b.width)), bottom = Math.max(...boxes.map((b) => b.y + b.height))
+    await page.mouse.move(left - square / 2, top - square / 2)
+    await page.mouse.down()
+    await page.mouse.move((left + right) / 2, (top + bottom) / 2, { steps: 4 })
+    await page.mouse.move(right + square / 2, bottom + square / 2, { steps: 4 })
+    await page.mouse.up()
+    await expect(page.getByRole('button', { name: 'Desmarcar o grupo' }), 'o laço não marcou ninguém').toBeVisible()
+
+    const grab = { x: boxes[0].x + boxes[0].width / 2, y: boxes[0].y + boxes[0].height / 2 }
+    await page.mouse.move(grab.x, grab.y)
+    await page.mouse.down()
+    await page.mouse.move(grab.x, grab.y + square * 2, { steps: 6 })
+    await page.mouse.up()
+    const twoDown = before.map((where) => where.replace(/, (-?\d+)$/, (_, y) => `, ${Number(y) + 2}`))
+    await expect.poll(() => whereEachTokenIs(page), { message: 'o grupo não andou junto' }).toEqual(twoDown)
+  } finally {
+    await remove()
+  }
+})

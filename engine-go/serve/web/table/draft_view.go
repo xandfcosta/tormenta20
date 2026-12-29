@@ -61,6 +61,11 @@ func draftBoardOf(scene *board.BoardState, campaignID, placeID int64) BoardView 
 	// desta tela postarem no acervo em vez de numa sessão que não existe.
 	v.Draft = true
 	v.Base = placeDraftBase(campaignID, placeID)
+	// A cena que saiu de uma mesa guarda a linha da fila, o PV do objeto e o último pouso. Atacar, manobrar e voltar são do
+	// turno, e aqui não há turno: sem estes campos, o menu da peça não os oferece.
+	for i := range v.Tokens {
+		v.Tokens[i].EntryID, v.Tokens[i].Attackable, v.Tokens[i].CameFrom = "", false, nil
+	}
 	return v
 }
 

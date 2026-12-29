@@ -158,7 +158,7 @@ templ noteItem(v View, it markdown.Item) {
 			role="checkbox"
 			aria-checked={ marked(it.Task.Marked) }
 			data-on:click={ toggleTaskNote(v, *it.Task) }
-			class="flex min-h-6 items-start gap-1.5 text-left outline-none"
+			class="ds-note-task"
 		>
 			if it.Task.Marked {
 				@ui.Icon("SquareCheck", "ds-icon ds-note-check")

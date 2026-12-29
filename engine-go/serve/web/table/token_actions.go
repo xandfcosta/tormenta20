@@ -3,6 +3,7 @@ package table
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -119,12 +120,9 @@ type clipboardSignals struct {
 // VEZ acender nas duas abas — quem olha a Taverna vê o ogro aceso com o combate
 // acontecendo na Cripta.
 func pastesToken(st Scene, c commandCtx) (*board.BoardState, error) {
-	var area clipboardSignals
-	if err := datastar.ReadSignals(c.R, &area); err != nil {
-		return nil, fmt.Errorf("não entendi o que há na área: %v", err)
-	}
-	if area.Token == "" {
-		return nil, fmt.Errorf("não há peça na área — copie uma primeiro, pelo menu dela")
+	area, err := clipboardFrom(c.R)
+	if err != nil {
+		return nil, err
 	}
 	// A ORIGEM é o tabuleiro de onde a peça foi copiada, e não o que está na
 	// tela: são diferentes justamente quando o colar mais serve.
@@ -142,6 +140,18 @@ func pastesToken(st Scene, c commandCtx) (*board.BoardState, error) {
 	}
 	req.Destination = &engine.Square{X: area.Destination.X, Y: area.Destination.Y}
 	return st.gestures.Copy(c.R.Context(), req)
+}
+
+// clipboardFrom lê a área de transferência do corpo, e recusa a vazia.
+func clipboardFrom(r *http.Request) (clipboardSignals, error) {
+	var area clipboardSignals
+	if err := datastar.ReadSignals(r, &area); err != nil {
+		return area, fmt.Errorf("não entendi o que há na área: %v", err)
+	}
+	if area.Token == "" {
+		return area, fmt.Errorf("não há peça na área — copie uma primeiro, pelo menu dela")
+	}
+	return area, nil
 }
 
 // Os MODOS da cópia, como a tela os guarda na área de transferência.
