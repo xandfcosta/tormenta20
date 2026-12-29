@@ -4118,6 +4118,10 @@
     align-items: center;
     gap: 0.5rem;
   }
+  /* QUEM CAIU leva a palavra ao lado do número, e a barra é que cede. */
+  .ds-gm-vital:has(.ds-down) {
+    grid-template-columns: max-content minmax(0, 7rem) 1rem;
+  }
   .ds-gm-eye {
     display: grid;
     color: var(--ds-ink-3);
@@ -4386,6 +4390,9 @@
   }
   .ds-gm-member-vitals .ds-gm-vital {
     grid-template-columns: 4.5rem minmax(0, 1fr) 0;
+  }
+  .ds-gm-member-vitals .ds-gm-vital:has(.ds-down) {
+    grid-template-columns: max-content minmax(0, 1fr) 0;
   }
   /* O PRESENTE e a ficha, juntos na terceira coluna da linha do Grupo. */
   .ds-gm-member-actions {
