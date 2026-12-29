@@ -1,11 +1,16 @@
 package sheetui
 
-import "t20engine/serve/web/ds"
+import (
+	"strconv"
+
+	"t20engine/serve/web/ds"
+)
 
 // tempestadeCombat é a aba Combate da ficha: os atributos (só no
 // celular — no desktop eles já estão na coluna), Defesa e os dois ataques, as
-// armas empunhadas e, para quem conjura, a magia. Cada número é uma linha que
-// abre a conta, como nas Perícias.
+// armas empunhadas, para quem conjura a magia, e no fim os poderes. Cada número
+// é uma linha que abre a conta, como nas Perícias, e o nome do poder abre a folha
+// dele, onde está o Usar.
 templ tempestadeCombat(v View) {
 	<section class="grid gap-3" aria-label="Combate">
 		<div class="ds-sheet-phone-only">
@@ -46,7 +51,16 @@ templ tempestadeCombat(v View) {
 				}
 			}
 		}
+		if len(v.Powers.Actions) > 0 {
+			@ds.List("Poderes", strconv.Itoa(len(v.Powers.Actions))) {
+				for _, row := range v.Powers.Actions {
+					@powerNameRow(row)
+				}
+			}
+		}
+		@passivePowers(v.Powers, "Poderes passivos")
 	</section>
+	@powerDialogs(v, v.Powers.everyRow())
 }
 
 // combatSum é uma caixa do Combate como linha da conta. O que se relaciona com

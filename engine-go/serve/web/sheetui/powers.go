@@ -133,6 +133,11 @@ type stanceState struct {
 	BonusNote string
 }
 
+// everyRow são todos os poderes da ficha, com ou sem busca: as ações e depois as passivas.
+func (p powersPanel) everyRow() []powerRow {
+	return append(append([]powerRow{}, p.Actions...), p.Passives...)
+}
+
 // powersPanelOf monta a aba.
 func (s Scene) powersPanelOf(dto sheet.CharacterDTO, query string) powersPanel {
 	panel := powersPanel{Search: query, IsCaster: len(casterClassesOf(dto)) > 0}

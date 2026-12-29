@@ -66,7 +66,7 @@ func powerSheetRows(p powersPanel) []powerRow {
 	if p.Search != "" {
 		return p.Results
 	}
-	return append(append([]powerRow{}, p.Actions...), p.Passives...)
+	return p.everyRow()
 }
 
 // powerGestureAttrs junta o rótulo acessível e a recusa ao gesto: sem poder
