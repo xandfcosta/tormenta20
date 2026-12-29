@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/a-h/templ"
+
 	"t20engine/domain/live"
 )
 
@@ -65,16 +67,39 @@ func openMarksKey(open []live.OpenTally) string {
 	return strings.Join(keys, " ")
 }
 
-// requestsWaiting é quantos pedidos esperam o mestre. O Marcar não entra: ele fica aberto a cena inteira, e o sino
-// nunca voltaria a zero.
+// gmRequestEntry é um pedido na lista das notificações: o invólucro dele no painel e a região que o fluxo remenda.
+type gmRequestEntry struct {
+	// Kind e What são do invólucro: o nome que o navegador casa, e o que os botões dizem abrir ou fechar.
+	Kind, What string
+	// Region é o id da raiz de Body, que o fluxo remenda.
+	Region string
+	Body   templ.Component
+	// Key distingue este pedido do anterior, e é vazia quando ele não espera o mestre.
+	Key string
+	// Ongoing é o que fica aberto a cena inteira (o Marcar): o sino não o conta, ou nunca voltaria a zero.
+	Ongoing bool
+	Attrs   templ.Attributes
+}
+
+// gmRequests é a lista ÚNICA dos pedidos, na ordem do painel: dela saem o painel, a conta do sino e as regiões do
+// fluxo. Em três listas, um pedido novo aparecia no painel e o sino não o dizia.
+func gmRequests(v View) []gmRequestEntry {
+	return []gmRequestEntry{
+		{Kind: "attack", What: "o ataque", Region: "table-attack", Body: gmAttack(v), Key: attackRequestKey(v.Attack)},
+		{Kind: "move", What: "o movimento", Region: "table-move", Body: gmMove(v.Board), Key: moveRequestKey(v.Board.Movement), Attrs: surfaceShown(superficieDoTabuleiro)},
+		{Kind: "bleeding", What: "o sangramento", Region: "table-bleeding", Body: gmBleeding(v), Key: bleedingRequestKey(v.Bleeding)},
+		{Kind: "banner", What: "o Estandarte", Region: "table-banner", Body: gmBanner(v), Key: bannerRequestKey(v.Banners)},
+		{Kind: "marks", What: "o Marcar", Region: "table-extended-marks", Body: gmExtendedMarks(v), Key: openMarksKey(v.Open), Ongoing: true},
+	}
+}
+
+// requestsWaiting é quantos pedidos esperam o mestre.
 //
 // Exemplo: um ataque para julgar e um movimento proposto dão 2.
 func requestsWaiting(v View) int {
 	waiting := 0
-	for _, key := range []string{
-		attackRequestKey(v.Attack), moveRequestKey(v.Board.Movement), bleedingRequestKey(v.Bleeding), bannerRequestKey(v.Banners),
-	} {
-		if key != "" {
+	for _, request := range gmRequests(v) {
+		if request.Key != "" && !request.Ongoing {
 			waiting++
 		}
 	}

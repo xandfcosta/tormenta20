@@ -21,35 +21,23 @@ templ gmInbox(v View) {
 		<p class="ds-help ds-inbox-empty">Nada esperando você.</p>
 		<h3 class="ds-inbox-group" data-group="waits">Esperando você</h3>
 		<h3 class="ds-inbox-group" data-group="ongoing">Em andamento</h3>
-		@gmRequestSlot("attack", "o ataque", nil) {
-			@gmAttack(v)
-		}
-		@gmRequestSlot("move", "o movimento", surfaceShown(superficieDoTabuleiro)) {
-			@gmMove(v.Board)
-		}
-		@gmRequestSlot("bleeding", "o sangramento", nil) {
-			@gmBleeding(v)
-		}
-		@gmRequestSlot("banner", "o Estandarte", nil) {
-			@gmBanner(v)
-		}
-		@gmRequestSlot("marks", "o Marcar", nil) {
-			@gmExtendedMarks(v)
+		for _, request := range gmRequests(v) {
+			@gmRequestSlot(request)
 		}
 		<p class="ds-sr-only" role="status" data-inbox-said></p>
 	</aside>
 }
 
-// gmRequestSlot é o invólucro de um pedido: a região dele nos filhos, e os dois botões que são só do desktop — a
-// seta que abre e recolhe `what`, e o X que dispensa o aviso.
-templ gmRequestSlot(kind, what string, attrs templ.Attributes) {
-	<div class="ds-request" data-request={ kind } { attrs... }>
-		{ children... }
+// gmRequestSlot é o invólucro de um pedido: a região dele, e os dois botões que são só do desktop — a seta que abre
+// e recolhe, e o X que dispensa o aviso.
+templ gmRequestSlot(request gmRequestEntry) {
+	<div class="ds-request" data-request={ request.Kind } { request.Attrs... }>
+		@request.Body
 		<span class="ds-request-acts">
-			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-fold aria-expanded="false" aria-label={ "Abrir ou recolher " + what } title={ "Abrir ou recolher " + what }>
+			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-fold aria-expanded="false" aria-label={ "Abrir ou recolher " + request.What } title={ "Abrir ou recolher " + request.What }>
 				@ui.Icon("ChevronDown", "ds-icon")
 			</button>
-			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-dismiss aria-label={ "Fechar o aviso: " + what + " continua nas notificações" } title="Fechar: o pedido continua nas notificações">
+			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-dismiss aria-label={ "Fechar o aviso: " + request.What + " continua nas notificações" } title="Fechar: o pedido continua nas notificações">
 				@ui.Icon("X", "ds-icon")
 			</button>
 		</span>

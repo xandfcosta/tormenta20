@@ -329,19 +329,14 @@ func TableRegions(v View) []tableRegion {
 		regions := []tableRegion{
 			{"table-header", gmHeader(v)},
 			{"table-gm-menu", gmMenu(v)},
-			// O ATAQUE PROPOSTO muda no ritmo do COMBATE, que não é o do
-			// cabeçalho nem o do mapa: ele nasce e morre várias vezes por turno.
-			{"table-attack", gmAttack(v)},
-			// O MOVIMENTO e o SANGRAMENTO são pedidos das notificações, e cada um muda por conta própria.
-			{"table-move", gmMove(v.Board)},
-			{"table-bleeding", gmBleeding(v)},
+		}
+		// OS PEDIDOS das notificações mudam cada um por conta própria: o ataque nasce e morre várias vezes por turno.
+		for _, request := range gmRequests(v) {
+			regions = append(regions, tableRegion{request.Region, request.Body})
 		}
 		regions = append(regions, informedRollTableRegions(v)...)
 		regions = append(regions, tableRegion{"table-extended", extendedBand(v)})
 		return append(regions,
-			// O ESTANDARTE nasce com a cena e encolhe a cada aliado que o mestre toca.
-			tableRegion{"table-extended-marks", gmExtendedMarks(v)},
-			tableRegion{"table-banner", gmBanner(v)},
 			tableRegion{"table-tracker", gmQueue(v)},
 			tableRegion{"table-commands", gmTurnBar(v)},
 			tableRegion{"table-board", gmBoardRegion(v)},
