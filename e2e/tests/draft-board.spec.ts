@@ -174,3 +174,25 @@ test('no rascunho, duplicar, colar e laçar montam o grupo e o movem junto', asy
     await remove()
   }
 })
+
+/** COLAR SEM TECLADO: no celular não há Ctrl+V, e a faixa da peça copiada traz o botão. */
+test('no toque, a faixa da peça copiada tem o botão Colar', async ({ browser }) => {
+  const phone = await browser.newContext({
+    storageState: '.auth/user.json', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+  })
+  const page = await phone.newPage()
+  const { apagar: remove } = await aDraftWith(page, [{ nome: 'Zumbi', x: 3, y: 3 }])
+  const tokens = page.locator('.board-token')
+  try {
+    await tokens.first().click({ button: 'right' })
+    await page.getByRole('button', { name: /^Copiar .* para colar/ }).tap()
+    const paste = page.getByRole('group', { name: 'Área de transferência' }).getByRole('button', { name: 'Colar' })
+    await paste.tap()
+    await expect(tokens, 'o primeiro toque em Colar não pôs a peça').toHaveCount(2)
+    await paste.tap()
+    await expect(tokens, 'a área não sobreviveu à primeira colagem').toHaveCount(3)
+  } finally {
+    await remove()
+    await phone.close()
+  }
+})

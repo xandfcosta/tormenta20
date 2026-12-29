@@ -316,9 +316,12 @@ templ gmPartyBar() {
 
 // gmClipboard é a área de transferência das peças copiadas, com a saída.
 templ gmClipboard(b BoardView) {
-	<div class="ds-board-card" role="group" aria-label="Área de transferência" data-row { ui.ShownWhen("$area_token !== ''", ui.StartsHidden)... } data-on:keydown__window={ pasteInTheMiddleOfTheView(b) }>
+	<div class="ds-board-card" role="group" aria-label="Área de transferência" data-row="paste" { ui.ShownWhen("$area_token !== ''", ui.StartsHidden)... } data-on:keydown__window={ pasteInTheMiddleOfTheView(b) }>
 		@ui.Icon("Copy", "ds-icon ds-board-mark")
 		<span class="ds-board-read" aria-live="polite" data-text="$area_label + ' · ' + $area_phrase"></span>
+		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": pasteCopiedToken(b)}) {
+			Colar
+		}
 		<button type="button" class="ds-board-fbtn" aria-label="Esvaziar a área de transferência" data-on:click={ emptiesTheClipboard }>
 			@ui.Icon("X", "ds-icon")
 		</button>

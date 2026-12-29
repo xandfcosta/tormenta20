@@ -389,13 +389,18 @@ const emptiesTheClipboard = "$area_token = ''; $area_board = ''; $area_mode = ''
 // mesma promessa: dentro de um campo de texto a tecla continua sendo do texto,
 // que é o que a issue pede com todas as letras.
 func pasteInTheMiddleOfTheView(v BoardView) string {
+	return typingTargetWithout +
+		"(evt.key === 'v' || evt.key === 'V') && (evt.ctrlKey || evt.metaKey) && $area_token !== '' " +
+		"? (evt.preventDefault(), " + pasteCopiedToken(v) + ") : null"
+}
+
+// pasteCopiedToken cola a peça da área no centro do que se vê. O atalho e o botão da faixa mandam o mesmo pedido: no toque
+// não há `CTRL + V`.
+func pasteCopiedToken(v BoardView) string {
 	midX := fmt.Sprintf("Math.floor(($viewport_x + document.getElementById(%q).clientWidth / 2) / $square)", sceneId)
 	midY := fmt.Sprintf("Math.floor(($viewport_y + document.getElementById(%q).clientHeight / 2) / $square)", sceneId)
-	return typingTargetWithout +
-		fmt.Sprintf("(evt.key === 'v' || evt.key === 'V') && (evt.ctrlKey || evt.metaKey) && $area_token !== '' "+
-			"? (evt.preventDefault(), @post('%s/colar', {payload: {from: {x: %s, y: %s}, "+
-			"area_token: $area_token, area_board: $area_board, area_mode: $area_mode}})) : null",
-			v.Base, midX, midY)
+	return fmt.Sprintf("@post('%s/colar', {payload: {from: {x: %s, y: %s}, "+
+		"area_token: $area_token, area_board: $area_board, area_mode: $area_mode}})", v.Base, midX, midY)
 }
 
 // copyCommand é o gesto de um dos três modos: manda e fecha as duas camadas.

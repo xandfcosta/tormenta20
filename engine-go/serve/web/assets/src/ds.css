@@ -5706,6 +5706,10 @@
     gap: 0.625rem;
     padding: 0.375rem 0.375rem 0.375rem 0.75rem;
   }
+  /* A faixa da peça copiada tem dois botões: Colar e esvaziar. */
+  .ds-board-card[data-row='paste'] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
   .ds-board-mark {
     color: var(--ds-action);
   }
