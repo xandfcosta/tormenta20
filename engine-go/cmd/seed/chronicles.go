@@ -36,6 +36,8 @@ type demoSession struct {
 	startedAt   string // "" when planned
 	endedAt     string // "" unless ended
 	scheduledAt string // planned-session date; only used to timestamp when startedAt is ""
+	// notes são as notas do mestre, em Markdown.
+	notes string
 }
 
 // sessionDate is the row's createdAt/updatedAt — what the session log timeline
@@ -133,11 +135,11 @@ var demoCampaigns = []demoCampaign{
 			{"jogador@t20.local", "Escudeira Reforçada Nv6"},
 		},
 		sessions: []demoSession{
-			{1, "A emboscada na ponte", "ended", "2026-07-11T19:00:00.000Z", "2026-07-11T23:10:00.000Z", ""},
-			{2, "O covil do necromante", "ended", "2026-07-25T19:00:00.000Z", "2026-07-25T23:40:00.000Z", ""},
-			{3, "A queda do conselho", "ended", "2026-08-08T19:00:00.000Z", "2026-08-08T23:30:00.000Z", ""},
-			{4, "", "active", "2026-08-10T19:00:00.000Z", "", ""},
-			{5, "", "planned", "", "", "2026-08-22T19:00:00.000Z"},
+			{1, "A emboscada na ponte", "ended", "2026-07-11T19:00:00.000Z", "2026-07-11T23:10:00.000Z", "", ""},
+			{2, "O covil do necromante", "ended", "2026-07-25T19:00:00.000Z", "2026-07-25T23:40:00.000Z", "", ""},
+			{3, "A queda do conselho", "ended", "2026-08-08T19:00:00.000Z", "2026-08-08T23:30:00.000Z", "", ""},
+			{4, "", "active", "2026-08-10T19:00:00.000Z", "", "", notasDoConselho},
+			{5, "", "planned", "", "", "2026-08-22T19:00:00.000Z", ""},
 		},
 		// O ACERVO da mesa-vitrine não é enfeite: o botão "Lugares da campanha ·
 		// N" é o ÚNICO item do painel de verbos com texto e contagem, e é ele
@@ -157,8 +159,8 @@ var demoCampaigns = []demoCampaign{
 		ownerEmail:  "mestre@t20.local",
 		description: "Uma metrópole à beira do colapso: cultos de Aharadak infiltram o conselho enquanto a Tormenta avança pelo norte.",
 		sessions: []demoSession{
-			{1, "Chegada a Tauron", "ended", "2026-06-20T19:00:00.000Z", "2026-06-20T22:40:00.000Z", ""},
-			{2, "", "planned", "", "", "2026-08-15T19:00:00.000Z"},
+			{1, "Chegada a Tauron", "ended", "2026-06-20T19:00:00.000Z", "2026-06-20T22:40:00.000Z", "", ""},
+			{2, "", "planned", "", "", "2026-08-15T19:00:00.000Z", ""},
 		},
 	},
 	{
@@ -182,7 +184,7 @@ var demoCampaigns = []demoCampaign{
 			{"mestre@t20.local", "Necromante Nv12 Magias"},
 		},
 		sessions: []demoSession{
-			{1, "O contrato de Tenebra", "ended", "2026-07-05T20:00:00.000Z", "2026-07-05T23:20:00.000Z", ""},
+			{1, "O contrato de Tenebra", "ended", "2026-07-05T20:00:00.000Z", "2026-07-05T23:20:00.000Z", "", ""},
 		},
 	},
 	{
@@ -203,7 +205,7 @@ var demoCampaigns = []demoCampaign{
 		description: "Fronteira selvagem de Deheon: contratos, bestas e política nobre.",
 		members:     []demoMember{{"mestre@t20.local", "Bardo Versátil Nv7"}},
 		sessions: []demoSession{
-			{1, "A caçada ao bicho-papão", "active", "2026-08-12T20:00:00.000Z", "", ""},
+			{1, "A caçada ao bicho-papão", "active", "2026-08-12T20:00:00.000Z", "", "", ""},
 		},
 	},
 	{
@@ -225,7 +227,7 @@ var demoCampaigns = []demoCampaign{
 		description: "Cavalaria de fronteira: escolta de comboios e cerco de bandidos nas Sembles.",
 		members:     []demoMember{{"jogador@t20.local", "Cavaleiro Postural Nv6"}},
 		sessions: []demoSession{
-			{1, "O cerco à ponte de pedra", "active", "2026-08-18T20:00:00.000Z", "", ""},
+			{1, "O cerco à ponte de pedra", "active", "2026-08-18T20:00:00.000Z", "", "", ""},
 		},
 	},
 	{
@@ -256,7 +258,7 @@ var demoCampaigns = []demoCampaign{
 		description: "Bárbaros do gelo e das brumas: caçadas longas, pactos de sangue.",
 		members:     []demoMember{{"jogador@t20.local", "Bárbaro Furioso Nv6"}},
 		sessions: []demoSession{
-			{1, "A caçada ao urso-coruja", "active", "2026-08-22T20:00:00.000Z", "", ""},
+			{1, "A caçada ao urso-coruja", "active", "2026-08-22T20:00:00.000Z", "", "", ""},
 		},
 	},
 	{
@@ -269,6 +271,12 @@ var demoCampaigns = []demoCampaign{
 		ignoredRules: []string{engine.RuleTrainingEnds},
 	},
 }
+
+// As notas da mesa-vitrine têm TAREFAS: o quadrinho é um alvo de toque, e a tela das notas só se mede com um desenhado.
+const notasDoConselho = `## Depois da queda do conselho
+
+- [x] Entregar a recompensa
+- [ ] Revelar o traidor`
 
 // A cena guardada de "O Chamado de Valkaria".
 //
@@ -364,10 +372,10 @@ func seedSessions(database *sql.DB, campID int64, dc demoCampaign) error {
 	for _, s := range dc.sessions {
 		at := s.sessionDate()
 		if _, err := database.Exec(
-			`INSERT INTO sessions (campaignId, sessionNumber, title, status, startedAt, endedAt, createdAt, updatedAt)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO sessions (campaignId, sessionNumber, title, status, startedAt, endedAt, notes, createdAt, updatedAt)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			campID, s.number, nullable(s.title), s.status, nullable(s.startedAt),
-			nullable(s.endedAt), at, at); err != nil {
+			nullable(s.endedAt), nullable(s.notes), at, at); err != nil {
 			return fmt.Errorf("campaign %q session %d: %w", dc.name, s.number, err)
 		}
 	}
