@@ -166,7 +166,7 @@ func railKeyboard(gm bool) string {
 	// A saída para quem ligou a régua sem querer é a TECLA 1, que é a ferramenta de
 	// repouso — ou clicar de novo na que está acesa, que o `pickTool` já desliga.
 	cases = append(cases, "null")
-	return typingTargetWithout + "(" + strings.Join(cases, " : ") + ")"
+	return typingTargetWithout + bareKey + "(" + strings.Join(cases, " : ") + ")"
 }
 
 // typingTargetWithout é o prefixo que impede um atalho de roubar a tecla de quem
@@ -174,6 +174,9 @@ func railKeyboard(gm bool) string {
 // quarto é sempre o que esquece.
 const typingTargetWithout = `!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && ` +
 	`!document.activeElement?.isContentEditable && `
+
+// bareKey deixa passar só a tecla SOZINHA: Alt com número troca de preset, e Ctrl com `-` é o zoom do navegador.
+const bareKey = "!evt.altKey && !evt.ctrlKey && !evt.metaKey && "
 
 // onIsTool é o teste que marca o botão e mostra a camada dela.
 func onIsTool(id string) string {
