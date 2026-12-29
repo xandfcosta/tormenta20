@@ -115,25 +115,17 @@ func (g Gestures) ChangeMoveMode(
 }
 
 // Populate faz nascer no mapa as peças dos combatentes escolhidos, já com o deslocamento e o tamanho que `measureOf`
-// lê da ficha: sem o deslocamento o alcance não acende, e a peça parece uma que não anda. A ficha que não se mede
-// não segura as outras: a peça dela nasce sem medida, e ganha uma quando a ficha mudar.
+// lê: sem o deslocamento o alcance não acende, e a peça parece uma que não anda. Quem não se mede não segura os
+// outros: a peça nasce sem medida, e a de ficha ganha uma quando a ficha mudar.
 func (g Gestures) Populate(
 	ctx context.Context, sessionID int64, boardID string, chosen board.EntrySelection,
-	measureOf func(ctx context.Context, characterID int64) board.TokenMeasure,
+	measureOf func(ctx context.Context, row live.InitiativeEntry) board.TokenMeasure,
 ) (*board.BoardState, error) {
 	return g.readingTheQueue(ctx, sessionID, boardID, "populate",
 		func(b *board.BoardState, queue *live.SessionRuntimeState) error {
-			board.PopulateBoard(b, queue, g.boards.newID, chosen)
-			measures := map[string]board.TokenMeasure{}
-			for _, token := range b.Tokens {
-				if token.CharacterID == nil || token.SpeedSquares > 0 {
-					continue
-				}
-				measures[token.ID] = measureOf(ctx, *token.CharacterID)
-			}
-			if len(measures) > 0 {
-				board.SetMeasures(b, measures)
-			}
+			board.PopulateBoard(b, queue, g.boards.newID, chosen, func(row live.InitiativeEntry) board.TokenMeasure {
+				return measureOf(ctx, row)
+			})
 			return nil
 		})
 }

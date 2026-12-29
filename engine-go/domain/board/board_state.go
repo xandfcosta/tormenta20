@@ -125,7 +125,7 @@ func (t BoardToken) IsDestroyed() bool {
 // SEM RAMO POR `Kind`, e isso é correção e não economia: um NPC Grande também
 // ocupa 2×2 (p107), e a tira passou a perguntar a categoria para as duas
 // aparências. O que a protege de mexer em peça alheia é o `Size` VAZIO — a peça
-// que o `Populate` traz da fila sem ficha não tem categoria, e sai daqui intocada.
+// que o `Populate` traz de um combatente digitado à mão não tem categoria, e sai daqui intocada.
 //
 // A primeira versão tinha o ramo E uma derivação igual no handler, e a sabotagem
 // que trocou a do handler por `Footprint: 1` não deixou nada vermelho: era a
@@ -304,7 +304,7 @@ func DuplicateToken(b *BoardState, tokenID string, loop *live.InitiativeEntry, n
 	}
 	dup.SpeedSquares, dup.OtherModes = original.SpeedSquares, original.OtherModes
 	dup.Label = nextInstanceLabel(b, original.Label)
-	spot := freeSpotNear(occupancyWorldOf(b), boardSpot{x: original.X, y: original.Y})
+	spot := freeSpotNear(occupancyWorldOf(b), boardSpot{x: original.X, y: original.Y}, original.Footprint)
 	dup.X, dup.Y = spot.x, spot.y
 	return AddToken(b, dup, newID)
 }

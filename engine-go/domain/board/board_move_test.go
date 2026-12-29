@@ -349,7 +349,7 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 	_ = live.AddEntry(st, npc("Orc", 8), id)
 	b := NewBoard("t1", "Cripta", "stone")
 
-	PopulateBoard(b, st, boardCounter(), nil)
+	PopulateBoard(b, st, boardCounter(), nil, unmeasured)
 
 	pcs, npcs := []BoardToken{}, []BoardToken{}
 	for _, token := range b.Tokens {
@@ -403,8 +403,8 @@ func TestPopulateLeavesWhoIsAlreadyThere(t *testing.T) {
 	tokens := boardCounter()
 	_ = AddToken(b, BoardToken{Label: "Ogro", X: 40, Y: 40, EntryID: strPtr("e1")}, tokens)
 
-	PopulateBoard(b, st, tokens, nil)
-	PopulateBoard(b, st, tokens, nil)
+	PopulateBoard(b, st, tokens, nil, unmeasured)
+	PopulateBoard(b, st, tokens, nil, unmeasured)
 
 	if len(b.Tokens) != 1 {
 		t.Fatalf("o tabuleiro ficou com %d peças, esperava 1", len(b.Tokens))

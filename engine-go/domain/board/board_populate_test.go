@@ -1,8 +1,9 @@
 package board
 
-import "t20engine/domain/live"
-
-import "testing"
+import (
+	"t20engine/domain/live"
+	"testing"
+)
 
 // entryIDByLabel devolve o ID que `live.AddEntry` sorteou para uma linha. A
 // escolha viaja por ID e nunca por rótulo: dois goblins têm o mesmo nome até o
@@ -36,7 +37,7 @@ func TestPopulateBringsOnlyTheChosen(t *testing.T) {
 		entryIDByLabel(t, st, "Sílfide"):  true,
 		entryIDByLabel(t, st, "Paladino"): true,
 	}
-	if placed := PopulateBoard(b, st, boardCounter(), chosen); placed != 2 {
+	if placed := PopulateBoard(b, st, boardCounter(), chosen, unmeasured); placed != 2 {
 		t.Fatalf("colocou %d peças, esperado 2", placed)
 	}
 	for _, token := range b.Tokens {
@@ -64,7 +65,7 @@ func TestPopulateIsBornBelowTheTopChrome(t *testing.T) {
 	_ = live.AddEntry(st, npc("Ogro", 12), id)
 	b := NewBoard("t1", "Cripta", "stone")
 
-	if placed := PopulateBoard(b, st, boardCounter(), nil); placed != 2 {
+	if placed := PopulateBoard(b, st, boardCounter(), nil, unmeasured); placed != 2 {
 		t.Fatalf("colocou %d peças, esperado 2: o que vem abaixo não mediria nada", placed)
 	}
 	for _, token := range b.Tokens {

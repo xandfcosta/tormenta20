@@ -90,11 +90,14 @@ func occupancyWorldOf(b *BoardState) *ecs.World {
 	return w
 }
 
-// squareIsTaken diz se alguma peça cobre o quadrado.
-func squareIsTaken(w *ecs.World, x, y int) bool {
+// spaceIsTaken diz se alguma peça toca o espaço de uma peça de `side` quadrados de lado com a quina em `spot`.
+//
+// O espaço INTEIRO, e não a quina: a peça Grande com a quina livre e o resto ocupado pousaria em cima da vizinha.
+func spaceIsTaken(w *ecs.World, spot boardSpot, side int) bool {
+	wanted := bodyOf(BoardToken{X: spot.x, Y: spot.y, Footprint: side})
 	taken := false
 	ecs.Each(w, func(_ ecs.Entity, r body) {
-		if r.covers(x, y) {
+		if r.touches(wanted) {
 			taken = true
 		}
 	})
@@ -111,19 +114,21 @@ func squareIsTaken(w *ecs.World, x, y int) bool {
 //
 //	PlaceToken(b, BoardToken{Label: "Ogro", X: 4, Y: 2}, newID)
 func PlaceToken(b *BoardState, t BoardToken, newID func() string) error {
-	if plano := occupancyWorldOf(b); squareIsTaken(plano, t.X, t.Y) {
-		spot := freeSpotNear(plano, boardSpot{x: t.X, y: t.Y})
+	keepTheFootprintDerivedFromSize(&t)
+	wanted := boardSpot{x: t.X, y: t.Y}
+	if plano := occupancyWorldOf(b); spaceIsTaken(plano, wanted, t.Footprint) {
+		spot := freeSpotNear(plano, wanted, t.Footprint)
 		t.X, t.Y = spot.x, spot.y
 	}
 	return AddToken(b, t, newID)
 }
 
-// freeSpotNear devolve o quadrado livre mais próximo, em anéis.
+// freeSpotNear devolve a quina mais próxima em que cabe uma peça de `side` quadrados de lado, em anéis.
 //
 // AO LADO do original, e não na fileira de entrada: quem duplica o zumbi que
 // está no canto do mapa espera o irmão dele ali do lado, não a dez quadrados de
 // distância no lugar combinado onde as peças avulsas nascem.
-func freeSpotNear(w *ecs.World, from boardSpot) boardSpot {
+func freeSpotNear(w *ecs.World, from boardSpot, side int) boardSpot {
 	for ring := 1; ring <= boardCoordLimit; ring++ {
 		for dy := -ring; dy <= ring; dy++ {
 			for dx := -ring; dx <= ring; dx++ {
@@ -131,7 +136,7 @@ func freeSpotNear(w *ecs.World, from boardSpot) boardSpot {
 					continue // o miolo já foi visto nos anéis de dentro
 				}
 				spot := boardSpot{x: from.x + dx, y: from.y + dy}
-				if !squareIsTaken(w, spot.x, spot.y) {
+				if !spaceIsTaken(w, spot, side) {
 					return spot
 				}
 			}
@@ -142,11 +147,8 @@ func freeSpotNear(w *ecs.World, from boardSpot) boardSpot {
 
 // spawnTokenBody põe no mundo o corpo de uma peça recém-posta, para a próxima
 // não nascer em cima dela.
-func spawnTokenBody(w *ecs.World, x, y, side int) {
-	if side <= 0 {
-		side = 1
-	}
-	ecs.Set(w, w.Spawn(), body{X0: x, Y0: y, X1: x + side - 1, Y1: y + side - 1})
+func spawnTokenBody(w *ecs.World, t BoardToken) {
+	ecs.Set(w, w.Spawn(), bodyOf(t))
 }
 
 // TokensInRectangle são os ids das peças cujo CORPO toca o retângulo.
