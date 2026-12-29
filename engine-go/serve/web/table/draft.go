@@ -27,7 +27,7 @@ import (
 // mais exercitada do app — depender de uma ramificação que só o rascunho
 // percorre.
 
-// DraftRoutes registra as quatorze rotas do rascunho.
+// DraftRoutes registra as rotas do rascunho.
 //
 // O endereço é da CAMPANHA e não da mesa: o lugar é do acervo e sobrevive a
 // qualquer sessão, que é a diferença entre o rascunho e a cortina.
@@ -47,17 +47,20 @@ func (s Scene) DraftRoutes(r chi.Router) {
 	r.Post(base+"/pecas/{id}/mover", s.draftCommand(draftMovesToken))
 	r.Post(base+"/pecas/{id}/editar", s.draftCommand(draftEditsToken))
 	r.Post(base+"/pecas/{id}/duplicar", s.draftCommand(draftDuplicatesToken))
+	r.Post(base+"/colar", s.draftCommand(draftPastesToken))
+	r.Post(base+"/grupo/mover", s.draftCommand(draftMovesGroup))
 	r.Post(base+"/pecas/{id}/remover", s.draftCommand(draftRemovesToken))
 	r.Post(base+"/pecas/{id}/visibilidade", s.draftCommand(draftTogglesVisibility))
 	r.Post(base+"/marcadores/novo", s.draftCommand(draftMarksTheSpot))
 	r.Post(base+"/marcadores/{id}/revelar", s.draftCommand(draftRevealsMarker))
 	r.Post(base+"/marcadores/{id}/cor/{cor}", s.draftCommand(draftPaintsMarker))
 	r.Post(base+"/marcadores/{id}/remover", s.draftCommand(draftErasesMarker))
-	// MEDIR não é comandar, e por isso as duas de baixo NÃO passam pelo
+	// MEDIR e LAÇAR não são comandar, e por isso as três de baixo NÃO passam pelo
 	// `draftCommand`: elas não mutam nada e respondem só com sinais. Um
 	// `EditPlace` aqui gravaria o acervo a cada movimento do dedo sobre a régua.
 	r.Post(base+"/regua", s.handleDraftRuler)
 	r.Post(base+"/gabarito", s.handleDraftTemplate)
+	r.Post(base+"/marcar-area", s.handleDraftLasso)
 }
 
 // ── MEDIR o rascunho ─────────────────────────────────────────────────────────
@@ -139,6 +142,25 @@ func (s Scene) handleDraftTemplate(w http.ResponseWriter, r *http.Request) {
 	writeSignals(w, r, ui.SignalPatch{}.
 		Text("template_path", squaresPath(squares)).
 		Text("template_text", takesTemplateWho(scene, squares)))
+}
+
+// handleDraftLasso devolve os ids das peças dentro do laço, como o `handleMarcarArea` da Mesa.
+func (s Scene) handleDraftLasso(w http.ResponseWriter, r *http.Request) {
+	c, ok := s.draftGm(w, r)
+	if !ok {
+		return
+	}
+	_, from, to, err := pointsFromBody(r)
+	if err != nil {
+		http.Error(w, "os cantos do laço precisam ser dois pares de números", http.StatusBadRequest)
+		return
+	}
+	scene, err := s.campaignReads.PlaceScene(r.Context(), c.CampaignID, c.PlaceID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	writeSignals(w, r, ui.SignalPatch{}.Text(markedTokensSignal, strings.Join(board.TokensInRectangle(scene, from, to), ",")))
 }
 
 // handleDraftPage desenha a cena guardada, pronta para montar.
@@ -289,6 +311,29 @@ func draftEditsToken(st Scene, c draftCtx, b *board.BoardState) error {
 func draftDuplicatesToken(st Scene, c draftCtx, b *board.BoardState) error {
 	// O rascunho não tem fila: laço nulo, sempre peão mudo.
 	return board.DuplicateToken(b, chi.URLParam(c.R, "id"), nil, st.deps.Boards().NewID)
+}
+
+// draftPastesToken põe outra igual onde o mestre está olhando. A origem é o próprio rascunho: a área de transferência é da
+// página, e a página é de um lugar só.
+func draftPastesToken(st Scene, c draftCtx, b *board.BoardState) error {
+	area, err := clipboardFrom(c.R)
+	if err != nil {
+		return err
+	}
+	template := board.FindToken(b, area.Token)
+	if template == nil {
+		return errors.New("a peça copiada não está mais neste lugar")
+	}
+	return board.PasteToken(b, *template, nil, area.Destination.X, area.Destination.Y, st.deps.Boards().NewID)
+}
+
+// draftMovesGroup desloca as peças marcadas pelo laço.
+func draftMovesGroup(st Scene, c draftCtx, b *board.BoardState) error {
+	drag, err := partyDrag(c.R)
+	if err != nil {
+		return err
+	}
+	return board.MoveGroup(b, drag.ids, drag.Delta.X, drag.Delta.Y)
 }
 
 func draftRemovesToken(st Scene, c draftCtx, b *board.BoardState) error {

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	xhtml "golang.org/x/net/html"
+
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 )
@@ -514,8 +516,11 @@ func TestTheDraftHasTheMapToolsWithoutTheLiveOnes(t *testing.T) {
 			t.Errorf("o rascunho oferece %q, que precisa de uma mesa do outro lado", verb)
 		}
 	}
-	region := body[strings.Index(body, `id="draft-board"`):]
-	if !strings.Contains(region, "gravado às") {
+	page, err := xhtml.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("ler o rascunho: %v", err)
+	}
+	if region := findNode(page, "id", "draft-board"); region == nil || !strings.Contains(textOf(region), "gravado às") {
 		t.Error("a hora da gravação ficou fora da região que o gesto remenda")
 	}
 }

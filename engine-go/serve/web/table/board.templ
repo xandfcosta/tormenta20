@@ -443,19 +443,7 @@ templ tokenMenu(v BoardView, p boardToken) {
 				@ui.Icon("Eye", "size-4")
 			}
 		</button>
-		// DUPLICAR abre uma SEGUNDA CAMADA em vez de agir: são três modos, e a
-		// diferença entre eles — o que a cópia faz com a linha da fila — não cabe
-		// num ícone. Três ícones lado a lado seriam três desenhos parecidos numa
-		// fileira de 28px sobre o mapa.
-		<button
-			type="button"
-			aria-label={ "Duplicar " + p.Label }
-			title="Duplicar: escolher o que a cópia leva"
-			popovertarget={ copyMenuId(p.ID) }
-			class="board-token-verb"
-		>
-			@ui.Icon("Copy", "size-4")
-		</button>
+		@tokenCopyVerbs(v, p)
 		<button
 			type="button"
 			aria-label={ "Editar " + p.Label }
@@ -585,66 +573,12 @@ templ tokenMenu(v BoardView, p boardToken) {
 		>
 			@ui.Icon("X", "size-4")
 		</button>
-		@tokenCopyMenu(v, p)
+		if !v.Draft {
+			@tokenCopyMenu(v, p)
+		}
 		if p.EntryID != "" && !p.OnTurn {
 			@tokenManeuverMenu(v, p)
 		}
-	</div>
-}
-
-// A SEGUNDA CAMADA do menu: o que a cópia vai ser.
-//
-// POPOVER NATIVO, e isso foi medido e não escolhido. Como camada `absolute`
-// dentro do menu ela estoura a janela do telefone e deixa a maioria dos modos
-// inalcançável; virar para cima não resolve, e `position: fixed` não escapa: o
-// plano tem `transform`, e transform em ancestral vira BLOCO DE CONTENÇÃO para
-// `fixed`.
-//
-// A top layer resolve os três de uma vez: sai do `transform`, sai do `overflow`
-// e é posicionada em relação à JANELA. Quem escreve as coordenadas é o
-// `ancora()` do `scene.js`, no `beforetoggle` — o mesmo que posiciona o menu do
-// jogador no Hub —, e ele já vira para cima quando o gatilho está na metade de
-// baixo da tela.
-//
-// De brinde vêm o clique-fora e o Esc, que aqui FUNCIONA: o navegador fecha o
-// popover antes de o `scene.js` engolir a tecla. É o único Esc desta cena que
-// responde, e é por isso que ele não é anunciado em lugar nenhum — prometer
-// "Esc fecha" numa tela em que ele só fecha ISTO seria pior que não prometer.
-//
-// A ORDEM é a do uso: "com PV próprio" é o "mais um zumbi" de montar encontro e
-// vem primeiro; "sangrando junto" é o caso raro do mesmo inimigo desenhado em
-// dois pontos; "só a peça" fica por último, porque quem o quer sabe o que quer.
-//
-// Cada linha tem a FRASE embaixo, e ela não é enfeite: "duplicar" é a mesma
-// palavra três vezes, e o que distingue é uma consequência — se o dano de um
-// aparece no outro. Sem a frase, o menu pede que se adivinhe.
-templ tokenCopyMenu(v BoardView, p boardToken) {
-	<div
-		id={ copyMenuId(p.ID) }
-		popover
-		aria-label={ "O que a cópia de " + p.Label + " leva" }
-		class="board-token-copy"
-	>
-		@tokenCopyGroup("Duplicar aqui")
-		@tokenCopyMode(v, p, "sozinha", "Outro, com PV próprio", "entra na fila com o PV cheio do original")
-		// "COMBATENTE" e não "linha", e o GLOSSARY é quem manda: `linha` é
-		// proibida em texto visível para o objeto — ela só vale falando do
-		// elemento de UI. O comentário do código pode dizer linha; a tela, não.
-		@tokenCopyMode(v, p, "junto", "Outro, sangrando junto", "o mesmo combatente da fila: uma barra de PV para os dois")
-		// O BLOCO PRÓPRIO só aparece para quem TEM bloco: o herói e o NPC digitado
-		// à mão não têm o que copiar, e oferecer o que o servidor vai recusar é
-		// desenhar um erro.
-		if p.HasBlock {
-			@tokenCopyMode(v, p, "bloco", "Outro, com bloco próprio", "copia a ficha da criatura: dá para editar o chefe sem mexer nos outros")
-		}
-		@tokenCopyMode(v, p, "peca", "Só a peça", "sem fila e sem PV — cenário, ou entra na fila depois")
-		// COPIAR guarda a decisão e não age. A pergunta dos três modos é feita UMA
-		// vez, aqui, e cada `CTRL + V` depois põe outro igual sem perguntar de
-		// novo: perguntar a cada colada mataria o valor do teclado, que é repetir.
-		@tokenCopyGroup("Copiar para colar")
-		@tokenClipboardMode(v, p, "sozinha", "com PV próprio")
-		@tokenClipboardMode(v, p, "junto", "sangrando junto")
-		@tokenClipboardMode(v, p, "peca", "só a peça")
 	</div>
 }
 
@@ -693,39 +627,6 @@ templ tokenManeuver(v BoardView, p boardToken, kind, name, sentence string) {
 // separa para quem NÃO vê é o rótulo de cada botão, que diz o verbo inteiro.
 templ tokenCopyGroup(label string) {
 	<p aria-hidden="true" class="board-token-copy-group">{ label }</p>
-}
-
-// tokenClipboardMode põe a peça na área com um modo grudado.
-//
-// O rótulo acessível diz o VERBO inteiro — "Copiar Zumbi para colar: com PV
-// próprio" — porque o cabeçalho do grupo é `aria-hidden`, e sem ele o botão se
-// anunciaria só como "com PV próprio", que é a metade que não diz o que acontece.
-templ tokenClipboardMode(v BoardView, p boardToken, mode, name string) {
-	<button
-		type="button"
-		aria-label={ "Copiar " + p.Label + " para colar: " + name }
-		data-on:click={ putsInTheClipboard(v, p, mode, name) }
-		class="board-token-copy-mode"
-	>
-		<span class="board-token-copy-name">{ name }</span>
-	</button>
-}
-
-// tokenCopyMode é uma escolha da segunda camada.
-//
-// O `title` NÃO repete a frase que já está desenhada: o rótulo acessível é o
-// nome mais a frase, e um `title` igual faria o leitor de tela dizer a mesma
-// coisa duas vezes — a armadilha que o `ui.Icon` já registra.
-templ tokenCopyMode(v BoardView, p boardToken, mode, name, sentence string) {
-	<button
-		type="button"
-		aria-label={ name + ": " + sentence }
-		data-on:click={ copyCommand(v, p.ID, mode) }
-		class="board-token-copy-mode"
-	>
-		<span class="board-token-copy-name">{ name }</span>
-		<span aria-hidden="true" class="board-token-copy-phrase">{ sentence }</span>
-	</button>
 }
 
 // clickLayers são as superfícies que recebem o dedo, ENTRE os dois planos:

@@ -73,9 +73,6 @@ func movePartyTable(st Scene, c commandCtx) (*board.BoardState, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(body.ids) == 0 {
-		return nil, fmt.Errorf("não há peça marcada para mover")
-	}
 	return st.deps.Boards().MoveGroup(
 		c.R.Context(), c.SessionID, c.BoardID, body.ids, body.Delta.X, body.Delta.Y)
 }
@@ -106,6 +103,9 @@ func partyDrag(r *http.Request) (partyDragBody, error) {
 		if id != "" {
 			body.ids = append(body.ids, id)
 		}
+	}
+	if len(body.ids) == 0 {
+		return body, fmt.Errorf("não há peça marcada para mover")
 	}
 	if len(body.ids) > markedMax {
 		return body, fmt.Errorf("o grupo tem %d peças e a mesa cabe %d", len(body.ids), markedMax)
