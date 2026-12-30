@@ -23,8 +23,9 @@ type turnAhead struct {
 	// Piece é a peça do mapa: a mesma cor e o mesmo monograma, para a mesma
 	// criatura não ter duas caras na tela.
 	Piece board.TokenAppearance
-	// EntryID é a linha da fila, e Picture a imagem do personagem dela, a mesma da peça (`piecePictures`).
-	EntryID, Picture string
+	// EntryID é a linha da fila, e Face a cara dela, a mesma da peça no mapa (`pieceFaces`).
+	EntryID string
+	Face    pieceFace
 	// PV é a barra da linha, e só a faixa do MESTRE a preenche (`gmStripOf`). Nil
 	// nela é linha sem PV rastreado.
 	PV *tableBar

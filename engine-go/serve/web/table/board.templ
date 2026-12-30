@@ -856,10 +856,10 @@ templ movePreview(v BoardView) {
 	</svg>
 }
 
-// tokenFace é o meio da peça: a imagem do personagem, ou o monograma. O `alt` é vazio porque o nome da peça já diz quem é.
+// tokenFace é o meio da peça: a cara dela, ou o monograma. O `alt` é vazio porque o nome da peça já diz quem é.
 templ tokenFace(p boardToken) {
-	if p.Picture != "" {
-		<img class="board-face" src={ p.Picture } alt="" draggable="false"/>
+	if p.Face.Address != "" {
+		<img class="board-face" data-glyph?={ p.Face.Glyph } src={ p.Face.Address } alt="" draggable="false"/>
 	} else {
 		<span class="board-monogram">{ p.Monogram }</span>
 	}

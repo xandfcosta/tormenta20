@@ -3,7 +3,6 @@ package table
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -46,6 +45,13 @@ func mapViewOf(background *board.MapBackground) *mapView {
 // shownWidth é a largura do mapa ao abrir, para o navegador escolher a versão antes de os sinais ligarem.
 func (m mapView) shownWidth() string { return fmt.Sprintf("%.0fpx", m.Width*DefaultSquare) }
 
+// showTexture põe no tabuleiro o endereço da textura do chão dele.
+func (v *BoardView) showTexture(asset func(file string) string) {
+	if file := board.GroundNamed(v.Chao).Texture(); file != "" {
+		v.Texture = asset(file)
+	}
+}
+
 // maxMapRequest é o teto do corpo do pedido: a imagem no teto, em base64, com folga para o resto.
 const maxMapRequest = 2 * picture.MaxMapBytes
 
@@ -74,11 +80,7 @@ func (s Scene) askedMap(r *http.Request, userID int64) (pictureID string, corner
 	}
 	corner = engine.Square{X: asked.From.X, Y: asked.From.Y}
 	if asked.Kept != "" {
-		mine, err := s.accountReads.KeepsPicture(r.Context(), userID, asked.Kept)
-		if err == nil && !mine {
-			err = errors.New("esta imagem não está na sua conta: envie o arquivo")
-		}
-		return asked.Kept, corner, err
+		return asked.Kept, corner, s.refusesForeignPicture(r.Context(), userID, asked.Kept)
 	}
 	content, err := picture.Decode(asked.Picture)
 	if err != nil {

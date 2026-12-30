@@ -280,11 +280,11 @@ func draftClearsRect(st Scene, c draftCtx, b *board.BoardState) error {
 // recusas — nome obrigatório, tamanho da Tab. 5-4, aparência conhecida — e a
 // MESMA montagem (`tokenFromLooseDraft`), que antes estava escrita duas vezes.
 func draftNewLoosePiece(st Scene, c draftCtx, b *board.BoardState) error {
-	drawing, square, err := loosePieceSignals(c.R)
+	piece, err := st.askedLoosePiece(c.R, c.Who.ID)
 	if err != nil {
 		return err
 	}
-	return board.AddToken(b, tokenFromLooseDraft(drawing, square), st.deps.Boards().NewID)
+	return board.AddToken(b, piece, st.deps.Boards().NewID)
 }
 
 // draftMovesToken põe a peça na casa, sem proposta e sem custo.

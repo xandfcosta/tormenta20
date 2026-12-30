@@ -508,7 +508,7 @@ func endlessStrip(v View) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = ds.Face(ui.CharacterFace{Initials: p.Piece.Monogram, Picture: p.Picture}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ds.Face(p.stripFace()).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

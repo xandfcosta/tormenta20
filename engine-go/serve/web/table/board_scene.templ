@@ -38,8 +38,11 @@ templ boardScene(v BoardView, frame string) {
 		data-on:wheel={ wheelMovesViewport }
 		data-on:keydown__window={ zoomPeloTeclado }
 		data-on:focusin={ viewportFollowsFocus }
-		class={ "board-scene " + frame + " ground-" + v.Chao, templ.KV("board-mapped", v.Map != nil) }
+		class={ "board-scene " + frame + " ground-" + v.Chao, templ.KV("board-mapped", v.Map != nil), templ.KV("board-textured", v.Texture != "") }
 	>
+		if v.Texture != "" {
+			<div aria-hidden="true" class="board-texture" style={ "background-image: url('" + v.Texture + "')" }></div>
+		}
 		<div aria-hidden="true" class="board-ambient"></div>
 		@boardMap(v)
 		<div aria-hidden="true" class="board-grid"></div>

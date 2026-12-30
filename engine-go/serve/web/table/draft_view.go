@@ -128,6 +128,8 @@ func (s Scene) draftPageOf(ctx context.Context, c draftCtx) (draftView, error) {
 		return draftView{}, err
 	}
 	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID)
+	pieceFaces{asset: s.deps.Asset}.showOn(&drawn)
+	drawn.showTexture(s.deps.Asset)
 	drawn.KeptMaps = s.keptMaps(ctx, c.Who.ID)
 	return draftView{
 		CampaignID:   c.CampaignID,

@@ -38,6 +38,21 @@ func (bs *Store) ToggleTokenHidden(ctx context.Context, sessionID int64, boardID
 	})
 }
 
+// ChooseTokenImage dá à peça a imagem que o mestre escolheu; nil volta à que lhe cabe. De quem é a imagem da conta se confere
+// antes, em quem pede.
+func (bs *Store) ChooseTokenImage(ctx context.Context, sessionID int64, boardID, tokenID string, image *board.TokenImage) (*board.BoardState, error) {
+	return bs.apply(ctx, sessionID, boardID, "choose-token-image", func(b *board.BoardState) error {
+		return board.ChooseTokenImage(b, tokenID, image)
+	})
+}
+
+// ChangeGround troca o chão do lugar.
+func (bs *Store) ChangeGround(ctx context.Context, sessionID int64, boardID, ground string) (*board.BoardState, error) {
+	return bs.apply(ctx, sessionID, boardID, "change-ground", func(b *board.BoardState) error {
+		return board.ChangeGround(b, ground)
+	})
+}
+
 // ToggleTokenMoving liga ou desliga o "em movimento" do objeto, conforme o que a mutação leu.
 func (bs *Store) ToggleTokenMoving(ctx context.Context, sessionID int64, boardID, tokenID string) (*board.BoardState, error) {
 	return bs.apply(ctx, sessionID, boardID, "toggle-token-moving", func(b *board.BoardState) error {

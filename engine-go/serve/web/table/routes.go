@@ -242,7 +242,7 @@ func tableSignalsExpr(revision string) string {
 		// a tira os escreve do `dataset` da opção escolhida. Eles existem para o
 		// mestre ver a consequência do que escolheu ANTES de clicar na casa — e
 		// não viajam para o servidor, que recalcula as duas do motor.
-		"new_token_name: '', new_token_size: 'Médio', new_token_look: 'object'",
+		"new_token_name: '', new_token_size: 'Médio', new_token_look: 'object', new_token_image: '', new_token_image_name: ''",
 		"new_token_material: 'madeira', new_token_hp: 0, new_token_defense: 10, new_token_rd: 5",
 		// A FILA e os verbos da linha.
 		"rest_quality: 'normal'",
@@ -384,10 +384,6 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	} else {
 		view.Endless = endlessStripOf(st, mine)
 	}
-	pictures := s.piecePictures(ctx, st)
-	for i := range view.Endless {
-		view.Endless[i].Picture = pictures[view.Endless[i].EntryID]
-	}
 	withSheetState(&view, st, conditions)
 	view.sheets = sheets
 	view.Bleeding = bleedingPromptOf(st, role, mine)
@@ -450,7 +446,10 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	view.Board = boardViewOf(
 		scene, st, health, turnCombatant(st), viewer, mine, campaignID, sessionID,
 	)
-	view.Board.showPictures(pictures)
+	faces := s.pieceFacesOf(ctx, st)
+	faces.showOn(&view.Board)
+	faces.showOnStrip(view.Endless, st, view.Board.Tokens)
+	view.Board.showTexture(s.deps.Asset)
 	view.Board.Lens = inLens
 	view.Board.HiddenTokens = hidden
 	// A BARRA DE ABAS é a lista dos abertos, redigida pelo papel de

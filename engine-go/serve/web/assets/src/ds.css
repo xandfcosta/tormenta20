@@ -7189,6 +7189,12 @@
     border-radius: inherit;
     object-fit: cover;
   }
+  .ds-face[data-glyph] {
+    width: 78%;
+    height: 78%;
+    border-radius: 0;
+    object-fit: contain;
+  }
   /* O alvo de toque é maior que o desenho sem botão, e a margem devolve a diferença: no celular, o nome disputa a linha. */
   button.ds-avatar {
     width: 2.75rem;

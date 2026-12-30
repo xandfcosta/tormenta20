@@ -41,7 +41,9 @@ type BoardView struct {
 	// difícil, que é regra de movimento e vive no `Dificil`. Ver GLOSSARY.md.
 	Chao string
 	// Map é o mapa de fundo, ou nil; KeptMaps são as imagens da conta, e só o mestre as recebe.
-	Map      *mapView
+	Map *mapView
+	// Texture é o endereço da textura do chão, vazio no que é só tinta (`showTexture`).
+	Texture  string
 	KeptMaps []account.KeptPicture
 	// O servidor manda o que EXISTE; quem decide o que APARECE é a janela, que
 	// mora no navegador ao lado do zoom. O tabuleiro é infinito para quem usa.
@@ -196,10 +198,13 @@ type boardToken struct {
 	ObjectHp string
 	// Monogram, Instancia e Matiz: a cor é da ESPÉCIE e o número é da INSTÂNCIA.
 	Monogram string
-	// Picture é o endereço da imagem do personagem desta peça, vazio com o monograma (`showPictures`).
-	Picture  string
-	Instance string
-	Hue      int
+	// Face é a cara dela (`pieceFaces`). CharacterID e Chosen são de onde ela sai: o personagem por trás e a imagem que o mestre
+	// escolheu.
+	Face        pieceFace
+	CharacterID *int64
+	Chosen      *board.TokenImage
+	Instance    string
+	Hue         int
 	// OnTurn acende o anel dourado, o MESMO sinal que a fila usa: duas cores para
 	// "a vez" fariam a mesa procurar duas coisas.
 	OnTurn bool
@@ -400,6 +405,7 @@ func boardTokenOf(t *board.BoardToken, health map[string]int, withBlock map[stri
 		Moving:     t.Moving,
 		ObjectHp:   objectHpOf(t),
 		Monogram:   a.Monogram, Instance: a.Instance, Hue: a.Hue,
+		CharacterID: t.CharacterID, Chosen: t.Image,
 		Hidden:   t.Hidden,
 		CameFrom: t.CameFrom,
 		IsObject: t.Kind == "object",

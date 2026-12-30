@@ -746,5 +746,124 @@
       "terrain": "taverna",
       "tokens": []
     }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "add-token",
+      "parts": {
+        "version": 4,
+        "tokens": [
+          {
+            "id": "peca-1",
+            "label": "Ogro",
+            "x": 1,
+            "y": 2,
+            "footprint": 2,
+            "kind": "npc",
+            "size": "Grande",
+            "image": {
+              "silhouetteId": "troll"
+            }
+          }
+        ]
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 4,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": [
+        {
+          "id": "peca-1",
+          "label": "Ogro",
+          "x": 1,
+          "y": 2,
+          "footprint": 2,
+          "kind": "npc",
+          "size": "Grande",
+          "image": {
+            "silhouetteId": "troll"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "choose-token-image",
+      "parts": {
+        "version": 5,
+        "changedTokens": {
+          "peca-1": {
+            "id": "peca-1",
+            "label": "Ogro",
+            "x": 1,
+            "y": 2,
+            "footprint": 2,
+            "kind": "npc",
+            "size": "Grande",
+            "image": {
+              "pictureId": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          }
+        }
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 5,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": [
+        {
+          "id": "peca-1",
+          "label": "Ogro",
+          "x": 1,
+          "y": 2,
+          "footprint": 2,
+          "kind": "npc",
+          "size": "Grande",
+          "image": {
+            "pictureId": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "change-ground",
+      "parts": {
+        "version": 6,
+        "terrain": "grass"
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 6,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "grass",
+      "tokens": [
+        {
+          "id": "peca-1",
+          "label": "Ogro",
+          "x": 1,
+          "y": 2,
+          "footprint": 2,
+          "kind": "npc",
+          "size": "Grande",
+          "image": {
+            "pictureId": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    }
   }
 ]

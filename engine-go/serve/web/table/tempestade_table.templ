@@ -146,7 +146,7 @@ templ endlessStrip(v View) {
 					title={ turnHint(p) }
 				>
 					<span class="ds-turn-piece" aria-hidden="true" style={ fmt.Sprintf("--matiz:%d;", p.Piece.Hue) }>
-						@ds.Face(ui.CharacterFace{Initials: p.Piece.Monogram, Picture: p.Picture})
+						@ds.Face(p.stripFace())
 						if p.Piece.Instance != "" {
 							<span class="ds-turn-copy">{ p.Piece.Instance }</span>
 						}
