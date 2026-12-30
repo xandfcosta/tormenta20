@@ -102,7 +102,9 @@ templ campaignCardView(c campaignCard) {
 		}
 		if c.Mine != nil {
 			<span class="ds-camp-hero">
-				<span class="ds-camp-hero-mark" aria-hidden="true" style={ "background: " + c.Mine.Gradient }>{ c.Mine.Initials }</span>
+				<span class="ds-camp-hero-mark" aria-hidden="true" style={ "background: " + c.Mine.Gradient }>
+					@ds.Face(c.Mine.Picture, c.Mine.Initials)
+				</span>
 				<span>{ c.Mine.Name }</span>
 				<span class="ds-row-meta">{ c.Mine.Classes }</span>
 			</span>

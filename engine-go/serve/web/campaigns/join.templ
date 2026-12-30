@@ -52,7 +52,9 @@ templ heroChoice(v joinView) {
 		for _, h := range v.Heroes {
 			<label class="ds-pick">
 				<input type="radio" name="characterId" value={ strconv.FormatInt(h.ID, 10) } checked?={ h.ID == v.ChosenID } required/>
-				<span class="ds-camp-hero-mark" aria-hidden="true" style={ "background: " + h.Gradient }>{ h.Initials }</span>
+				<span class="ds-camp-hero-mark" aria-hidden="true" style={ "background: " + h.Gradient }>
+			@ds.Face(h.Picture, h.Initials)
+		</span>
 				<span class="ds-camp-text">
 					<b>{ h.Name }</b>
 					<span class="ds-row-meta">{ h.Subtitle }</span>

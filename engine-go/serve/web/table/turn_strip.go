@@ -23,6 +23,8 @@ type turnAhead struct {
 	// Piece é a peça do mapa: a mesma cor e o mesmo monograma, para a mesma
 	// criatura não ter duas caras na tela.
 	Piece board.TokenAppearance
+	// EntryID é a linha da fila, e Picture a imagem do personagem dela, a mesma da peça (`piecePictures`).
+	EntryID, Picture string
 	// PV é a barra da linha, e só a faixa do MESTRE a preenche (`gmStripOf`). Nil
 	// nela é linha sem PV rastreado.
 	PV *tableBar
@@ -65,7 +67,7 @@ func endlessStripOf(st *live.SessionRuntimeState, mine map[int64]bool) []turnAhe
 	for step := 0; step < size+endlessTail; step++ {
 		position := st.TurnIndex + step
 		entry := st.Initiative[position%size]
-		ahead := turnAhead{Label: entry.Label, Now: step == 0, Next: step == 1, Piece: board.AppearanceOf(entry.Label)}
+		ahead := turnAhead{EntryID: entry.ID, Label: entry.Label, Now: step == 0, Next: step == 1, Piece: board.AppearanceOf(entry.Label)}
 		if entry.CharacterID != nil && mine[*entry.CharacterID] {
 			ahead.Mine = true
 			minePresent[*entry.CharacterID] = true

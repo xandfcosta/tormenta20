@@ -8,6 +8,7 @@ import (
 	"t20engine/app"
 	"t20engine/app/campaign"
 	"t20engine/domain/search"
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -53,6 +54,8 @@ type myCharacter struct {
 	Classes  string
 	Initials string
 	Gradient string
+	// Picture é o endereço da imagem dele, vazio com o monograma.
+	Picture string
 }
 
 // LoadList monta a cena.
@@ -106,6 +109,7 @@ func cardOf(c campaign.Seen, alive map[int64]liveSession) campaignCard {
 			Classes:  classesInLine(c.Character),
 			Initials: ui.Monogram(c.Character.Name),
 			Gradient: ui.NameGradient(c.Character.Name),
+			Picture:  routes.Picture(c.Character.Picture),
 		}
 	}
 	return card

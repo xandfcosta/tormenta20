@@ -103,7 +103,9 @@ func (s Scene) displayBoard(ctx context.Context, gmID, campaignID, sessionID int
 		return BoardView{}, err
 	}
 	scene := board.BoardForRole("player", onBoard)
-	return boardViewOf(scene, st, saudeDaFila(st), turnCombatant(st), board.Mover{Role: "player"}, nil, campaignID, sessionID), nil
+	v := boardViewOf(scene, st, saudeDaFila(st), turnCombatant(st), board.Mover{Role: "player"}, nil, campaignID, sessionID)
+	v.showPictures(s.piecePictures(ctx, st))
+	return v, nil
 }
 
 func (s Scene) handleDisplayPage(w http.ResponseWriter, r *http.Request) {
