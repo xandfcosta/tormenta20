@@ -129,6 +129,11 @@
   outline-width: 2px;
   outline-offset: 2px;
 }
+/* A moldura de encaixar o mapa de fundo é branca: ela fica sobre o mapa, que é de qualquer cor nos dois modos. Mora aqui, e
+ * não com o cartão, porque uma regra em camada perde para a de cima. */
+.scene-ds .board-map-frame:not(:focus-visible) {
+  outline-color: #fff;
+}
 .scene-ds :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
   outline: 2px solid var(--ds-focus);
   outline-offset: 2px;
@@ -3942,6 +3947,68 @@
     width: 1px;
     margin: 0.375rem 0.125rem;
     background: var(--ds-line);
+  }
+  /* O CARTÃO DO MAPA DE FUNDO (mockup aprovado) encosta na direita, para o mapa que se encaixa ficar à vista. */
+  .ds-board-card.ds-map-card {
+    justify-self: end;
+    max-width: 19rem;
+    gap: 0.75rem;
+    padding: 0.875rem;
+  }
+  .ds-map-width {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.375rem;
+    text-align: center;
+  }
+  .ds-map-width > span {
+    grid-column: 1 / -1;
+    text-align: start;
+  }
+  .ds-map-width > output {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .ds-map-lines input {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--ds-action);
+  }
+  .ds-map-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .ds-map-kept {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    max-height: 13rem;
+    overflow-y: auto;
+  }
+  .ds-map-kept > button {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-control);
+    font-size: var(--ds-t-xs);
+    cursor: pointer;
+  }
+  .ds-map-kept > button:hover {
+    border-color: var(--ds-line-strong);
+  }
+  .ds-map-kept img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: 0.25rem;
+    object-fit: cover;
+  }
+  .ds-map-kept span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .ds-gm-piece-grid {
     display: grid;

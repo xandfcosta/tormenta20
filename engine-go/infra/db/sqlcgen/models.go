@@ -23,6 +23,12 @@ type AccountInviteUse struct {
 	Usedat string `json:"usedat"`
 }
 
+type AccountPicture struct {
+	Userid    int64  `json:"userid"`
+	Pictureid string `json:"pictureid"`
+	Name      string `json:"name"`
+}
+
 type ActiveEffect struct {
 	ID          int64  `json:"id"`
 	Characterid int64  `json:"characterid"`

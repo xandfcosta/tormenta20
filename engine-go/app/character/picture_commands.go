@@ -15,7 +15,7 @@ import (
 //
 //	err := commands.SetPicture(ctx, who, 7, uploaded)
 func (cmds Commands) SetPicture(ctx context.Context, who app.Caller, characterID int64, content []byte) error {
-	chosen, err := picture.Check(content)
+	chosen, err := picture.Check(content, picture.MaxCharacterBytes)
 	if err != nil {
 		return err
 	}

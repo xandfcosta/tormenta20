@@ -24,6 +24,9 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
+	if q.accountKeepsPictureStmt, err = db.PrepareContext(ctx, accountKeepsPicture); err != nil {
+		return nil, fmt.Errorf("error preparing query AccountKeepsPicture: %w", err)
+	}
 	if q.activeUserByEmailStmt, err = db.PrepareContext(ctx, activeUserByEmail); err != nil {
 		return nil, fmt.Errorf("error preparing query ActiveUserByEmail: %w", err)
 	}
@@ -209,6 +212,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.itemsMadeByOwnerOfCharactersStmt, err = db.PrepareContext(ctx, itemsMadeByOwnerOfCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ItemsMadeByOwnerOfCharacters: %w", err)
+	}
+	if q.keepAccountPictureStmt, err = db.PrepareContext(ctx, keepAccountPicture); err != nil {
+		return nil, fmt.Errorf("error preparing query KeepAccountPicture: %w", err)
+	}
+	if q.listAccountPicturesStmt, err = db.PrepareContext(ctx, listAccountPictures); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAccountPictures: %w", err)
 	}
 	if q.listActiveConditionsByCharactersStmt, err = db.PrepareContext(ctx, listActiveConditionsByCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ListActiveConditionsByCharacters: %w", err)
@@ -458,6 +467,11 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
+	if q.accountKeepsPictureStmt != nil {
+		if cerr := q.accountKeepsPictureStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing accountKeepsPictureStmt: %w", cerr)
+		}
+	}
 	if q.activeUserByEmailStmt != nil {
 		if cerr := q.activeUserByEmailStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing activeUserByEmailStmt: %w", cerr)
@@ -766,6 +780,16 @@ func (q *Queries) Close() error {
 	if q.itemsMadeByOwnerOfCharactersStmt != nil {
 		if cerr := q.itemsMadeByOwnerOfCharactersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing itemsMadeByOwnerOfCharactersStmt: %w", cerr)
+		}
+	}
+	if q.keepAccountPictureStmt != nil {
+		if cerr := q.keepAccountPictureStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing keepAccountPictureStmt: %w", cerr)
+		}
+	}
+	if q.listAccountPicturesStmt != nil {
+		if cerr := q.listAccountPicturesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAccountPicturesStmt: %w", cerr)
 		}
 	}
 	if q.listActiveConditionsByCharactersStmt != nil {
@@ -1212,6 +1236,7 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 type Queries struct {
 	db                                     DBTX
 	tx                                     *sql.Tx
+	accountKeepsPictureStmt                *sql.Stmt
 	activeUserByEmailStmt                  *sql.Stmt
 	activeUserByIDStmt                     *sql.Stmt
 	addCharacterConditionalStmt            *sql.Stmt
@@ -1274,6 +1299,8 @@ type Queries struct {
 	itemChoicesOfCharactersStmt            *sql.Stmt
 	itemsMadeByOwnerOfCharacterStmt        *sql.Stmt
 	itemsMadeByOwnerOfCharactersStmt       *sql.Stmt
+	keepAccountPictureStmt                 *sql.Stmt
+	listAccountPicturesStmt                *sql.Stmt
 	listActiveConditionsByCharactersStmt   *sql.Stmt
 	listActiveEffectsByCharacterStmt       *sql.Stmt
 	listActiveEffectsByCharactersStmt      *sql.Stmt
@@ -1361,6 +1388,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
 		db:                                     tx,
 		tx:                                     tx,
+		accountKeepsPictureStmt:                q.accountKeepsPictureStmt,
 		activeUserByEmailStmt:                  q.activeUserByEmailStmt,
 		activeUserByIDStmt:                     q.activeUserByIDStmt,
 		addCharacterConditionalStmt:            q.addCharacterConditionalStmt,
@@ -1423,6 +1451,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		itemChoicesOfCharactersStmt:            q.itemChoicesOfCharactersStmt,
 		itemsMadeByOwnerOfCharacterStmt:        q.itemsMadeByOwnerOfCharacterStmt,
 		itemsMadeByOwnerOfCharactersStmt:       q.itemsMadeByOwnerOfCharactersStmt,
+		keepAccountPictureStmt:                 q.keepAccountPictureStmt,
+		listAccountPicturesStmt:                q.listAccountPicturesStmt,
 		listActiveConditionsByCharactersStmt:   q.listActiveConditionsByCharactersStmt,
 		listActiveEffectsByCharacterStmt:       q.listActiveEffectsByCharacterStmt,
 		listActiveEffectsByCharactersStmt:      q.listActiveEffectsByCharactersStmt,

@@ -234,6 +234,7 @@ var sceneBoundaries = map[string]sceneBoundary{
 			"domain/book":       "o catálogo tipado do bestiário e das condições",
 			"domain/creature":   "o bloco de criatura que o NPC edita",
 			"domain/engine":     "a medição de área e a ficha computada",
+			"domain/picture":    "o teto do arquivo e o do mapa, que o cartão diz e o pedido corta",
 			"domain/live":       "a fila, a cena e a presença",
 			"domain/markdown":   "as notas do mestre",
 			"domain/sheet":      "o agregado da ficha, que dá a Defesa do Grupo",

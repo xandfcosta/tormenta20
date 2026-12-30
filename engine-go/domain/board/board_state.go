@@ -181,9 +181,11 @@ type BoardState struct {
 	Curtained bool `json:"curtained"`
 	// Place é o nome do lugar ("Taverna do Javali") — o mestre está montando uma
 	// cena, não uma planilha.
-	Place   string       `json:"place"`
-	Terrain string       `json:"terrain"`
-	Tokens  []BoardToken `json:"tokens"`
+	Place   string `json:"place"`
+	Terrain string `json:"terrain"`
+	// Background é o mapa de fundo, a imagem debaixo da grade; ausente, o que se vê é o chão.
+	Background *MapBackground `json:"background,omitempty"`
+	Tokens     []BoardToken   `json:"tokens"`
 	// As quatro espécies de TERRENO — o que o quadrado FAZ com quem está nele
 	// (T20 p238, Tabela 5-3). Listas ESPARSAS, e não um mapa do tabuleiro: o
 	// plano é infinito, então não existe "todas as casas" para preencher —

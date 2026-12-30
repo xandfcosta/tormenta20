@@ -226,6 +226,11 @@ O comando que usa uma imagem a guarda com `pictures.Keep`, na transação dele, 
 `pictures.DropUnused` as que ninguém mostra mais. Tabela nova que mostre imagem entra na
 consulta dessa limpeza.
 
+**A imagem que o mestre envia é da conta dele** (`account_pictures`, `Commands.KeepPicture` do
+`app/accounts`), e o tabuleiro cita só o id, no JSON do estado: não há chave estrangeira. Quem a
+reduz é a ilha `lib/map-upload.ts`. O porquê está no
+[ADR 0021](../../adr/0021-as-imagens-do-mestre-sao-da-conta.md).
+
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 
 O `events.Bus` entrega, dentro do processo, O QUÊ mudou numa mesa, não só QUE

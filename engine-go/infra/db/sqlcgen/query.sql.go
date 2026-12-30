@@ -11,6 +11,22 @@ import (
 	"strings"
 )
 
+const accountKeepsPicture = `-- name: AccountKeepsPicture :one
+SELECT EXISTS (SELECT 1 FROM account_pictures WHERE userId = ? AND pictureId = ?)
+`
+
+type AccountKeepsPictureParams struct {
+	Userid    int64  `json:"userid"`
+	Pictureid string `json:"pictureid"`
+}
+
+func (q *Queries) AccountKeepsPicture(ctx context.Context, arg AccountKeepsPictureParams) (bool, error) {
+	row := q.queryRow(ctx, q.accountKeepsPictureStmt, accountKeepsPicture, arg.Userid, arg.Pictureid)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const activeUserByEmail = `-- name: ActiveUserByEmail :one
 
 
@@ -840,10 +856,10 @@ func (q *Queries) DeletePendingCharacterMigration(ctx context.Context, character
 }
 
 const deletePicturesNobodyShows = `-- name: DeletePicturesNobodyShows :exec
-DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures)
+DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures)
 `
 
-// A que esta numa ficha a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
+// A que esta numa ficha ou numa conta a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
 func (q *Queries) DeletePicturesNobodyShows(ctx context.Context) error {
 	_, err := q.exec(ctx, q.deletePicturesNobodyShowsStmt, deletePicturesNobodyShows)
 	return err
@@ -1770,6 +1786,56 @@ func (q *Queries) ItemsMadeByOwnerOfCharacters(ctx context.Context, ids []int64)
 	for rows.Next() {
 		var i ItemsMadeByOwnerOfCharactersRow
 		if err := rows.Scan(&i.Characterid, &i.Itemid); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const keepAccountPicture = `-- name: KeepAccountPicture :exec
+INSERT INTO account_pictures (userId, pictureId, name) VALUES (?, ?, ?)
+ON CONFLICT (userId, pictureId) DO UPDATE SET name = excluded.name
+`
+
+type KeepAccountPictureParams struct {
+	Userid    int64  `json:"userid"`
+	Pictureid string `json:"pictureid"`
+	Name      string `json:"name"`
+}
+
+// A mesma imagem enviada de novo so troca de nome.
+func (q *Queries) KeepAccountPicture(ctx context.Context, arg KeepAccountPictureParams) error {
+	_, err := q.exec(ctx, q.keepAccountPictureStmt, keepAccountPicture, arg.Userid, arg.Pictureid, arg.Name)
+	return err
+}
+
+const listAccountPictures = `-- name: ListAccountPictures :many
+SELECT pictureId, name FROM account_pictures WHERE userId = ? ORDER BY rowid DESC
+`
+
+type ListAccountPicturesRow struct {
+	Pictureid string `json:"pictureid"`
+	Name      string `json:"name"`
+}
+
+// A ultima enviada vem primeiro.
+func (q *Queries) ListAccountPictures(ctx context.Context, userid int64) ([]ListAccountPicturesRow, error) {
+	rows, err := q.query(ctx, q.listAccountPicturesStmt, listAccountPictures, userid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAccountPicturesRow{}
+	for rows.Next() {
+		var i ListAccountPicturesRow
+		if err := rows.Scan(&i.Pictureid, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

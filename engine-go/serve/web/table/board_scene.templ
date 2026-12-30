@@ -30,14 +30,18 @@ templ boardScene(v BoardView, frame string) {
 	// ogro.
 	<div
 		id={ sceneId }
-		data-attr:style={ sceneStyle }
+		if v.Map != nil {
+			data-signals={ mapFitSignals(*v.Map) }
+		}
+		data-attr:style={ sceneStyleOf(v) }
 		data-class="{'board-with-tool': $tool !== ''}"
 		data-on:wheel={ wheelMovesViewport }
 		data-on:keydown__window={ zoomPeloTeclado }
 		data-on:focusin={ viewportFollowsFocus }
-		class={ "board-scene " + frame + " ground-" + v.Chao }
+		class={ "board-scene " + frame + " ground-" + v.Chao, templ.KV("board-mapped", v.Map != nil) }
 	>
 		<div aria-hidden="true" class="board-ambient"></div>
+		@boardMap(v)
 		<div aria-hidden="true" class="board-grid"></div>
 		// O PLANO É DOIS, e a divisa é onde as camadas de clique entram. Um
 		// `transform` cria CONTEXTO DE EMPILHAMENTO: com o plano deslocado, o
@@ -138,6 +142,7 @@ templ boardScene(v BoardView, frame string) {
 		// A RÉGUA vem por CIMA de tudo: ela é uma linha fina entre dois
 		// pontos, e uma peça em cima dela apagaria metade da medida.
 		@drawnRuler(v)
+		@mapFrame(v)
 		// A SETA DO MOVIMENTO sobe pela mesma razão: ela liga o fantasma à peça,
 		// e as duas pontas dela são discos que a apagariam por baixo.
 		@moveArrow(v)

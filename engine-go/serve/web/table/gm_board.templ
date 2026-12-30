@@ -51,6 +51,7 @@ templ gmBoard(b BoardView, v View) {
 				@gmNotices(b)
 				<div class="ds-board-foot">
 					@gmNewPieceBar(b)
+					@mapCard(b)
 					@gmPartyBar()
 					@gmClipboard(b)
 					@tempestadeHelpers(b)
@@ -147,6 +148,7 @@ templ gmBoardBar(b BoardView) {
 		<button type="button" class="ds-board-fbtn" aria-label="Pôr no mapa" title="Pôr no mapa — o clique direito põe só as fichas" data-on:click={ openMap() } data-on:contextmenu={ sheetsShortcut(b) }>
 			@ui.Icon("UserPlus", "ds-icon")
 		</button>
+		@mapCardButton()
 		<button type="button" class="ds-board-fbtn" aria-label="Encerrar o tabuleiro" title="Encerrar o tabuleiro" commandfor="close-board" command="show-modal">
 			@ui.Icon("X", "ds-icon")
 		</button>

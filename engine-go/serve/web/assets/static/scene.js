@@ -105,14 +105,14 @@ function g(e, t = "A imagem não abriu. Escolha outro arquivo.") {
 		u = r, m();
 	}, r.onerror = () => h(t), r.src = e;
 }
-function _() {
+function ee() {
 	if (!u) return "";
 	let e = document.createElement("canvas");
 	e.width = e.height = s, p(e);
 	let t = e.toDataURL("image/webp", .85);
 	return t.startsWith("data:image/webp") ? t : e.toDataURL("image/jpeg", .85);
 }
-function v(e, t, n) {
+function _(e, t, n) {
 	if (!u) return;
 	let { naturalWidth: r, naturalHeight: i } = u, a = c(r, i, d), o = a.side / n.getBoundingClientRect().width;
 	d = {
@@ -121,20 +121,20 @@ function v(e, t, n) {
 		y: (a.top + a.side / 2 - t * o) / i
 	}, m();
 }
-var y = {
+var te = {
 	ArrowLeft: [12, 0],
 	ArrowRight: [-12, 0],
 	ArrowUp: [0, 12],
 	ArrowDown: [0, -12]
 };
-function b(e) {
+function ne(e) {
 	let t = (e) => e.target?.closest?.("[data-picture-frame]") ?? null;
 	e.addEventListener("pointerdown", (e) => t(e)?.setPointerCapture(e.pointerId)), e.addEventListener("pointermove", (e) => {
 		let n = t(e);
-		n?.hasPointerCapture(e.pointerId) && v(e.movementX, e.movementY, n);
+		n?.hasPointerCapture(e.pointerId) && _(e.movementX, e.movementY, n);
 	}), e.addEventListener("keydown", (e) => {
-		let n = t(e), r = y[e.key];
-		!n || !r || (e.preventDefault(), e.stopPropagation(), v(r[0], r[1], n));
+		let n = t(e), r = te[e.key];
+		!n || !r || (e.preventDefault(), e.stopPropagation(), _(r[0], r[1], n));
 	}, !0), e.addEventListener("input", (e) => {
 		let t = e.target;
 		t.matches("[data-picture-zoom]") && (d = {
@@ -150,68 +150,125 @@ function b(e) {
 	});
 }
 //#endregion
+//#region serve/web/assets/src/lib/map-upload.ts
+var re = 4096;
+function ie(e, t) {
+	let n = Math.min(1, re / Math.max(e, t));
+	return {
+		width: Math.max(1, Math.round(e * n)),
+		height: Math.max(1, Math.round(t * n))
+	};
+}
+var v = (e, t, n) => new Promise((r) => e.toBlob(r, t, n));
+async function y(e, t) {
+	for (let n of [
+		.85,
+		.7,
+		.5
+	]) {
+		let r = await v(e, "image/webp", n);
+		if (r?.type !== "image/webp" && (r = await v(e, "image/jpeg", n)), r && r.size <= t) return r;
+	}
+	return null;
+}
+var b = (e) => new Promise((t, n) => {
+	let r = new FileReader();
+	r.onload = () => t(String(r.result)), r.onerror = () => n(r.error), r.readAsDataURL(e);
+});
+async function x(e, t, n) {
+	let r = l(e, t);
+	if (r) return { note: r };
+	let i = URL.createObjectURL(e);
+	try {
+		let t = new Image();
+		t.src = i, await t.decode();
+		let r = Object.assign(document.createElement("canvas"), ie(t.naturalWidth, t.naturalHeight)), a = r.getContext("2d");
+		if (!a) return { note: "Este navegador não conseguiu preparar o mapa." };
+		a.imageSmoothingQuality = "high", a.drawImage(t, 0, 0, r.width, r.height);
+		let o = await y(r, n);
+		return o ? {
+			note: "Enviando o mapa…",
+			name: e.name,
+			picture: await b(o)
+		} : { note: `“${e.name}” continua grande demais depois de reduzido. Envie um mapa menor.` };
+	} catch {
+		return { note: `“${e.name}” não abriu como imagem. Escolha outro arquivo.` };
+	} finally {
+		URL.revokeObjectURL(i);
+	}
+}
+function S(e) {
+	e.addEventListener("change", async (e) => {
+		let t = e.target, n = t.matches("[data-map-file]") ? t.files?.[0] : void 0;
+		if (!n) return;
+		t.value = "";
+		let r = (e) => t.dispatchEvent(new CustomEvent("map-read", { detail: e }));
+		r({ note: "Preparando o mapa…" }), r(await x(n, Number(t.dataset.maxMb), Number(t.dataset.maxBytes)));
+	});
+}
+//#endregion
 //#region serve/web/assets/src/lib/spatial-nav.ts
-var x = 2, S = {
+var C = 2, w = {
 	left: !0,
 	right: !0,
 	up: !1,
 	down: !1
 };
-function C(e) {
+function T(e) {
 	return (e.left + e.right) / 2;
 }
-function w(e) {
+function E(e) {
 	return (e.top + e.bottom) / 2;
 }
-function T(e, t) {
-	return t === "grid" ? !0 : t === "row" ? S[e] : !S[e];
-}
-function E(e, t, n) {
-	switch (n) {
-		case "right": return C(t) > C(e) + .5;
-		case "left": return C(t) < C(e) - .5;
-		case "down": return w(t) > w(e) + .5;
-		case "up": return w(t) < w(e) - .5;
-	}
+function ae(e, t) {
+	return t === "grid" ? !0 : t === "row" ? w[e] : !w[e];
 }
 function D(e, t, n) {
-	let r = Math.abs(C(t) - C(e)), i = Math.abs(w(t) - w(e));
-	return (S[n] ? r : i) + x * (S[n] ? i : r);
+	switch (n) {
+		case "right": return T(t) > T(e) + .5;
+		case "left": return T(t) < T(e) - .5;
+		case "down": return E(t) > E(e) + .5;
+		case "up": return E(t) < E(e) - .5;
+	}
 }
-function O(e, t, n, r) {
-	if (!T(n, r)) return null;
+function O(e, t, n) {
+	let r = Math.abs(T(t) - T(e)), i = Math.abs(E(t) - E(e));
+	return (w[n] ? r : i) + C * (w[n] ? i : r);
+}
+function oe(e, t, n, r) {
+	if (!ae(n, r)) return null;
 	let i = e.find((e) => e.id === t);
 	if (!i) return null;
 	let a = null, o = Infinity;
 	for (let r of e) {
-		if (r.id === t || !E(i.rect, r.rect, n)) continue;
-		let e = D(i.rect, r.rect, n);
+		if (r.id === t || !D(i.rect, r.rect, n)) continue;
+		let e = O(i.rect, r.rect, n);
 		e < o && (o = e, a = r.id);
 	}
 	return a;
 }
-function k(e, t, n) {
+function se(e, t, n) {
 	let r = null, i = Infinity;
 	for (let a of e) {
-		if (!E(t, a.rect, n)) continue;
-		let e = D(t, a.rect, n);
+		if (!D(t, a.rect, n)) continue;
+		let e = O(t, a.rect, n);
 		e < i && (i = e, r = a.id);
 	}
 	return r;
 }
-function A(e, t) {
+function ce(e, t) {
 	let n = null, r = Infinity;
 	for (let i of e) {
-		let e = C(i.rect) - C(t), a = w(i.rect) - w(t), o = e * e + a * a;
+		let e = T(i.rect) - T(t), a = E(i.rect) - E(t), o = e * e + a * a;
 		o < r && (r = o, n = i.id);
 	}
 	return n;
 }
 //#endregion
 //#region serve/web/assets/src/lib/scene-nav.ts
-var j = "(min-width: 1280px) and (pointer: fine)", M = "a[href], button:not([disabled]), [tabindex]:not([tabindex=\"-1\"]), [data-nav-item]";
-function ee(e) {
-	let t = /* @__PURE__ */ new WeakMap(), n = (n) => te(n, e, t), r = typeof window.matchMedia == "function" ? window.matchMedia(j) : null, i = !1, a = () => {
+var le = "(min-width: 1280px) and (pointer: fine)", ue = "a[href], button:not([disabled]), [tabindex]:not([tabindex=\"-1\"]), [data-nav-item]";
+function de(e) {
+	let t = /* @__PURE__ */ new WeakMap(), n = (n) => fe(n, e, t), r = typeof window.matchMedia == "function" ? window.matchMedia(le) : null, i = !1, a = () => {
 		let t = (r?.matches ?? !1) && e.active?.() !== !1;
 		t !== i && (i = t, t ? window.addEventListener("keydown", n, !0) : window.removeEventListener("keydown", n, !0));
 	};
@@ -219,13 +276,13 @@ function ee(e) {
 		r?.removeEventListener("change", a), i && window.removeEventListener("keydown", n, !0), i = !1;
 	};
 }
-function te(e, t, n) {
-	if (e.ctrlKey || e.metaKey || e.altKey || W()) return;
+function fe(e, t, n) {
+	if (e.ctrlKey || e.metaKey || e.altKey || me()) return;
 	let r = t.root();
 	if (!r) return;
 	let i = document.activeElement?.closest("[data-nav-region]") ?? null;
 	if (t.delegated || i?.dataset.navMode === "delegated") {
-		if (t.onKey?.(e) || U()) return;
+		if (t.onKey?.(e) || W()) return;
 		let n = G(e);
 		if (!n) return;
 		if (t.onCommand?.(n)) {
@@ -235,115 +292,115 @@ function te(e, t, n) {
 		n.type === "back" && (K(e), t.onEscape());
 		return;
 	}
-	if (U()) return;
+	if (W()) return;
 	let a = G(e);
-	a && ne(e, a, t, i, r, n);
+	a && k(e, a, t, i, r, n);
 }
-function ne(e, t, n, r, i, a) {
+function k(e, t, n, r, i, a) {
 	switch (t.type) {
 		case "back":
-			ae(e, n, r, i, a);
+			M(e, n, r, i, a);
 			return;
 		case "bumper":
-			oe(e, n, t.dir);
+			N(e, n, t.dir);
 			return;
 		case "edge":
-			ie(e, n, r, t.to, a);
+			j(e, n, r, t.to, a);
 			return;
 		case "move":
-			re(e, n, r, t.dir, i, a);
+			A(e, n, r, t.dir, i, a);
 			return;
 		case "activate": return;
 	}
 }
-function re(e, t, n, r, i, a) {
+function A(e, t, n, r, i, a) {
 	if (!n) {
 		let n = document.activeElement;
-		(!n || n === document.body) && se(e, t, i, a);
+		(!n || n === document.body) && P(e, t, i, a);
 		return;
 	}
-	let o = R(n), s = document.activeElement, c = o.indexOf(s), l = c === -1 ? null : O(z(o), String(c), r, B(n));
+	let o = B(n), s = document.activeElement, c = o.indexOf(s), l = c === -1 ? null : oe(V(o), String(c), r, pe(n));
 	if (l !== null) {
-		F(o[Number(l)], n, t, a, "hover"), K(e);
+		L(o[Number(l)], n, t, a, "hover"), K(e);
 		return;
 	}
-	let u = P(n, r, V(s), i);
-	u && (N(u, V(s), t, a, "select"), K(e));
+	let u = I(n, r, H(s), i);
+	u && (F(u, H(s), t, a, "select"), K(e));
 }
-function ie(e, t, n, r, i) {
+function j(e, t, n, r, i) {
 	if (!n) return;
-	let a = R(n);
-	a.length !== 0 && (F(r === "first" ? a[0] : a[a.length - 1], n, t, i, "hover"), K(e));
+	let a = B(n);
+	a.length !== 0 && (L(r === "first" ? a[0] : a[a.length - 1], n, t, i, "hover"), K(e));
 }
-function ae(e, t, n, r, i) {
+function M(e, t, n, r, i) {
 	K(e);
 	let a = r.querySelector("[data-nav-region=\"rail\"]");
 	if (n && a && n !== a) {
-		N(a, V(n), t, i, "back");
+		F(a, H(n), t, i, "back");
 		return;
 	}
 	t.onEscape();
 }
-function oe(e, t, n) {
+function N(e, t, n) {
 	t.bumpers && (K(e), n === "next" ? t.bumpers.next() : t.bumpers.prev(), t.sfx("select"), requestAnimationFrame(() => {
-		(t.root()?.querySelector("[data-nav-region=\"rail\"]"))?.querySelector(L)?.focus();
+		(t.root()?.querySelector("[data-nav-region=\"rail\"]"))?.querySelector(z)?.focus();
 	}));
 }
-function se(e, t, n, r) {
-	let i = n.querySelector("[data-nav-region=\"rail\"]") ?? n.querySelector("[data-nav-region]");
-	i && (N(i, I, t, r, "select"), K(e));
-}
-function N(e, t, n, r, i) {
-	let a = r.get(e);
-	if (a && e.contains(a) && H(a)) {
-		F(a, e, n, r, i);
-		return;
-	}
-	let o = e.querySelector(L);
-	if (o) {
-		F(o, e, n, r, i);
-		return;
-	}
-	let s = R(e);
-	if (s.length === 0) return;
-	let c = A(z(s), t);
-	c !== null && F(s[Number(c)], e, n, r, i);
-}
 function P(e, t, n, r) {
-	let i = Array.from(r.querySelectorAll("[data-nav-region]")).filter((t) => t !== e && H(t)), a = e.getAttribute(`data-nav-edge-${t}`);
+	let i = n.querySelector("[data-nav-region=\"rail\"]") ?? n.querySelector("[data-nav-region]");
+	i && (F(i, R, t, r, "select"), K(e));
+}
+function F(e, t, n, r, i) {
+	let a = r.get(e);
+	if (a && e.contains(a) && U(a)) {
+		L(a, e, n, r, i);
+		return;
+	}
+	let o = e.querySelector(z);
+	if (o) {
+		L(o, e, n, r, i);
+		return;
+	}
+	let s = B(e);
+	if (s.length === 0) return;
+	let c = ce(V(s), t);
+	c !== null && L(s[Number(c)], e, n, r, i);
+}
+function I(e, t, n, r) {
+	let i = Array.from(r.querySelectorAll("[data-nav-region]")).filter((t) => t !== e && U(t)), a = e.getAttribute(`data-nav-edge-${t}`);
 	if (a) return i.find((e) => e.dataset.navRegion === a) ?? null;
-	let o = k(i.map((e, t) => ({
+	let o = se(i.map((e, t) => ({
 		id: String(t),
-		rect: V(e)
+		rect: H(e)
 	})), n, t);
 	return o === null ? null : i[Number(o)];
 }
-function F(e, t, n, r, i) {
+function L(e, t, n, r, i) {
 	e.focus(), r.set(t, e), n.sfx(i), e.scrollIntoView({
 		block: "nearest",
 		inline: "nearest"
 	});
 }
-var I = {
+var R = {
 	left: 0,
 	top: 0,
 	right: 0,
 	bottom: 0
-}, L = "[role=\"tab\"][data-selected], [role=\"tab\"][data-state=\"active\"]";
-function R(e) {
-	return Array.from(e.querySelectorAll(M)).filter((t) => t.closest("[data-nav-region]") === e && t.getAttribute("role") !== "tabpanel" && !t.hasAttribute("data-nav-skip") && H(t));
+}, z = "[role=\"tab\"][data-selected], [role=\"tab\"][data-state=\"active\"]";
+function B(e) {
+	return Array.from(e.querySelectorAll(ue)).filter((t) => t.closest("[data-nav-region]") === e && t.getAttribute("role") !== "tabpanel" && !t.hasAttribute("data-nav-skip") && U(t));
 }
-function z(e) {
+function V(e) {
 	return e.map((e, t) => ({
 		id: String(t),
-		rect: V(e)
+		rect: H(e)
 	}));
 }
-function B(e) {
+function pe(e) {
 	let t = e.dataset.navLayout;
 	return t === "grid" || t === "row" ? t : "column";
 }
-function V(e) {
+function H(e) {
 	let t = e.getBoundingClientRect();
 	return {
 		left: t.left,
@@ -352,15 +409,15 @@ function V(e) {
 		bottom: t.bottom
 	};
 }
-function H(e) {
+function U(e) {
 	let t = e.getBoundingClientRect();
 	return t.width > 0 && t.height > 0 && e.checkVisibility();
 }
-function U() {
+function W() {
 	let e = document.activeElement;
 	return e instanceof HTMLElement ? e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.tagName === "SELECT" || e.isContentEditable : !1;
 }
-function W() {
+function me() {
 	return !!document.querySelector([
 		"[role=\"dialog\"][data-expanded]:not([data-nav-inline])",
 		"[role=\"menu\"][data-expanded]",
@@ -413,11 +470,11 @@ function K(e) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/audio-gate.ts
-var ce = ["pointerdown", "keydown"], le = class {
+var he = ["pointerdown", "keydown"], ge = class {
 	ctx = null;
 	constructor(e, t) {
 		this.openContext = e;
-		for (let e of ce) t.addEventListener(e, () => this.arm(), { capture: !0 });
+		for (let e of he) t.addEventListener(e, () => this.arm(), { capture: !0 });
 	}
 	ready() {
 		let e = this.ctx;
@@ -426,7 +483,7 @@ var ce = ["pointerdown", "keydown"], le = class {
 	arm() {
 		this.ctx ||= this.openContext(), this.ctx?.state === "suspended" && this.ctx.resume();
 	}
-}, ue = {
+}, _e = {
 	hover: {
 		shape: "sweep",
 		type: "triangle",
@@ -474,20 +531,20 @@ var ce = ["pointerdown", "keydown"], le = class {
 		gain: .1
 	}
 };
-function de(e, t, n) {
+function ve(e, t, n) {
 	if (n <= 0) return;
-	let r = ue[t];
+	let r = _e[t];
 	if (r.shape === "bell") {
-		pe(e, r, n);
+		be(e, r, n);
 		return;
 	}
-	fe(e, r, n);
+	ye(e, r, n);
 }
-function fe(e, { type: t, from: n, to: r, dur: i, gain: a }, o) {
+function ye(e, { type: t, from: n, to: r, dur: i, gain: a }, o) {
 	let s = e.currentTime, c = e.createOscillator();
 	c.type = t, c.frequency.setValueAtTime(n, s), c.frequency.exponentialRampToValueAtTime(r, s + i), c.connect(q(e, a * o, s, .012, i)).connect(e.destination), c.start(s), c.stop(s + i + .02);
 }
-function pe(e, { partials: t, dur: n, gain: r }, i) {
+function be(e, { partials: t, dur: n, gain: r }, i) {
 	let a = e.currentTime;
 	t.forEach((t, o) => {
 		let s = r * i * (o === 0 ? 1 : .45), c = n * (o === 0 ? 1 : .55), l = e.createOscillator();
@@ -500,34 +557,34 @@ function q(e, t, n, r, i) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/sfx-player.ts
-var me = class {
-	constructor(e = he()) {
+var xe = class {
+	constructor(e = Se()) {
 		this.gate = e;
 	}
 	play(e, t) {
 		try {
 			let n = this.gate.ready();
-			n && de(n, e, t);
+			n && ve(n, e, t);
 		} catch {}
 	}
 };
-function he() {
-	return new le(ge, window);
+function Se() {
+	return new ge(Ce, window);
 }
-function ge() {
+function Ce() {
 	let e = window.AudioContext ?? window.webkitAudioContext;
 	return e ? new e() : null;
 }
-function _e() {
-	return new me();
+function we() {
+	return new xe();
 }
 //#endregion
 //#region serve/web/assets/src/lib/ui-store.ts
-var ve = "t20-ui";
+var Te = "t20-ui";
 function J(e, t = globalThis.localStorage) {
-	t?.setItem(ve, JSON.stringify({ state: e }));
+	t?.setItem(Te, JSON.stringify({ state: e }));
 }
-var ye = 100;
+var Ee = 100;
 function Y(e) {
 	if (e) try {
 		return JSON.parse(e).state;
@@ -538,26 +595,26 @@ function Y(e) {
 function X(e) {
 	return Y(e)?.sfx === !0;
 }
-function be(e) {
-	return xe(Y(e)?.volume);
+function De(e) {
+	return Oe(Y(e)?.volume);
 }
-function xe(e) {
-	return typeof e != "number" || Number.isNaN(e) ? ye : Math.min(100, Math.max(0, Math.round(e)));
+function Oe(e) {
+	return typeof e != "number" || Number.isNaN(e) ? Ee : Math.min(100, Math.max(0, Math.round(e)));
 }
 //#endregion
 //#region serve/web/assets/src/scene.ts
-function Se() {
+function ke() {
 	let e = globalThis.localStorage?.getItem("t20-ui") ?? null;
 	return {
 		som: X(e),
-		volume: be(e)
+		volume: De(e)
 	};
 }
-var Z = Se(), Ce = _e();
+var Z = ke(), Ae = we();
 function Q(e) {
-	Z.som && (e === "hover" && window.matchMedia?.("(pointer: coarse)").matches || Ce.play(e, Z.volume / 100));
+	Z.som && (e === "hover" && window.matchMedia?.("(pointer: coarse)").matches || Ae.play(e, Z.volume / 100));
 }
-function we(e) {
+function je(e) {
 	if (e.hasAttribute("data-sheet")) return;
 	let t = document.querySelector(`[popovertarget="${e.id}"]`);
 	if (!t) return;
@@ -591,10 +648,10 @@ window.cena = {
 	cue: Q,
 	copyText: r,
 	framePicture: g,
-	croppedPicture: _
-}, o(document), e(document), b(document);
+	croppedPicture: ee
+}, o(document), e(document), ne(document), S(document);
 var $ = () => document.querySelector("[data-slot=\"scene-shell\"]");
-ee({
+de({
 	root: $,
 	onEscape: () => {
 		let e = $()?.dataset.voltar;
@@ -608,6 +665,6 @@ ee({
 });
 for (let e of ["beforetoggle", "toggle"]) document.addEventListener(e, (e) => {
 	let t = e.target;
-	t?.matches?.("[popover]") && e.newState === "open" && we(t);
+	t?.matches?.("[popover]") && e.newState === "open" && je(t);
 }, !0);
 //#endregion

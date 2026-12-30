@@ -1,11 +1,8 @@
 package sheetui
 
 import (
-	"encoding/base64"
-	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"t20engine/domain/picture"
 	"t20engine/infra/db/sqlcgen"
@@ -18,7 +15,7 @@ import (
 const pictureDialogID = "sheet-picture"
 
 // maxPictureRequest é o teto do corpo do pedido: a imagem no teto, em base64, com os outros sinais da ficha.
-const maxPictureRequest = 2 * picture.MaxStoredBytes
+const maxPictureRequest = 2 * picture.MaxCharacterBytes
 
 // limitPictureRequest corta o corpo ANTES de os sinais serem lidos: depois, ele já está inteiro na memória.
 func limitPictureRequest(next http.Handler) http.Handler {
@@ -29,13 +26,9 @@ func limitPictureRequest(next http.Handler) http.Handler {
 }
 
 func setsPicture(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	_, encoded, found := strings.Cut(signals.PictureData, ";base64,")
-	if !found {
-		return errors.New("a imagem não chegou: escolha o arquivo de novo")
-	}
-	content, err := base64.StdEncoding.DecodeString(encoded)
+	content, err := picture.Decode(signals.PictureData)
 	if err != nil {
-		return fmt.Errorf("a imagem chegou cortada, escolha o arquivo de novo: %w", err)
+		return err
 	}
 	return s.commands.SetPicture(r.Context(), s.caller(r), row.ID, content)
 }

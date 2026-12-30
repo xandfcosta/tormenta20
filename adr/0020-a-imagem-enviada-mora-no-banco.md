@@ -2,6 +2,7 @@
 
 - **Status:** Aceita
 - **Data:** 2026-12-30
+- **Ver também:** [0021](0021-as-imagens-do-mestre-sao-da-conta.md), a imagem que o mestre envia
 
 ## Contexto
 
@@ -20,7 +21,8 @@ banco. A ficha é a projeção dos fatos dela
    o formato pelos bytes e recusa o que passa do teto.
 4. **Cada ficha tem a sua imagem.** A cópia de campanha nasce com a do rascunho, e trocar
    numa não muda a outra, como o resto da ficha.
-5. **A imagem que nenhuma ficha mostra sai do banco** no gesto que a trocou. Os fatos
+5. **A imagem que nenhuma ficha mostra e nenhuma conta guarda sai do banco** no gesto que a
+   trocou. Os fatos
    antigos continuam citando o id: eles dizem que houve uma imagem, e nenhuma tela a mostra.
 
 ## Consequências

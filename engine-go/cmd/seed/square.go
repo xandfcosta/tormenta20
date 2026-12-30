@@ -19,6 +19,8 @@ type casaDaSeed interface {
 	LearnSpell(ctx context.Context, id int64, catalog string, prepared bool) error
 	// SetPicture põe a imagem do personagem, pelo mesmo comando do diálogo da ficha.
 	SetPicture(ctx context.Context, id int64, content []byte) error
+	// KeepPicture guarda uma imagem na conta, pelo mesmo comando do cartão do mapa de fundo.
+	KeepPicture(ctx context.Context, userID int64, file string, content []byte) (string, error)
 	SetHp(ctx context.Context, id, current int64) error
 	ConsumeItem(ctx context.Context, id, itemID int64) error
 	// EnchantItem escreve os encantos de um item, pela MESMA regra do mestre —

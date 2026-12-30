@@ -127,12 +127,14 @@ func (s Scene) draftPageOf(ctx context.Context, c draftCtx) (draftView, error) {
 	if err != nil {
 		return draftView{}, err
 	}
+	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID)
+	drawn.KeptMaps = s.keptMaps(ctx, c.Who.ID)
 	return draftView{
 		CampaignID:   c.CampaignID,
 		CampaignName: c.CampaignName,
 		Place:        scene.Place,
 		SavedAt:      savedAt(time.Now()),
-		Board:        draftBoardOf(scene, c.CampaignID, c.PlaceID),
+		Board:        drawn,
 	}, nil
 }
 

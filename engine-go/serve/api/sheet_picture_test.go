@@ -77,9 +77,9 @@ func TestTheMasterDoesNotChangeThePlayersPicture(t *testing.T) {
 func TestWhatIsNotAPictureIsRefusedWithTheReason(t *testing.T) {
 	f, id := classCharacterWithMpSpent(t, "Bárbaro", 6, 0)
 	for content, want := range map[string]string{
-		"<html><script>alert(1)</script>":                        "não é uma imagem",
-		jpegNamed(strings.Repeat("x", picture.MaxStoredBytes)):   "o máximo são",
-		jpegNamed(strings.Repeat("x", 2*picture.MaxStoredBytes)): "não chegou",
+		"<html><script>alert(1)</script>":                           "não é uma imagem",
+		jpegNamed(strings.Repeat("x", picture.MaxCharacterBytes)):   "o máximo são",
+		jpegNamed(strings.Repeat("x", 2*picture.MaxCharacterBytes)): "não chegou",
 	} {
 		answer := setsThePicture(t, f, f.player, id, content)
 		if !strings.Contains(sceneRefusal(answer), want) || pictureAddress.MatchString(answer) {

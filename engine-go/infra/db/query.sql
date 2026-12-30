@@ -805,11 +805,23 @@ ORDER BY t.position;
 INSERT INTO pictures (id, mediaType, content) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING;
 
 -- name: DeletePicturesNobodyShows :exec
--- A que esta numa ficha a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
-DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures);
+-- A que esta numa ficha ou numa conta a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
+DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures);
 
 -- name: GetPicture :one
 SELECT * FROM pictures WHERE id = ? LIMIT 1;
 
 -- name: ListPicturesByCharacters :many
 SELECT * FROM character_pictures WHERE characterId IN (sqlc.slice('ids'));
+
+-- name: KeepAccountPicture :exec
+-- A mesma imagem enviada de novo so troca de nome.
+INSERT INTO account_pictures (userId, pictureId, name) VALUES (?, ?, ?)
+ON CONFLICT (userId, pictureId) DO UPDATE SET name = excluded.name;
+
+-- name: ListAccountPictures :many
+-- A ultima enviada vem primeiro.
+SELECT pictureId, name FROM account_pictures WHERE userId = ? ORDER BY rowid DESC;
+
+-- name: AccountKeepsPicture :one
+SELECT EXISTS (SELECT 1 FROM account_pictures WHERE userId = ? AND pictureId = ?);
