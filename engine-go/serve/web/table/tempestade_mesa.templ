@@ -223,7 +223,7 @@ templ tempestadeParty(v View) {
 				for _, m := range v.Group {
 					<div class="ds-row ds-party-row">
 						<span class="ds-avatar" aria-hidden="true" style={ "background: " + ui.NameGradient(m.Name) }>
-							@ds.Face(m.Picture, m.Initials)
+							@ds.Face(m.Face)
 						</span>
 						<div class="ds-party-body">
 							<div class="ds-row-title">

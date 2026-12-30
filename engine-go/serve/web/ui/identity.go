@@ -7,7 +7,7 @@ import (
 
 // A IDENTIDADE VISUAL derivada do NOME.
 //
-// O app não tem campo de imagem para campanha nem para personagem: o que faz
+// Campanha não tem imagem, e personagem pode não ter (`CharacterFace`): o que faz
 // cada um ser reconhecível é um monogram sobre um gradiente cuja cor vem do
 // NOME. Por isso a fórmula tem de ser a mesma em toda tela até o último dígito —
 // um matiz diferente faz a mesma campanha ter duas capas, e a pessoa que abre a

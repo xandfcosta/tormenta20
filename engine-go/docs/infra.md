@@ -218,13 +218,25 @@ o recurso existir é recurso que nasce desligado**: o `go test ./...` não acusa
 
 `pictures` guarda os bytes pelo SHA-256 deles, e `GET /imagens/{id}` os serve a quem
 entrou, com cache para sempre: trocar a imagem troca o endereço. Quem confere o formato,
-pelos bytes e não pelo que o navegador declarou, é o `picture.Check`; o recorte e a redução
+pelos bytes e não pelo que o navegador declarou, é o `picture.Check`; o recorte e a redução dela
 são da ilha `lib/picture-crop.ts`. O porquê está no
 [ADR 0020](../../adr/0020-a-imagem-enviada-mora-no-banco.md).
 
 O comando que usa uma imagem a guarda com `pictures.Keep`, na transação dele, e apaga com
 `pictures.DropUnused` as que ninguém mostra mais. Tabela nova que mostre imagem entra na
 consulta dessa limpeza.
+
+**A imagem que o mestre envia é da conta dele** (`account_pictures`, `Commands.KeepPicture` do
+`app/accounts`), e o tabuleiro cita só o id, no JSON do estado: não há chave estrangeira. Quem a
+reduz é a ilha `lib/map-upload.ts`. O porquê está no
+[ADR 0021](../../adr/0021-as-imagens-do-mestre-sao-da-conta.md).
+
+**O que se guarda é WebP**: o comando recebe a imagem pelo `pictures.Accept`, que converte o que
+chegou em outro formato. As da conta ganham versões mais estreitas, feitas fora do pedido pelo
+`pictures.Versions`, e `GET /imagens/{id}?largura=` serve uma delas, ou leva à original quando
+ela não existe. Na tela, imagem grande leva `srcset` e `sizes`, e miniatura pede a versão pelo
+`routes.PictureVersion`. O porquê está no
+[ADR 0022](../../adr/0022-versoes-da-imagem-em-webp-feitas-por-um-trabalho.md).
 
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 

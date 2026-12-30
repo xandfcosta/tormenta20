@@ -165,6 +165,10 @@ func openingPoint(v BoardView) string {
 // SEM PEÇA o alvo é a ORIGEM do plano: num plano infinito e vazio, o (0,0) é o
 // único lugar sobre o qual duas pessoas concordam.
 func centerScene(v BoardView) (x, y int) {
+	if len(v.Tokens) == 0 && v.Map != nil {
+		// A altura do mapa só o navegador sabe; um terço da largura cai dentro de um mapa deitado e de um em pé.
+		return int(v.Map.X + v.Map.Width/2), int(v.Map.Y + v.Map.Width/3)
+	}
 	if len(v.Tokens) == 0 {
 		return 0, 0
 	}

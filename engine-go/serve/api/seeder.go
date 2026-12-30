@@ -282,6 +282,11 @@ func (sd Seeder) SetPicture(ctx context.Context, id int64, content []byte) error
 	return sd.commands.SetPicture(ctx, owner, id, content)
 }
 
+// KeepPicture guarda uma imagem na conta, pelo comando do cartão do mapa de fundo.
+func (sd Seeder) KeepPicture(ctx context.Context, userID int64, file string, content []byte) (string, error) {
+	return sd.accounts.KeepPicture(ctx, userID, file, content)
+}
+
 // ReceiveTraining dá ao personagem um benefício do próximo nível (p277), pelo comando do "Por nível".
 func (sd Seeder) ReceiveTraining(ctx context.Context, id int64, ask sheet.TrainingAsk) error {
 	owner, err := sd.ownerOf(ctx, id)

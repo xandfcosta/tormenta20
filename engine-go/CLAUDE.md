@@ -54,6 +54,7 @@ engine-go/
 │   ├── config/   o que o ambiente diz, lido no boot
 │   ├── bookpdf/  a leitura do PDF do livro por coordenada, para os auditores
 │   ├── httpio/   a borda HTTP: responder, ler corpo, comprimir
+│   ├── imaging/  abrir, encolher e escrever imagem, sobre a biblioteca de WebP
 │   ├── wire/     a grafia única do e-mail
 │   ├── events/   o barramento tipado
 │   ├── journal/  o diário (grava os fatos de uma linha do tempo e os lê de volta) e a

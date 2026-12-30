@@ -2,6 +2,8 @@
 
 - **Status:** Aceita
 - **Data:** 2026-12-30
+- **Ver também:** [0021](0021-as-imagens-do-mestre-sao-da-conta.md), a imagem que o mestre envia,
+  e [0022](0022-versoes-da-imagem-em-webp-feitas-por-um-trabalho.md), o formato e as versões
 
 ## Contexto
 
@@ -20,14 +22,15 @@ banco. A ficha é a projeção dos fatos dela
    o formato pelos bytes e recusa o que passa do teto.
 4. **Cada ficha tem a sua imagem.** A cópia de campanha nasce com a do rascunho, e trocar
    numa não muda a outra, como o resto da ficha.
-5. **A imagem que nenhuma ficha mostra sai do banco** no gesto que a trocou. Os fatos
+5. **A imagem que nenhuma ficha mostra e nenhuma conta guarda sai do banco** no gesto que a
+   trocou. Os fatos
    antigos continuam citando o id: eles dizem que houve uma imagem, e nenhuma tela a mostra.
 
 ## Consequências
 
 - O backup do banco leva as imagens sem ninguém lembrar delas.
 - A foto da câmera não sai do aparelho, nem o lugar onde foi tirada, que vai nos metadados.
-- O servidor não precisa de biblioteca de imagem.
+- O servidor só confere: até a 0022, ele não abria imagem nenhuma.
 - O banco guarda só as imagens em uso. A que saiu existe apenas nos backups anteriores.
 - Uma tabela nova que mostre imagem tem de entrar na limpeza. A que faltar é segurada pela
   chave estrangeira: o gesto falha, em vez de sumir com a imagem.

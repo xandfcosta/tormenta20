@@ -72,6 +72,7 @@ func main() {
 	defer stop()
 
 	go srv.ScheduleBackups(ctx)
+	go srv.MakePictureVersions(ctx)
 
 	announce(cfg) // por último, para o endereço ser a última linha da tela
 	if err := serve(ctx, cfg, mux, srv.CloseLiveStreams); err != nil {

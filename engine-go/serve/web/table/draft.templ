@@ -74,9 +74,12 @@ templ draftBoardRegion(v draftView) {
 			@boardScene(v.Board, "ds-board-scene") {
 				<div class="ds-board-float ds-gm-board-bar" data-alone role="group" aria-label="Enquadrar o mapa">
 					@gmFraming(v.Board)
+					<span class="ds-board-fsep" aria-hidden="true"></span>
+					@mapCardButton()
 				</div>
 				<div class="ds-board-foot">
 					@gmNewPieceBar(v.Board)
+					@mapCard(v.Board)
 					@gmPartyBar()
 					@gmClipboard(v.Board)
 					@tempestadeHelpers(v.Board)

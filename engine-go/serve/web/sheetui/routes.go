@@ -9,6 +9,7 @@ import (
 	"t20engine/domain/engine"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/infra/db/sqlcgen"
@@ -110,7 +111,7 @@ func Routes(r chi.Router, s Scene) {
 	// O DINHEIRO manda o modo e o valor por SINAL: a conta do saldo depende dos
 	// dois juntos, e um caminho com o valor dentro daria um endereço diferente
 	// a cada tecla digitada no campo.
-	r.With(limitPictureRequest).Post("/personagens/{id}/imagem", s.sheetUseCase(setsPicture))
+	r.With(middleware.RequestSize(maxPictureRequest)).Post("/personagens/{id}/imagem", s.sheetUseCase(setsPicture))
 	r.Post("/personagens/{id}/imagem/tira", s.sheetUseCase(removesPicture))
 	r.Post("/personagens/{id}/dinheiro", s.sheetUseCase(changeMoney))
 	r.Post("/personagens/{id}/itens/adiciona/{catalogo}", s.sheetUseCase(addCatalogItem))

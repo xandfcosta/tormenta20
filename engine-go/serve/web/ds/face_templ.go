@@ -8,11 +8,13 @@ package ds
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// Face é o miolo de um rosto: a imagem em `address`, ou as iniciais sem ela. A moldura — o tamanho, a forma, a cor de trás
+import "t20engine/serve/web/ui"
+
+// Face é o miolo de um rosto: a imagem do personagem, ou as iniciais sem ela. A moldura — o tamanho, a forma, a cor de trás
 // — é de quem chama. O `alt` é vazio porque o nome vem sempre escrito ao lado.
 //
-//	<span class="ds-avatar" style={ gradient }>@ds.Face(address, "DN")</span>
-func Face(address, initials string) templ.Component {
+//	<span class="ds-avatar" style={ hero.Face.Backdrop() }>@ds.Face(hero.Face)</span>
+func Face(face ui.CharacterFace) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -33,15 +35,15 @@ func Face(address, initials string) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if address != "" {
+		if face.Picture != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<img class=\"ds-face\" src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
-			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(address)
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(face.Picture)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/ds/face.templ`, Line: 9, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/ds/face.templ`, Line: 11, Col: 41}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -57,9 +59,9 @@ func Face(address, initials string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(initials)
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(face.Initials)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/ds/face.templ`, Line: 11, Col: 37}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/ds/face.templ`, Line: 13, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {

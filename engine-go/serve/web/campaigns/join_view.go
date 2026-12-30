@@ -9,7 +9,6 @@ import (
 	"t20engine/domain/refusal"
 	"t20engine/domain/sheet"
 	"t20engine/serve/web/characters"
-	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -45,10 +44,7 @@ type joinHero struct {
 	ID       int64
 	Name     string
 	Subtitle string
-	Initials string
-	Gradient string
-	// Picture é o endereço da imagem dele, vazio com o monograma.
-	Picture string
+	Face     ui.CharacterFace
 }
 
 func (s Scene) LoadJoin(ctx context.Context, euID int64, token string) (joinView, error) {
@@ -77,9 +73,7 @@ func (s Scene) LoadJoin(ctx context.Context, euID int64, token string) (joinView
 		v.Heroes = append(v.Heroes, joinHero{
 			ID: c.ID, Name: c.Name,
 			Subtitle: heroSubtitle(c),
-			Initials: ui.Monogram(c.Name),
-			Gradient: ui.NameGradient(c.Name),
-			Picture:  routes.Picture(c.Picture),
+			Face:     ui.FaceOf(c.Name, c.Picture),
 		})
 	}
 	return v, nil

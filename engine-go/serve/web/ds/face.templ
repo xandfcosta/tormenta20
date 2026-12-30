@@ -1,13 +1,15 @@
 package ds
 
-// Face é o miolo de um rosto: a imagem em `address`, ou as iniciais sem ela. A moldura — o tamanho, a forma, a cor de trás
+import "t20engine/serve/web/ui"
+
+// Face é o miolo de um rosto: a imagem do personagem, ou as iniciais sem ela. A moldura — o tamanho, a forma, a cor de trás
 // — é de quem chama. O `alt` é vazio porque o nome vem sempre escrito ao lado.
 //
-//	<span class="ds-avatar" style={ gradient }>@ds.Face(address, "DN")</span>
-templ Face(address, initials string) {
-	if address != "" {
-		<img class="ds-face" src={ address } alt="" draggable="false"/>
+//	<span class="ds-avatar" style={ hero.Face.Backdrop() }>@ds.Face(hero.Face)</span>
+templ Face(face ui.CharacterFace) {
+	if face.Picture != "" {
+		<img class="ds-face" src={ face.Picture } alt="" draggable="false"/>
 	} else {
-		<span aria-hidden="true">{ initials }</span>
+		<span aria-hidden="true">{ face.Initials }</span>
 	}
 }

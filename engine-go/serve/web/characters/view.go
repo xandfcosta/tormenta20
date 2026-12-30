@@ -10,7 +10,6 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
 	"t20engine/domain/sheet"
-	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -38,13 +37,9 @@ type CampaignCopy struct {
 }
 
 type HeroCard struct {
-	ID       int64
-	Name     string
-	Monogram string
-	// Picture é o endereço da imagem do personagem, vazio com o monograma.
-	Picture string
-	// Gradiente é o fundo do monograma, derivado do nome como a capa da campanha.
-	Gradient string
+	ID   int64
+	Name string
+	Face ui.CharacterFace
 	// Papel é "Guerreiro 10 · Anão" — classe primária, ou a origem quando o
 	// personagem ainda não tem classe.
 	Role string
@@ -133,15 +128,13 @@ func searchFields(c sheet.CharacterDTO) []string {
 // dele — a montar uma `Scene` inteira para pedir um cartão.
 func HeroCardOf(catalogs *engine.Catalogs, c sheet.CharacterDTO) HeroCard {
 	card := HeroCard{
-		ID:       c.ID,
-		Name:     c.Name,
-		Monogram: ui.Monogram(c.Name),
-		Picture:  routes.Picture(c.Picture),
-		Gradient: ui.NameGradient(c.Name),
-		Role:     heroPlate(c),
-		Summary:  stageLine(c),
-		PV:       vital(c.HpCurrent, c.HpMax),
-		PVTone:   ui.HpTone(ui.VitalPercent(c.HpCurrent, c.HpMax)),
+		ID:      c.ID,
+		Name:    c.Name,
+		Face:    ui.FaceOf(c.Name, c.Picture),
+		Role:    heroPlate(c),
+		Summary: stageLine(c),
+		PV:      vital(c.HpCurrent, c.HpMax),
+		PVTone:  ui.HpTone(ui.VitalPercent(c.HpCurrent, c.HpMax)),
 		PVDown: ui.DownedWord(c.HpCurrent, c.HpMax,
 			slices.Contains(c.ActiveConditions, engine.ConditionBleeding)),
 		PM:      vital(c.MpCurrent, c.MpMax),

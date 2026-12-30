@@ -31,7 +31,7 @@ func (s *Server) accountRules() accountRules {
 func (s *Server) accountCommands() accounts.Commands {
 	return accounts.NewCommands(s.gestureTx, s.cfg, accounts.CampaignsHandOver{
 		OwnedBy: s.campaignReads().CampaignsOwnedBy, Give: s.campaignCommands().HandOverCampaigns,
-	})
+	}, s.pictureVersions.Wake)
 }
 
 // accountReads são as leituras das contas: entrar, o convite aberto e o dono do link de redefinição.

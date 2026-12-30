@@ -23,6 +23,12 @@ type AccountInviteUse struct {
 	Usedat string `json:"usedat"`
 }
 
+type AccountPicture struct {
+	Userid    int64  `json:"userid"`
+	Pictureid string `json:"pictureid"`
+	Name      string `json:"name"`
+}
+
 type ActiveEffect struct {
 	ID          int64  `json:"id"`
 	Characterid int64  `json:"characterid"`
@@ -381,6 +387,12 @@ type Picture struct {
 	Content   []byte `json:"content"`
 }
 
+type PictureVersion struct {
+	Pictureid string `json:"pictureid"`
+	Width     int64  `json:"width"`
+	Content   []byte `json:"content"`
+}
+
 type Session struct {
 	ID            int64          `json:"id"`
 	Campaignid    int64          `json:"campaignid"`
@@ -402,4 +414,8 @@ type User struct {
 	Passwordhash string         `json:"passwordhash"`
 	Createdat    string         `json:"createdat"`
 	Updatedat    string         `json:"updatedat"`
+}
+
+type VersionedPicture struct {
+	Pictureid string `json:"pictureid"`
 }

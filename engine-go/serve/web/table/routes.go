@@ -7,7 +7,6 @@ import (
 	"t20engine/app/boards"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
-	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
 
 	"fmt"
@@ -64,6 +63,7 @@ func Routes(r chi.Router, s Scene) {
 	s.SceneRoutes(r)
 	s.PartyRoutes(r)
 	s.MarkerRoutes(r)
+	s.MapBackgroundRoutes(r)
 	s.CurtainRoutes(r)
 	s.TabRoutes(r)
 	s.LensRoutes(r)
@@ -267,6 +267,8 @@ func tableSignalsExpr(revision string) string {
 		// A JANELA sobre o plano infinito, no lugar da rolagem nativa: rolagem
 		// precisa de uma caixa com fim para ter até onde rolar.
 		viewportSignals,
+		// O ENCAIXE DO MAPA DE FUNDO.
+		mapSignals,
 		// O TRAÇO do pincel e da borracha: o modo em curso e a última casa que ele
 		// já mandou.
 		brushSignals,
@@ -465,6 +467,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	// O ACERVO é do mestre, pela mesma razão do rastreador: a mesa não escolhe
 	// onde joga. A trava é a view não ter o que desenhar, e não a tela esconder.
 	if role == "gm" {
+		view.Board.KeptMaps = s.keptMaps(ctx, userID)
 		view.Board.Collection = campaignCollection(s.campaignReads.Places(ctx, campaignID), open)
 	}
 	// AS NOTAS são do mestre e chegam JÁ EM ÁRVORE. Elas não entram no
@@ -531,8 +534,7 @@ func (s Scene) tableRoster(
 		group = append(group, Member{
 			CharacterID: m.Characterid,
 			Name:        m.Charname,
-			Initials:    ui.Monogram(m.Charname),
-			Picture:     routes.Picture(m.Picture),
+			Face:        ui.FaceOf(m.Charname, m.Picture),
 			Defense:     sheets.memberDefense(m.Characterid),
 			Level:       m.Charlevel,
 			Classes:     s.tableClasses(ctx, m.Characterid),

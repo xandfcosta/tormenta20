@@ -38,6 +38,7 @@ const QUERIDOS = [
   // entraram à mão no `icons.templ`, e o gerador os apagava a cada rodada.
   'CircleAlert',
   'Bell',
+  'Image',
   'BookOpen',
   'Paintbrush',
   'ListOrdered',

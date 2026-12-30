@@ -5,6 +5,8 @@
  * assim ela não sai do aparelho; e o servidor não precisa de uma biblioteca de imagem para guardar um quadrado.
  */
 
+import { openPicture, writePicture } from './picture-file'
+
 /** O lado do quadrado que se guarda: o rosto maior da tela tem 64px, e o mapa aproximado, 96. */
 const KEPT_SIDE = 512
 
@@ -20,18 +22,6 @@ export function cropOf(width: number, height: number, framing: Framing) {
   const side = Math.min(width, height) / framing.zoom
   const inside = (center: number, length: number) => Math.min(length - side, Math.max(0, center * length - side / 2))
   return { left: inside(framing.x, width), top: inside(framing.y, height), side }
-}
-
-/** Por que o arquivo não serve, ou `null` quando serve. */
-export function pictureProblem(file: { name: string; type: string; size: number }, maxMb: number): string | null {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    return `“${file.name}” não é uma imagem que sirva: envie JPG, PNG ou WebP.`
-  }
-  if (file.size > maxMb * 1024 * 1024) {
-    const size = (file.size / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
-    return `“${file.name}” tem ${size} MB, e o limite são ${maxMb} MB.`
-  }
-  return null
 }
 
 let source: HTMLImageElement | null = null
@@ -63,36 +53,32 @@ function say(problem: string | null): void {
   line.textContent = problem ?? ''
 }
 
-/** Põe no recorte a imagem de `address`; vazio o esvazia. */
-export function framePicture(address: string, problemWhenBroken = 'A imagem não abriu. Escolha outro arquivo.'): void {
-  source = null
+function frame(image: HTMLImageElement | null): void {
+  source = image
   framing = { x: 0.5, y: 0.5, zoom: 1 }
   const zoom = part<HTMLInputElement>('zoom')
   if (zoom) zoom.value = '1'
   say(null)
   redraw()
+}
+
+/** Põe no recorte a imagem de `address`; vazio o esvazia. */
+export function framePicture(address: string): void {
+  frame(null)
   if (!address) return
   const image = new Image()
-  image.onload = () => {
-    source = image
-    redraw()
-  }
-  image.onerror = () => say(problemWhenBroken)
+  image.onload = () => frame(image)
+  image.onerror = () => say('A imagem não abriu. Escolha outro arquivo.')
   image.src = address
 }
 
-/**
- * O recorte como endereço de dados, para o sinal que o leva ao servidor; vazio sem imagem.
- *
- * O WebP que o navegador não sabe escrever volta como PNG, que numa foto passa fácil do teto do servidor: aí vai JPEG.
- */
+/** O recorte como endereço de dados, para o sinal que o leva ao servidor; vazio sem imagem. */
 export function croppedPicture(): string {
   if (!source) return ''
   const kept = document.createElement('canvas')
   kept.width = kept.height = KEPT_SIDE
   drawInto(kept)
-  const webp = kept.toDataURL('image/webp', 0.85)
-  return webp.startsWith('data:image/webp') ? webp : kept.toDataURL('image/jpeg', 0.85)
+  return writePicture(kept, 0.85)
 }
 
 function move(dx: number, dy: number, canvas: HTMLElement): void {
@@ -143,14 +129,15 @@ export function attachPictureCrop(root: Document): void {
     framing = { ...framing, zoom: Number(zoom.value) }
     redraw()
   })
-  root.addEventListener('change', (evt) => {
+  root.addEventListener('change', async (evt) => {
     const chooser = evt.target as HTMLInputElement
     const file = chooser.matches('[data-picture-file]') ? chooser.files?.[0] : undefined
     if (!file) return
-    const problem = pictureProblem(file, Number(chooser.dataset.maxMb))
     // Vazio, para escolher o MESMO arquivo de novo valer como escolha.
     chooser.value = ''
-    if (problem) return say(problem)
-    framePicture(URL.createObjectURL(file), `“${file.name}” não abriu como imagem. Escolha outro arquivo.`)
+    const { image, problem } = await openPicture(file, Number(chooser.dataset.maxMb))
+    // O arquivo que não serve diz por quê e deixa o recorte como estava.
+    if (!image) return say(problem)
+    frame(image)
   })
 }

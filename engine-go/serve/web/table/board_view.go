@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/domain/account"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -39,6 +40,9 @@ type BoardView struct {
 	// Chao é a APARÊNCIA do lugar (pedra, taverna, cripta…), e não o terreno
 	// difícil, que é regra de movimento e vive no `Dificil`. Ver GLOSSARY.md.
 	Chao string
+	// Map é o mapa de fundo, ou nil; KeptMaps são as imagens da conta, e só o mestre as recebe.
+	Map      *mapView
+	KeptMaps []account.KeptPicture
 	// O servidor manda o que EXISTE; quem decide o que APARECE é a janela, que
 	// mora no navegador ao lado do zoom. O tabuleiro é infinito para quem usa.
 	Tokens  []boardToken
@@ -291,7 +295,7 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	}
 	v := BoardView{
 		Open: true, CurtainNotice: b.Curtained,
-		Place: b.Place, Chao: chaoConhecido(b.Terrain),
+		Place: b.Place, Chao: chaoConhecido(b.Terrain), Map: mapViewOf(b.Background),
 		// O ID DESTE tabuleiro vem do ESTADO e não da aba ativa: a aba é a
 		// escolha de quem olha, e a fonte de qual tabuleiro está desenhado é o
 		// próprio `b`. Ele é o que o COPIAR guarda na área, para o colar achar a

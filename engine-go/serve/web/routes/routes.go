@@ -67,6 +67,14 @@ func Picture(id string) string {
 	return Pictures + id
 }
 
+// PictureVersion é o endereço da imagem numa das larguras de `picture.VersionWidths`; a versão que não existe leva à
+// original.
+//
+//	routes.PictureVersion("9f86d0…", 256)  // "/imagens/9f86d0…?largura=256"
+func PictureVersion(id string, width int) string {
+	return fmt.Sprintf("%s?largura=%d", Picture(id), width)
+}
+
 // Book é a cena que abre o PDF do livro.
 //
 // Ela é citada pela Mesa, que monta o botão de sair para o livro. O endereço é a

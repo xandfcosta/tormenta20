@@ -173,15 +173,11 @@ type Member struct {
 	// CharacterID não é desenhado: é a chave que casa o cartão com a presença.
 	CharacterID int64
 	Name        string
-	// Initials é o monogram do elenco no trilho do mestre. O jogador continua
-	// lendo o nome inteiro no cartão.
-	Initials string
-	// Picture é o endereço da imagem do personagem, vazio com o monograma.
-	Picture string
-	Level   int64
-	Classes string
-	PV      tableBar
-	PM      tableBar
+	Face        ui.CharacterFace
+	Level       int64
+	Classes     string
+	PV          tableBar
+	PM          tableBar
 	// Presence chega para os DOIS papéis: saber quem caiu é o que faz a mesa
 	// ESPERAR em vez de continuar sem alguém, e isso vale mais que a discrição
 	// de não dizer ao jogador quem está fora.

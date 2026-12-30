@@ -697,5 +697,54 @@
       "terrain": "taverna",
       "tokens": []
     }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "fit-map-background",
+      "parts": {
+        "version": 2,
+        "background": {
+          "pictureId": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "x": 1.25,
+          "y": -0.5,
+          "width": 17.3,
+          "lines": 60
+        }
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 2,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "background": {
+        "pictureId": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "x": 1.25,
+        "y": -0.5,
+        "width": 17.3,
+        "lines": 60
+      },
+      "tokens": []
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "remove-map-background",
+      "parts": {
+        "version": 3,
+        "background": null
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 3,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": []
+    }
   }
 ]

@@ -1,0 +1,60 @@
+package accounts
+
+import (
+	"context"
+	"fmt"
+
+	"t20engine/app/pictures"
+	"t20engine/domain/account"
+	"t20engine/domain/picture"
+	"t20engine/infra/db/sqlcgen"
+)
+
+// AS IMAGENS DA CONTA: as que o mestre enviou, e que valem em todas as campanhas dele (ADR 0021).
+
+// KeepPicture guarda a imagem na conta, com o nome do arquivo, e devolve o id dela.
+//
+//	id, err := commands.KeepPicture(ctx, gm, "moinho.png", uploaded)
+func (c Commands) KeepPicture(ctx context.Context, userID int64, file string, content []byte) (string, error) {
+	kept, err := pictures.Accept(content, picture.MaxMapBytes)
+	if err != nil {
+		return "", err
+	}
+	err = c.gestureTx.Do(ctx, "guardar a imagem na conta", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
+		if err := pictures.Keep(ctx, q, kept); err != nil {
+			return err
+		}
+		if err := q.KeepAccountPicture(ctx, sqlcgen.KeepAccountPictureParams{Userid: userID, Pictureid: kept.ID, Name: account.PictureName(file)}); err != nil {
+			return fmt.Errorf("guardar a imagem %s na conta %d: %w", kept.ID, userID, err)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	c.pictureKept()
+	return kept.ID, nil
+}
+
+// Pictures são as imagens da conta, da última enviada para a primeira.
+func (r Reads) Pictures(ctx context.Context, userID int64) ([]account.KeptPicture, error) {
+	rows, err := r.gestureTx.Queries(ctx).ListAccountPictures(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("ler as imagens da conta %d: %w", userID, err)
+	}
+	kept := make([]account.KeptPicture, 0, len(rows))
+	for _, row := range rows {
+		kept = append(kept, account.KeptPicture{ID: row.Pictureid, Name: row.Name})
+	}
+	return kept, nil
+}
+
+// KeepsPicture diz se a imagem é da conta: o id vem do cliente, e o de outra não se usa.
+func (r Reads) KeepsPicture(ctx context.Context, userID int64, pictureID string) (bool, error) {
+	kept, err := r.gestureTx.Queries(ctx).AccountKeepsPicture(ctx, sqlcgen.AccountKeepsPictureParams{Userid: userID, Pictureid: pictureID})
+	if err != nil {
+		return false, fmt.Errorf("procurar a imagem %q na conta %d: %w", pictureID, userID, err)
+	}
+	return kept, nil
+}

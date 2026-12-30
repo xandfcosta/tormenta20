@@ -173,6 +173,9 @@ func main() {
 	if err := seedChronicles(database); err != nil {
 		log.Fatalf("chronicles: %v", err)
 	}
+	if err := seedBridgeMap(context.Background(), square, database); err != nil {
+		log.Fatalf("o mapa da ponte: %v", err)
+	}
 	if err := seedCampaignCopy(pools); err != nil {
 		log.Fatalf("copy: %v", err)
 	}

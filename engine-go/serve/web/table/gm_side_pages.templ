@@ -149,7 +149,7 @@ templ gmGroup(v View) {
 			for _, m := range v.Group {
 				<div class="ds-row ds-gm-member" { ui.ShownWhen(nameMatches("gm_group_search", m.Name), ui.StartsShown)... }>
 					<span class="ds-gm-monogram" aria-hidden="true">
-						@ds.Face(m.Picture, m.Initials)
+						@ds.Face(m.Face)
 					</span>
 					<span class="ds-gm-member-body">
 						<span class="ds-row-title">

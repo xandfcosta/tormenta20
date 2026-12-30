@@ -63,6 +63,8 @@ type Commands struct {
 	gestureTx journal.GestureTx
 	cfg       config.Config
 	handOver  CampaignsHandOver
+	// pictureKept avisa que uma imagem entrou numa conta, para as versões dela serem feitas.
+	pictureKept func()
 }
 
 // CampaignsHandOver é como a conta pede à campanha que passe as campanhas de um dono a outro: quais são, lido antes
@@ -74,8 +76,8 @@ type CampaignsHandOver struct {
 	Give    func(ctx context.Context, campaignIDs []int64, toOwner int64) error
 }
 
-func NewCommands(gestureTx journal.GestureTx, cfg config.Config, handOver CampaignsHandOver) Commands {
-	return Commands{gestureTx: gestureTx, cfg: cfg, handOver: handOver}
+func NewCommands(gestureTx journal.GestureTx, cfg config.Config, handOver CampaignsHandOver, pictureKept func()) Commands {
+	return Commands{gestureTx: gestureTx, cfg: cfg, handOver: handOver, pictureKept: pictureKept}
 }
 
 // Reads são as leituras das contas: entrar, o convite aberto, o dono do link de redefinição, e a sessão que sai de
