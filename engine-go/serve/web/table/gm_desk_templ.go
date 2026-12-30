@@ -229,7 +229,7 @@ func gmDock(v View, side gmDockSide) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if module.ID == inboxModule {
-				templ_7745c5c3_Err = gmBell(requestsWaiting(v)).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = gmBell(requestsWaiting(v), templ.Attributes{"data-desk-do": "open", "data-desk-module": inboxModule, "data-tip": "Notificações"}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

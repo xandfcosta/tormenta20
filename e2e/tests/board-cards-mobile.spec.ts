@@ -4,33 +4,30 @@ import { sendGesture } from './support/gesture'
 
 /**
  * OS CARTÕES SOBRE O TABULEIRO NO CELULAR, no padrão do cartão do ataque (ALE-653, mockup aprovado):
- * só a CABEÇA fica à vista, e o corpo abre num diálogo. O tabuleiro é o foco — a faixa do Estandarte
- * com um botão por aliado chegava a cobrir a tela inteira do mestre numa mesa grande.
+ * o tabuleiro é o foco, e nada o cobre sem o mestre pedir — o Estandarte com um botão por aliado chegava a tomar a
+ * tela inteira dele numa mesa grande.
  */
 
-test('no celular, a faixa do Estandarte mostra só a cabeça, e os aliados abrem num diálogo', async ({ page }) => {
+test('no celular, o Estandarte espera no sino, e os aliados abrem por ele', async ({ page }) => {
   const MESA = '/campanhas/1/sessoes/4'
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await sendGesture(page, `${MESA}/cena/iniciar/acao`), 'iniciar a cena foi recusado').toBe('')
   try {
     await page.goto(MESA)
-    const banner = page.locator('#table-banner')
-    await expect(banner, 'a cena começou e a faixa do Estandarte não apareceu').toBeVisible()
-    await expect(banner.getByText('Estandarte').first()).toBeVisible()
+    const bell = page.getByRole('button', { name: /^Notificações:/ })
+    await expect(bell, 'a cena começou e o Estandarte não chegou ao sino').toBeVisible()
     const ally = page.getByRole('button', { name: /^Dar o Estandarte a / }).first()
-    await expect(ally, 'no celular os aliados ficam fora da vista até abrir a faixa').toBeHidden()
-    const box = await banner.boundingBox()
-    expect(box?.height ?? 0, 'a cabeça da faixa é uma linha, e não a lista de aliados').toBeLessThan(110)
+    await expect(ally, 'a lista de aliados não toma a tela sem ninguém pedir').toBeHidden()
 
-    await page.getByRole('button', { name: 'Abrir o Estandarte' }).click()
-    await expect(ally, 'tocar na cabeça não mostrou os aliados').toBeVisible()
+    await bell.click()
+    await expect(ally, 'o sino não mostrou os aliados').toBeVisible()
     await expect(page.getByRole('button', { name: /^Pronto/ }).first()).toBeVisible()
   } finally {
     await sendGesture(page, `${MESA}/cena/encerrar`).catch(() => '')
   }
 })
 
-test('no celular, o cartão do movimento mostra a cabeça com o Confirmar, e o resto abre num diálogo', async ({ page, table }) => {
+test('no celular, o cartão do movimento mostra a cabeça com o Confirmar, e o resto abre ali mesmo', async ({ page, table }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true, inTurn: true })
   const token = page.locator('.board-token-on-turn')
@@ -51,6 +48,6 @@ test('no celular, o cartão do movimento mostra a cabeça com o Confirmar, e o r
   const cancel = page.getByRole('button', { name: 'Cancelar', exact: true })
   await expect(cancel, 'no celular o resto do cartão fica fora da vista até abrir').toBeHidden()
 
-  await page.getByRole('button', { name: 'Abrir o movimento' }).click()
+  await page.getByRole('button', { name: /^Abrir ou recolher o movimento/ }).click()
   await expect(cancel, 'tocar na cabeça não abriu o resto do movimento').toBeVisible()
 })

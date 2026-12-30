@@ -7,9 +7,9 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// gmInbox são as NOTIFICAÇÕES (ver GLOSSARY): tudo que espera o mestre. No desktop elas moram no pé da tela, onde só
-// os avisos aparecem, e a ilha as leva para o módulo delas quando ele abre. No celular a caixa some
-// (`display: contents`) e cada pedido fica no fluxo da mesa, com a cabeça à vista.
+// gmInbox são as NOTIFICAÇÕES (ver GLOSSARY): tudo que espera o mestre. Elas moram no pé da tela, onde só os avisos
+// aparecem, acima da linha do turno e por cima do resto: o mapa não encolhe debaixo do dedo. No desktop a ilha as leva
+// para o módulo delas quando ele abre; no celular o sino abre a lista ali mesmo.
 //
 // O INVÓLUCRO DE CADA PEDIDO NÃO É REGIÃO, e é isso que deixa o `lib/gm-inbox.ts` guardar nele o que é do aparelho
 // (o aviso à vista, o item aberto): o stream remenda a região de DENTRO e reescreve os atributos dela.
@@ -25,10 +25,10 @@ templ gmInbox(v View) {
 	</aside>
 }
 
-// gmRequestSlot é o invólucro de um pedido: a região dele, e os dois botões que são só do desktop — a seta que abre
+// gmRequestSlot é o invólucro de um pedido: a região dele, e os dois botões — a seta que abre
 // e recolhe, e o X que dispensa o aviso.
 templ gmRequestSlot(request gmRequestEntry) {
-	<div class="ds-request" data-request={ request.Kind } { request.Attrs... }>
+	<div class="ds-request" data-request={ request.Kind } data-compact?={ request.Compact } { request.Attrs... }>
 		@request.Body
 		<span class="ds-request-acts">
 			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-fold aria-expanded="false" aria-label={ "Abrir ou recolher " + request.What } title={ "Abrir ou recolher " + request.What }>
@@ -43,8 +43,9 @@ templ gmRequestSlot(request gmRequestEntry) {
 }
 
 // gmBell é o SINO, o ícone das notificações: abre o painel delas e diz quantos pedidos esperam o mestre. A conta vem
-// por SINAL (`bellSignals`, na linha do turno), porque o ícone muda de borda e nenhum remendo o alcança lá.
-templ gmBell(waiting int) {
+// por SINAL (`bellSignals`, na linha do turno), porque o ícone muda de borda e nenhum remendo o alcança lá. São dois, um
+// por largura: o do desktop é o ícone do módulo, e o do celular fica na linha do turno, só enquanto há o que mostrar.
+templ gmBell(waiting int, attrs templ.Attributes) {
 	<button
 		type="button"
 		class="ds-button ds-bell"
@@ -52,11 +53,9 @@ templ gmBell(waiting int) {
 		data-icon
 		aria-controls="gm-inbox"
 		aria-expanded="false"
-		data-desk-do="open"
-		data-desk-module={ inboxModule }
+		{ attrs... }
 		aria-label={ bellLabel(waiting) }
 		data-attr:aria-label="$gm_bell"
-		data-tip="Notificações"
 	>
 		@ui.Icon("Bell", "ds-icon")
 		<b class="ds-bell-count" aria-hidden="true" { ui.ShownWhen("$gm_waiting > 0", ui.ShownStart(waiting > 0))... } data-text="$gm_waiting">{ strconv.Itoa(waiting) }</b>
@@ -71,7 +70,6 @@ templ gmMove(b BoardView) {
 			@ds.Dialog(moveSheet, b.Movement.Label+" · movimento", nil) {
 				@tempestadeMoveBody(b)
 			}
-			<button type="button" class="ds-strike-open" commandfor={ moveSheet } command="show-modal" aria-label="Abrir o movimento"></button>
 		}
 	} else {
 		<section id="table-move" hidden></section>
