@@ -110,6 +110,8 @@ func Routes(r chi.Router, s Scene) {
 	// O DINHEIRO manda o modo e o valor por SINAL: a conta do saldo depende dos
 	// dois juntos, e um caminho com o valor dentro daria um endereço diferente
 	// a cada tecla digitada no campo.
+	r.With(limitPictureRequest).Post("/personagens/{id}/imagem", s.sheetUseCase(setsPicture))
+	r.Post("/personagens/{id}/imagem/tira", s.sheetUseCase(removesPicture))
 	r.Post("/personagens/{id}/dinheiro", s.sheetUseCase(changeMoney))
 	r.Post("/personagens/{id}/itens/adiciona/{catalogo}", s.sheetUseCase(addCatalogItem))
 	r.Post("/personagens/{id}/itens/custom", s.sheetUseCase(addCustomItem))

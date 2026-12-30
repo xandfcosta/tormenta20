@@ -273,6 +273,15 @@ func (sd Seeder) itemSheet(ctx context.Context, itemID int64) (int64, app.Caller
 	return item.Characterid, owner, err
 }
 
+// SetPicture põe a imagem do personagem, pelo comando do diálogo da ficha.
+func (sd Seeder) SetPicture(ctx context.Context, id int64, content []byte) error {
+	owner, err := sd.ownerOf(ctx, id)
+	if err != nil {
+		return err
+	}
+	return sd.commands.SetPicture(ctx, owner, id, content)
+}
+
 // ReceiveTraining dá ao personagem um benefício do próximo nível (p277), pelo comando do "Por nível".
 func (sd Seeder) ReceiveTraining(ctx context.Context, id int64, ask sheet.TrainingAsk) error {
 	owner, err := sd.ownerOf(ctx, id)

@@ -230,6 +230,11 @@ type CharacterPartnerLoan struct {
 	Lent        string        `json:"lent"`
 }
 
+type CharacterPicture struct {
+	Characterid int64  `json:"characterid"`
+	Pictureid   string `json:"pictureid"`
+}
+
 type CharacterPowerUse struct {
 	Characterid int64  `json:"characterid"`
 	Powerid     string `json:"powerid"`
@@ -368,6 +373,12 @@ type PasswordReset struct {
 
 type PendingCharacterMigration struct {
 	Characterid int64 `json:"characterid"`
+}
+
+type Picture struct {
+	ID        string `json:"id"`
+	Mediatype string `json:"mediatype"`
+	Content   []byte `json:"content"`
 }
 
 type Session struct {

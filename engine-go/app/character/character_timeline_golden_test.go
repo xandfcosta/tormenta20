@@ -140,6 +140,7 @@ func TestTheGoldenTimelineProjectsToTheSameTables(t *testing.T) {
 		t.Fatalf("criar a conta dona das fichas: %v", err)
 	}
 	gestureTx := journal.NewGestureTx(pools)
+	keepGoldenPictures(t, pools)
 	rebuilt := NewRebuiltSheet()
 	for i, step := range readCharacterGoldenTimeline(t) {
 		fact, err := DecodeSheetFact(step.Kind, step.Payload)
@@ -301,6 +302,25 @@ func TestTheStoredRowsRefuseWhatTheSheetDoesNotKnow(t *testing.T) {
 	} {
 		if _, err := sheetFromRows(rows); err == nil {
 			t.Errorf("%s passou, e o que ela guarda sumiria da ficha", what)
+		}
+	}
+}
+
+// keepGoldenPictures guarda as imagens que os fatos do ouro citam: no app, o comando as guarda na transação do fato.
+func keepGoldenPictures(t *testing.T, pools db.Pools) {
+	t.Helper()
+	for _, step := range readCharacterGoldenTimeline(t) {
+		if step.Kind != (sheet.PictureSet{}).FactKind() {
+			continue
+		}
+		var cited sheet.PictureSet
+		if err := json.Unmarshal(step.Payload, &cited); err != nil {
+			t.Fatalf("ler o passo da imagem: %v", err)
+		}
+		if err := sqlcgen.New(pools.Writes).InsertPicture(t.Context(), sqlcgen.InsertPictureParams{
+			ID: *cited.Picture, Mediatype: "image/jpeg", Content: []byte("ouro"),
+		}); err != nil {
+			t.Fatalf("guardar a imagem do ouro: %v", err)
 		}
 	}
 }

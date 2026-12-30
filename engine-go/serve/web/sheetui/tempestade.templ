@@ -75,6 +75,7 @@ templ tempestadeSheet(v View) {
 			@sheetMoreDialog(v)
 		}
 		@sheetMenuDialog(v)
+		@pictureDialog(v)
 		for _, attr := range v.Combat.Attributes {
 			@attributeDialog(v, attr)
 		}
@@ -95,8 +96,7 @@ templ sheetHeader(v View) {
 		@ds.LinkButton(ds.ButtonGhost, "/personagens", templ.Attributes{"data-icon": true, "aria-label": "Personagens", "title": "Personagens"}) {
 			@ui.Icon("ChevronLeft", "ds-icon")
 		}
-		// O retrato é `aria-hidden`: o nome logo ao lado já diz de quem é.
-		<div class="ds-avatar" aria-hidden="true" style={ "background: " + v.Gradient }>{ v.Initials }</div>
+		@sheetFace(v)
 		<div class="min-w-0">
 			<h1 class="ds-sheet-name">{ v.Name }</h1>
 			<p class="ds-sheet-who">
@@ -358,7 +358,9 @@ func attributeWrittenCommand(v View, key string) string {
 templ sheetMenuDialog(v View) {
 	@sheetDialog(v, "sheet-menu", v.Name, nil) {
 		<div class="ds-sheet-identity">
-			<div class="ds-avatar" data-large aria-hidden="true" style={ "background: " + v.Gradient }>{ v.Initials }</div>
+			<div class="ds-avatar" data-large aria-hidden="true" style={ "background: " + v.Gradient }>
+				@ds.Face(v.Picture, v.Initials)
+			</div>
 			@ds.List("", "") {
 				for _, line := range v.Identity {
 					@ds.Row(line.Label, "", line.Value, "")

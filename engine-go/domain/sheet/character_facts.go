@@ -149,6 +149,7 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	ItemRemoved{}.FactKind():            decodeInto[ItemRemoved],
 	AttributesSet{}.FactKind():          decodeInto[AttributesSet],
 	TibarSet{}.FactKind():               decodeInto[TibarSet],
+	PictureSet{}.FactKind():             decodeInto[PictureSet],
 	ProficienciesSet{}.FactKind():       decodeInto[ProficienciesSet],
 	SheetChoicesSet{}.FactKind():        decodeInto[SheetChoicesSet],
 	ClassEntered{}.FactKind():           decodeInto[ClassEntered],

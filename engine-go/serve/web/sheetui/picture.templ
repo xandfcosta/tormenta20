@@ -1,0 +1,85 @@
+package sheetui
+
+import (
+	"fmt"
+
+	"t20engine/domain/picture"
+	"t20engine/serve/web/ds"
+)
+
+// sheetFace é o rosto no cabeçalho da ficha: a imagem do personagem, ou o monograma. Para o dono é o botão que a troca; para
+// o mestre, que não a troca, é só desenho, e o nome ao lado já diz de quem é.
+templ sheetFace(v View) {
+	if v.OwnsSheet {
+		<button
+			type="button"
+			class="ds-avatar"
+			style={ "background: " + v.Gradient }
+			aria-label={ pictureLabel(v) }
+			title={ pictureLabel(v) }
+			commandfor={ pictureDialogID }
+			command="show-modal"
+			data-on:click={ opensPicture(v) }
+		>
+			@ds.Face(v.Picture, v.Initials)
+		</button>
+	} else {
+		<div class="ds-avatar" aria-hidden="true" style={ "background: " + v.Gradient }>
+			@ds.Face(v.Picture, v.Initials)
+		</div>
+	}
+}
+
+// pictureDialog é onde o dono escolhe e enquadra a imagem. O recorte é do navegador, e o `data-ignore-morph` o guarda de um
+// remendo da ficha que chegue no meio do gesto. O problema do arquivo é um `status` e não um segundo `alert`: o alerta do
+// diálogo é a recusa do servidor.
+templ pictureDialog(v View) {
+	if v.OwnsSheet {
+		@sheetDialog(v, pictureDialogID, "Imagem do personagem", pictureFoot(v)) {
+			<div class="ds-picture-crop" data-picture-crop data-ignore-morph>
+				<div class="ds-picture-stage">
+					<div class="ds-picture-window">
+						<canvas
+							class="ds-picture-frame"
+							data-picture-frame
+							width="512"
+							height="512"
+							tabindex="0"
+							role="img"
+							aria-label="Enquadramento da imagem: arraste, ou use as setas"
+						></canvas>
+					</div>
+					<div class="ds-picture-previews" aria-hidden="true">
+						<span><canvas data-picture-preview width="128" height="128"></canvas>na ficha</span>
+						<span><canvas data-picture-preview data-round width="128" height="128"></canvas>no mapa</span>
+					</div>
+				</div>
+				<label class="ds-picture-zoom">
+					Aproximar
+					<input type="range" data-picture-zoom min="1" max="4" step="0.05" value="1"/>
+				</label>
+				<input type="file" id="picture-file" data-picture-file data-max-mb={ fmt.Sprint(picture.MaxUploadMB) } accept="image/jpeg,image/png,image/webp" hidden/>
+				<p class="ds-help">{ fmt.Sprintf("Arraste a imagem para enquadrar. JPG, PNG ou WebP, até %d MB.", picture.MaxUploadMB) }</p>
+				<p class="ds-alert" role="status" data-picture-problem hidden></p>
+			</div>
+		}
+	}
+}
+
+templ pictureFoot(v View) {
+	if v.Picture != "" {
+		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-slot": ds.FootAside, "commandfor": pictureDialogID, "command": "close", "data-on:click": sheetPost(v, "/imagem/tira")}) {
+			Tirar imagem
+		}
+	}
+	@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('picture-file').click()"}) {
+		if v.Picture == "" {
+			Escolher arquivo
+		} else {
+			Trocar arquivo
+		}
+	}
+	@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-picture-keep": true, "data-ignore-morph": true, "disabled": true, "commandfor": pictureDialogID, "command": "close", "data-on:click": keepsPicture(v)}) {
+		Guardar
+	}
+}

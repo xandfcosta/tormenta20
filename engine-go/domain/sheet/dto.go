@@ -78,6 +78,8 @@ type CharacterDTO struct {
 	WildShapePaid int64             `json:"wildShapePaid,omitempty"`
 	// Training é o que o personagem já treinou do próximo nível (p277), ou nulo.
 	Training *engine.Training `json:"training,omitempty"`
+	// Picture é o id da imagem do personagem, ou vazio com o monograma.
+	Picture string `json:"picture,omitempty"`
 	// Mount é a montaria em que o personagem está, pela chave do parceiro (`engine.Partner.Key`), ou vazio a pé
 	// (p261).
 	Mount string `json:"mount,omitempty"`

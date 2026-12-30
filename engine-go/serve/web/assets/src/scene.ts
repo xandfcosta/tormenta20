@@ -22,6 +22,7 @@
 import { attachControlTruth } from '@/lib/control-truth'
 import { copyText } from '@/lib/copy-text'
 import { attachFetchBusy } from '@/lib/fetch-busy'
+import { attachPictureCrop, croppedPicture, framePicture } from '@/lib/picture-crop'
 import { attachSceneNav } from '@/lib/scene-nav'
 import { type SfxName, createSfxPlayer } from '@/lib/sfx-player'
 import { STORAGE_KEY, persistUi, readStoredSfx, readStoredVolume } from '@/lib/ui-store'
@@ -156,6 +157,8 @@ const cena = {
   },
   cue,
   copyText,
+  framePicture,
+  croppedPicture,
 }
 
 declare global {
@@ -169,6 +172,7 @@ window.cena = cena
 
 attachFetchBusy(document)
 attachControlTruth(document)
+attachPictureCrop(document)
 
 const cascaDaCena = () => document.querySelector<HTMLElement>('[data-slot="scene-shell"]')
 

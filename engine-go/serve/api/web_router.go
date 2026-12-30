@@ -96,6 +96,8 @@ func (s *Server) WebRouter() http.Handler {
 		// O LIVRO é servido a quem ENTROU, ao contrário dos estáticos: ele é um
 		// arquivo do dono da mesa. Sem `LIVRO_PDF` a rota devolve 404.
 		r.Handle(routes.Book, s.BookFileHandler())
+		// As IMAGENS enviadas, a quem entrou.
+		r.Get(routes.Pictures+"{imagem}", s.handlePicture)
 		// O LEITOR é a PÁGINA; o `/livro` acima é o arquivo. A divisão é por
 		// dependência: quem serve o arquivo lê a configuração e o disco.
 		reader.Routes(r, reader.New(s.sceneCore()))

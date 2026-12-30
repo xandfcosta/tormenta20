@@ -312,8 +312,9 @@ RETURNING id, inviteToken;
 SELECT id, name FROM campaigns WHERE inviteToken = ? LIMIT 1;
 
 -- name: CallerCharacterInCampaign :one
-SELECT ch.id, ch.name, ch.level FROM campaign_members m
+SELECT ch.id, ch.name, ch.level, COALESCE(cp.pictureId, '') AS picture FROM campaign_members m
 JOIN characters ch ON ch.id = m.characterId
+LEFT JOIN character_pictures cp ON cp.characterId = ch.id
 WHERE m.campaignId = ? AND ch.ownerId = ? LIMIT 1;
 
 -- name: ListUsersByIDs :many
@@ -329,9 +330,10 @@ SELECT id, email, name, createdAt FROM users WHERE id IN (sqlc.slice('ids')) ORD
 SELECT m.id, m.campaignId, m.characterId, m.addedAt,
        ch.ownerId AS charOwnerId,
        ch.name AS charName, ch.level AS charLevel,
-       COALESCE(u.name, '') AS playerName
+       COALESCE(u.name, '') AS playerName, COALESCE(cp.pictureId, '') AS picture
 FROM campaign_members m JOIN characters ch ON ch.id = m.characterId
 LEFT JOIN users u ON u.id = ch.ownerId
+LEFT JOIN character_pictures cp ON cp.characterId = ch.id
 WHERE m.campaignId = ? ORDER BY m.addedAt ASC;
 
 -- name: HasPlayerPc :one
@@ -797,3 +799,13 @@ WHERE t.timeline = sqlc.arg(timeline) AND t.position >= COALESCE((
   WHERE f.timeline = sqlc.arg(timeline) AND f.kind IN (sqlc.slice(starts))
   ORDER BY f.position DESC LIMIT 1), 1)
 ORDER BY t.position;
+
+-- name: InsertPicture :exec
+-- O id e o conteudo: a que ja existe e a mesma imagem.
+INSERT INTO pictures (id, mediaType, content) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING;
+
+-- name: GetPicture :one
+SELECT * FROM pictures WHERE id = ? LIMIT 1;
+
+-- name: ListPicturesByCharacters :many
+SELECT * FROM character_pictures WHERE characterId IN (sqlc.slice('ids'));

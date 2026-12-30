@@ -143,6 +143,8 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 			return commands.PickOriginPower(ctx, them, sheetID, "Atletismo", "class.guerreiro.ataque-extra")
 		},
 		"PickClassPath": func() error { return commands.PickClassPath(ctx, them, sheetID, "Arcanista", "mago") },
+		"SetPicture":    func() error { return commands.SetPicture(ctx, them, sheetID, []byte("\xff\xd8\xff")) },
+		"RemovePicture": func() error { return commands.RemovePicture(ctx, them, sheetID) },
 		"ReceiveTraining": func() error {
 			return commands.ReceiveTraining(ctx, them, sheetID, sheet.TrainingAsk{Class: "Guerreiro", Benefit: sheet.TrainedHitPoints})
 		},

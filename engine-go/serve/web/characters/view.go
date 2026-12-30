@@ -10,6 +10,7 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
 	"t20engine/domain/sheet"
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -40,7 +41,9 @@ type HeroCard struct {
 	ID       int64
 	Name     string
 	Monogram string
-	// Gradiente é o retrato derivado do nome, como a capa da campanha.
+	// Picture é o endereço da imagem do personagem, vazio com o monograma.
+	Picture string
+	// Gradiente é o fundo do monograma, derivado do nome como a capa da campanha.
 	Gradient string
 	// Papel é "Guerreiro 10 · Anão" — classe primária, ou a origem quando o
 	// personagem ainda não tem classe.
@@ -133,6 +136,7 @@ func HeroCardOf(catalogs *engine.Catalogs, c sheet.CharacterDTO) HeroCard {
 		ID:       c.ID,
 		Name:     c.Name,
 		Monogram: ui.Monogram(c.Name),
+		Picture:  routes.Picture(c.Picture),
 		Gradient: ui.NameGradient(c.Name),
 		Role:     heroPlate(c),
 		Summary:  stageLine(c),

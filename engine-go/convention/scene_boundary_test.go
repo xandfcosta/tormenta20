@@ -195,6 +195,7 @@ var sceneBoundaries = map[string]sceneBoundary{
 			// Só o `target_label_rules_test.go` o importa: ele confere que todo alvo de modificador do livro tem
 			// rótulo, e o livro tipado não lista os alvos. A produção desta cena lê pelo `book`.
 			"domain/catalog":       "só o teste dos rótulos, que varre o catálogo cru de propósito",
+			"domain/picture":       "o teto do arquivo e o do recorte, que o diálogo diz e o pedido corta",
 			"domain/engine":        "os tipos computados que os painéis desenham",
 			"domain/search":        whySearch,
 			"domain/sheet":         "a ficha: a forma do dado e as regras dela",

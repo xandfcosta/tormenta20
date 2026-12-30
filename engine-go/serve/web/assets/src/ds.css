@@ -7116,6 +7116,96 @@
     height: 4rem;
     font-size: var(--ds-t-lg);
   }
+  .ds-face {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+  /* O alvo de toque é maior que o desenho sem botão, e a margem devolve a diferença: no celular, o nome disputa a linha. */
+  button.ds-avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.125rem;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+  }
+  button.ds-avatar:hover,
+  button.ds-avatar:focus-visible {
+    outline: 2px solid var(--ds-action);
+    outline-offset: 2px;
+  }
+  .ds-picture-crop {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .ds-picture-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) auto;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .ds-picture-frame {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--ds-r-control);
+    background: var(--ds-sunk);
+    cursor: grab;
+    touch-action: none;
+  }
+  .ds-picture-window {
+    position: relative;
+  }
+  /* O círculo da peça: o que ele deixa de fora não aparece no mapa. */
+  .ds-picture-window::after {
+    position: absolute;
+    inset: 0;
+    border: 2px solid rgb(255 255 255 / 0.85);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
+    content: "";
+    pointer-events: none;
+  }
+  .ds-picture-crop > .ds-help {
+    margin: 0;
+    color: var(--ds-ink-3);
+    font-size: var(--ds-t-sm);
+  }
+  .ds-picture-frame:active {
+    cursor: grabbing;
+  }
+  .ds-picture-previews {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    color: var(--ds-ink-3);
+    font-size: var(--ds-t-xs);
+  }
+  .ds-picture-previews > span {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+  .ds-picture-previews canvas {
+    width: 4rem;
+    height: 4rem;
+    border-radius: var(--ds-r-control);
+    background: var(--ds-sunk);
+  }
+  .ds-picture-previews canvas[data-round] {
+    border-radius: 50%;
+  }
+  .ds-picture-zoom {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .ds-picture-zoom > input {
+    min-height: 2.75rem;
+    accent-color: var(--ds-action);
+  }
   .ds-sheet-identity {
     display: grid;
     justify-items: center;

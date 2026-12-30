@@ -192,6 +192,10 @@ var sheetTables = []sheetTable{
 		func(s *sheet.CharacterState, st *sheet.StanceDTO) fields {
 			return fields{"characterId": &s.ID, "powerId": &st.PowerID, "steps": &st.Steps, "pmPaid": &st.PmPaid}
 		}),
+	oneOf(theSheet, "character_pictures", []string{"characterId"},
+		func(s *sheet.CharacterState) bool { return s.Picture != nil },
+		func(s *sheet.CharacterState) { s.Picture = new(string) },
+		func(s *sheet.CharacterState) fields { return fields{"characterId": &s.ID, "pictureId": s.Picture} }),
 	oneOf(theSheet, "character_training", []string{"characterId"},
 		func(s *sheet.CharacterState) bool { return s.Training != nil },
 		func(s *sheet.CharacterState) { s.Training = &engine.Training{} },

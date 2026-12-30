@@ -168,6 +168,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getPasswordResetStmt, err = db.PrepareContext(ctx, getPasswordReset); err != nil {
 		return nil, fmt.Errorf("error preparing query GetPasswordReset: %w", err)
 	}
+	if q.getPictureStmt, err = db.PrepareContext(ctx, getPicture); err != nil {
+		return nil, fmt.Errorf("error preparing query GetPicture: %w", err)
+	}
 	if q.getSessionStmt, err = db.PrepareContext(ctx, getSession); err != nil {
 		return nil, fmt.Errorf("error preparing query GetSession: %w", err)
 	}
@@ -185,6 +188,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertDeskPresetStmt, err = db.PrepareContext(ctx, insertDeskPreset); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertDeskPreset: %w", err)
+	}
+	if q.insertPictureStmt, err = db.PrepareContext(ctx, insertPicture); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertPicture: %w", err)
 	}
 	if q.isCampaignMemberStmt, err = db.PrepareContext(ctx, isCampaignMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCampaignMember: %w", err)
@@ -341,6 +347,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listPendingCharacterMigrationsStmt, err = db.PrepareContext(ctx, listPendingCharacterMigrations); err != nil {
 		return nil, fmt.Errorf("error preparing query ListPendingCharacterMigrations: %w", err)
+	}
+	if q.listPicturesByCharactersStmt, err = db.PrepareContext(ctx, listPicturesByCharacters); err != nil {
+		return nil, fmt.Errorf("error preparing query ListPicturesByCharacters: %w", err)
 	}
 	if q.listRacesByCharactersStmt, err = db.PrepareContext(ctx, listRacesByCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRacesByCharacters: %w", err)
@@ -686,6 +695,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getPasswordResetStmt: %w", cerr)
 		}
 	}
+	if q.getPictureStmt != nil {
+		if cerr := q.getPictureStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getPictureStmt: %w", cerr)
+		}
+	}
 	if q.getSessionStmt != nil {
 		if cerr := q.getSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getSessionStmt: %w", cerr)
@@ -714,6 +728,11 @@ func (q *Queries) Close() error {
 	if q.insertDeskPresetStmt != nil {
 		if cerr := q.insertDeskPresetStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertDeskPresetStmt: %w", cerr)
+		}
+	}
+	if q.insertPictureStmt != nil {
+		if cerr := q.insertPictureStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertPictureStmt: %w", cerr)
 		}
 	}
 	if q.isCampaignMemberStmt != nil {
@@ -976,6 +995,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listPendingCharacterMigrationsStmt: %w", cerr)
 		}
 	}
+	if q.listPicturesByCharactersStmt != nil {
+		if cerr := q.listPicturesByCharactersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listPicturesByCharactersStmt: %w", cerr)
+		}
+	}
 	if q.listRacesByCharactersStmt != nil {
 		if cerr := q.listRacesByCharactersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listRacesByCharactersStmt: %w", cerr)
@@ -1228,12 +1252,14 @@ type Queries struct {
 	getCharacterWildShapePrimalStmt        *sql.Stmt
 	getItemStmt                            *sql.Stmt
 	getPasswordResetStmt                   *sql.Stmt
+	getPictureStmt                         *sql.Stmt
 	getSessionStmt                         *sql.Stmt
 	hasLiveSessionForCharacterStmt         *sql.Stmt
 	hasPlayerPcStmt                        *sql.Stmt
 	improvementChoicesOfCharactersStmt     *sql.Stmt
 	improvementChoicesOfItemStmt           *sql.Stmt
 	insertDeskPresetStmt                   *sql.Stmt
+	insertPictureStmt                      *sql.Stmt
 	isCampaignMemberStmt                   *sql.Stmt
 	isCharacterMemberStmt                  *sql.Stmt
 	itemChoicesOfCharactersStmt            *sql.Stmt
@@ -1286,6 +1312,7 @@ type Queries struct {
 	listPartnerLoansByCharacterStmt        *sql.Stmt
 	listPartnerLoansToAlliesStmt           *sql.Stmt
 	listPendingCharacterMigrationsStmt     *sql.Stmt
+	listPicturesByCharactersStmt           *sql.Stmt
 	listRacesByCharactersStmt              *sql.Stmt
 	listSessionIDsStmt                     *sql.Stmt
 	listSessionIDsWithoutTimelineStmt      *sql.Stmt
@@ -1373,12 +1400,14 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCharacterWildShapePrimalStmt:        q.getCharacterWildShapePrimalStmt,
 		getItemStmt:                            q.getItemStmt,
 		getPasswordResetStmt:                   q.getPasswordResetStmt,
+		getPictureStmt:                         q.getPictureStmt,
 		getSessionStmt:                         q.getSessionStmt,
 		hasLiveSessionForCharacterStmt:         q.hasLiveSessionForCharacterStmt,
 		hasPlayerPcStmt:                        q.hasPlayerPcStmt,
 		improvementChoicesOfCharactersStmt:     q.improvementChoicesOfCharactersStmt,
 		improvementChoicesOfItemStmt:           q.improvementChoicesOfItemStmt,
 		insertDeskPresetStmt:                   q.insertDeskPresetStmt,
+		insertPictureStmt:                      q.insertPictureStmt,
 		isCampaignMemberStmt:                   q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                  q.isCharacterMemberStmt,
 		itemChoicesOfCharactersStmt:            q.itemChoicesOfCharactersStmt,
@@ -1431,6 +1460,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listPartnerLoansByCharacterStmt:        q.listPartnerLoansByCharacterStmt,
 		listPartnerLoansToAlliesStmt:           q.listPartnerLoansToAlliesStmt,
 		listPendingCharacterMigrationsStmt:     q.listPendingCharacterMigrationsStmt,
+		listPicturesByCharactersStmt:           q.listPicturesByCharactersStmt,
 		listRacesByCharactersStmt:              q.listRacesByCharactersStmt,
 		listSessionIDsStmt:                     q.listSessionIDsStmt,
 		listSessionIDsWithoutTimelineStmt:      q.listSessionIDsWithoutTimelineStmt,

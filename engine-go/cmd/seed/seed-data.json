@@ -2504,6 +2504,7 @@
         },
         {
           "simple": true,
+          "picture": "druida.webp",
           "create": {
             "name": "Druida Primal Nv18",
             "races": ["humano"],

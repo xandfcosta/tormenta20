@@ -47,6 +47,8 @@ type SeenCharacter struct {
 	Name    string
 	Level   int64
 	Classes []sheet.ClassDTO
+	// Picture é o id da imagem dele, ou vazio com o monograma.
+	Picture string
 }
 
 // O ACERVO de campanhas: quais existem para quem pede, e com que papel.
@@ -125,7 +127,7 @@ func (reads Reads) characterOf(ctx context.Context, campaignID, requester int64)
 		return nil, err
 	}
 	hero := &SeenCharacter{
-		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{},
+		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{}, Picture: row.Picture,
 	}
 	hero.Classes = append(hero.Classes, classes...)
 	return hero, nil

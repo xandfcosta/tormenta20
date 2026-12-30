@@ -87,7 +87,9 @@ templ castActions(v View) {
 templ heroCardView(h HeroCard) {
 	<article class="ds-cast-card">
 		<a class="ds-cast-head" href={ templ.SafeURL(routes.Character(h.ID)) } aria-label={ "Abrir ficha de " + h.Name }>
-			<span class="ds-camp-cover" aria-hidden="true" style={ "background: " + h.Gradient }>{ h.Monogram }</span>
+			<span class="ds-camp-cover" aria-hidden="true" style={ "background: " + h.Gradient }>
+				@ds.Face(h.Picture, h.Monogram)
+			</span>
 			<span class="ds-camp-text">
 				<b>{ h.Name }</b>
 				<span class="ds-row-meta">{ h.Role }</span>

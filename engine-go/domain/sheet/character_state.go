@@ -47,6 +47,8 @@ type CharacterState struct {
 	WildShape *WildShapeTaken
 	// Training é o que ele já treinou do próximo nível (p277), ou nulo sem treino.
 	Training *engine.Training
+	// Picture é o id da imagem do personagem (`picture.Picture`), ou nulo com o monograma.
+	Picture *string
 	// Damage é o que o personagem perdeu; o zero é a ficha intacta.
 	Damage DamageSet
 }

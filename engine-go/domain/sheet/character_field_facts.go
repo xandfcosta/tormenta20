@@ -41,6 +41,18 @@ func (f TibarSet) applyTo(s *CharacterState) error {
 	return nil
 }
 
+// PictureSet é a imagem do personagem como ficou, pelo id dela; nula, ele volta ao monograma.
+type PictureSet struct {
+	Picture *string `json:"picture"`
+}
+
+func (PictureSet) FactKind() string { return "picture-set" }
+
+func (f PictureSet) applyTo(s *CharacterState) error {
+	s.Picture = f.Picture
+	return nil
+}
+
 // ProficienciesSet são as categorias de proficiência como ficaram, sem repetidas.
 type ProficienciesSet struct {
 	Proficiencies []string `json:"proficiencies"`

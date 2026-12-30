@@ -64,6 +64,7 @@ flag
 gasto
 habilidade
 id
+imagem
 indice
 item
 linha
