@@ -1,6 +1,6 @@
 /**
  * O arquivo de imagem que alguém escolhe: conferir, abrir e escrever do jeito que o servidor aceita. Quem o usa é o recorte
- * do personagem (`picture-crop.ts`) e o mapa de fundo (`map-upload.ts`).
+ * do personagem (`picture-crop.ts`) e o envio do mapa de fundo e da Biblioteca (`picture-upload.ts`).
  */
 
 /** Por que o arquivo não serve, ou `null` quando serve. */

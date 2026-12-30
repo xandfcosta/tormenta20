@@ -13,6 +13,7 @@ import (
 	"t20engine/app/character"
 	"t20engine/app/combat"
 	"t20engine/app/initiative"
+	"t20engine/app/library"
 	"t20engine/app/rest"
 	"t20engine/app/session"
 
@@ -106,6 +107,8 @@ type Scene struct {
 	// accounts e accountReads são os da CONTA: os presets da mesa são do mestre, e valem em qualquer sessão dele.
 	accounts     accounts.Commands
 	accountReads accounts.Reads
+	// shelf apaga uma imagem da conta e a tira das mesas e dos lugares que a mostram.
+	shelf library.Shelf
 	// sheetCommands e sheetReads são os da FICHA: a condição de um personagem marcada pela Mesa grava na ficha dele, e
 	// a entrega põe o item na mochila.
 	sheetCommands character.Commands
@@ -142,12 +145,12 @@ func New(
 	queue initiative.Queue, campaignCommands campaign.Commands, campaignReads campaign.Reads,
 	sheetCommands character.Commands, sheetReads character.Reads, strike combat.Strike,
 	combatants combat.Combatants, gestures boards.Gestures,
-	accountCommands accounts.Commands, accountReads accounts.Reads,
+	accountCommands accounts.Commands, accountReads accounts.Reads, shelf library.Shelf,
 ) Scene {
 	return Scene{
 		deps: d, lifecycle: cycle, party: group, queue: queue, campaignCommands: campaignCommands, campaignReads: campaignReads,
 		sheetCommands: sheetCommands, sheetReads: sheetReads, strike: strike,
-		combatants: combatants, gestures: gestures, accounts: accountCommands, accountReads: accountReads,
+		combatants: combatants, gestures: gestures, accounts: accountCommands, accountReads: accountReads, shelf: shelf,
 		access: cycle.Access(),
 		lenses: ephemeral.lenses, chosenTabs: ephemeral.chosenTabs, displays: ephemeral.displays,
 	}

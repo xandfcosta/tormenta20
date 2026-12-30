@@ -67,6 +67,7 @@
       { "address": "/campanhas/1/sessoes/4/elenco", "session": "gm" },
       { "address": "/campanhas/1/sessoes/4/bestiario?criatura=ogro&abrir=1", "session": "gm" },
       { "address": "/campanhas/1/sessoes/4/perigos", "session": "gm" },
+      { "address": "/campanhas/1/sessoes/4/biblioteca", "session": "gm" },
       { "address": "/campanhas/4/lugares/4", "session": "gm" },
       { "address": "/campanhas/1/lugares/2", "session": "gm" }
     ]

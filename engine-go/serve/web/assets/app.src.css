@@ -581,7 +581,8 @@ html {
    * O matiz é NÚMERO calculado por nome, então não há classe do Tailwind para
    * ele — seriam 360 que o scanner nunca veria. Vem por variável de estilo. */
   .board-token,
-  .ds-turn-piece {
+  .ds-turn-piece,
+  .ds-library-disc {
     background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.30 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
     color: oklch(0.97 0.01 85);
   }

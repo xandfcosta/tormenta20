@@ -81,7 +81,7 @@ test('a mesa ampliada pede o mapa de fundo numa versão maior', async ({ page, t
     return canvas.toDataURL('image/png')
   })
   await page
-    .locator('[data-map-file]')
+    .locator('[data-upload-file]')
     .setInputFiles({ name: 'moinho.png', mimeType: 'image/png', buffer: Buffer.from(map.split(',')[1], 'base64') })
   const chosen = () =>
     page.locator('.board-map > img').first().evaluate((node) => new URL((node as HTMLImageElement).currentSrc).search)

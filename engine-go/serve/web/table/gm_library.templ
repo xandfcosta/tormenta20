@@ -1,0 +1,218 @@
+package table
+
+import (
+	"fmt"
+
+	"t20engine/domain/library"
+	"t20engine/domain/picture"
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/routes"
+	"t20engine/serve/web/ui"
+)
+
+// gmLibraryPage é a Biblioteca numa aba. O arrasto dela até o mapa atravessa a janela.
+templ gmLibraryPage(v View, awaiting string) {
+	<main class="ds-gm-page" data-signals={ awaiting }>
+		@gmPageHead(libraryModule, sidePageTitle(v, "Biblioteca"))
+		@gmPageRefusal()
+		@gmLibraryBody(v)
+	</main>
+}
+
+// gmLibraryBody é o corpo da Biblioteca, na página dela e no módulo da mesa. As duas partes que mudam com a sessão aberta — o
+// chão marcado e as imagens da conta — são regiões do fluxo.
+templ gmLibraryBody(v View) {
+	<div class="ds-gm-consult ds-library">
+		<div class="ds-library-choosing" role="status" { ui.ShownWhen("$piece_for !== ''", ui.StartsHidden)... }>
+			<p>Escolhendo a imagem de <b data-text="$piece_for_name"></b></p>
+			<span { ui.ShownWhen("$piece_image !== ''", ui.StartsHidden)... }>
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": givesTheImage(v, "''")}) {
+					Tirar a atual
+				}
+			</span>
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$piece_for = ''"}) {
+				Cancelar
+			}
+		</div>
+		@ds.Segmented("Seções da biblioteca") {
+			for _, shelf := range v.Library.Shelves {
+				@libraryTab(shelf.Tab, shelf.Label)
+			}
+			@libraryTab("grounds", "Chãos")
+			@libraryTab("mine", "Minhas")
+		}
+		@ds.SearchField("library-search", "Buscar imagem", templ.Attributes{"data-on:input": writesLibraryQuery})
+		<p class="ds-help" role="status" { ui.ShownWhen("$library_note !== ''", ui.StartsHidden)... } data-text="$library_note"></p>
+		for _, shelf := range v.Library.Shelves {
+			<div class="ds-library-grid" role="group" aria-label={ shelf.Label } { ui.ShownWhen(onLibraryTab(shelf.Tab), startsOnFirstShelf(shelf.Tab))... } data-on:click={ picksFromLibrary(v, takesFromShelf(v)) }>
+				for _, item := range shelf.Items {
+					<button
+						type="button"
+						draggable="true"
+						data-library-piece={ templ.JSONString(item.Piece) }
+						data-attr:aria-pressed={ fmt.Sprintf("$piece_for !== '' && $piece_image === %q ? 'true' : 'false'", item.Piece.Image) }
+						{ ui.ShownWhen(libraryFinds(item.Piece.Name), ui.StartsShown)... }
+					>
+						<span class="ds-library-disc" style={ fmt.Sprintf("--matiz:%d;", item.Hue) }><img src={ item.Address } alt="" loading="lazy" draggable="false"/></span>
+						{ item.Piece.Name }
+					</button>
+				}
+				@libraryNothingFound()
+			</div>
+		}
+		<div { ui.ShownWhen(onLibraryTab("grounds"), ui.StartsHidden)... }>
+			@gmLibraryGrounds(v)
+		</div>
+		<div class="ds-library-mine" { ui.ShownWhen(onLibraryTab("mine"), ui.StartsHidden)... }>
+			@libraryUpload(v)
+			@libraryChosenKept(v)
+			@gmLibraryKept(v)
+		</div>
+		@libraryCredits()
+	</div>
+}
+
+templ libraryTab(tab, label string) {
+	@ds.SegmentedOption(tab == "creatures", templ.Attributes{"data-attr:aria-pressed": onLibraryTab(tab) + " ? 'true' : 'false'", "data-on:click": fmt.Sprintf("$library_tab = '%s'; $library_note = ''", tab)}) {
+		{ label }
+	}
+}
+
+// libraryNothingFound aparece quando a busca esconde todos os itens da grade: quem decide é a folha.
+templ libraryNothingFound() {
+	<p class="ds-help ds-library-nothing">Nenhuma imagem com este nome.</p>
+}
+
+// gmLibraryGrounds são os chãos do lugar, com o de agora marcado.
+templ gmLibraryGrounds(v View) {
+	<div id="table-library-grounds" class="ds-library-grid" role="group" aria-label="Chãos">
+		for _, ground := range v.Library.Grounds {
+			<button
+				type="button"
+				aria-pressed={ ui.AriaBool(v.Board.Open && v.Board.Chao == ground.ID) }
+				data-on:click={ changesTheGround(v, ground.ID) }
+				{ ui.ShownWhen(libraryFinds(ground.Label), ui.StartsShown)... }
+			>
+				<span class={ "ds-library-ground", "ground-" + ground.ID } style={ textureStyle(ground.Address) }></span>
+				{ ground.Label }
+			</button>
+		}
+		@libraryNothingFound()
+	</div>
+}
+
+templ libraryUpload(v View) {
+	<div class="ds-library-drop" data-upload-drop>
+		<b>Arraste imagens para cá</b>
+		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('library-file').click()"}) {
+			Escolher arquivos
+		}
+		<span class="ds-help">{ fmt.Sprintf("Qualquer formato, até %d MB cada", picture.MaxUploadMB) }</span>
+		<input
+			type="file"
+			id="library-file"
+			data-upload-file
+			data-max-mb={ fmt.Sprint(picture.MaxUploadMB) }
+			data-max-bytes={ fmt.Sprint(picture.MaxMapBytes) }
+			data-max-side={ fmt.Sprint(picture.MaxSide) }
+			accept="image/*"
+			multiple
+			hidden
+			data-on:picture-read={ sendsToLibrary(v) }
+		/>
+	</div>
+	<p class="ds-help ds-reg-error" role="alert" { ui.ShownWhen("$library_problem !== ''", ui.StartsHidden)... } data-text="$library_problem"></p>
+}
+
+// libraryChosenKept é o que se faz com a imagem da conta escolhida. O Apagar pede um segundo toque, que diz onde ela está em
+// uso.
+templ libraryChosenKept(v View) {
+	<div class="ds-library-chosen" role="group" aria-label="Imagem escolhida" { ui.ShownWhen("$library_kept !== '' && $piece_for === ''", ui.StartsHidden)... }>
+		<b data-text="$library_kept_name"></b>
+		<span class="ds-library-verbs" { ui.ShownWhen("$library_warning === ''", ui.StartsShown)... }>
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": putsKeptAsMap(v)}) {
+				Pôr de fundo
+			}
+			if v.Page != pageLibrary {
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": keptAsPiece + armsThePiece}) {
+					Pôr como peça
+				}
+			}
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": overTheKept(v, "usos")}) {
+				Apagar
+			}
+		</span>
+		<div role="alert" { ui.ShownWhen("$library_warning !== ''", ui.StartsHidden)... }>
+			<p class="ds-help" data-text="$library_warning"></p>
+			<span class="ds-library-verbs">
+				@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-on:click": overTheKept(v, "apagar")}) {
+					Apagar mesmo assim
+				}
+				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$library_warning = ''"}) {
+					Deixar
+				}
+			</span>
+		</div>
+	</div>
+}
+
+// gmLibraryKept são as imagens da conta.
+templ gmLibraryKept(v View) {
+	<div id="table-library-kept">
+		if len(v.Board.KeptMaps) == 0 {
+			@ds.Empty("Nenhuma imagem sua ainda", "As que você enviar ficam na sua conta e valem em todas as suas campanhas.")
+		} else {
+			<div class="ds-library-grid" role="group" aria-label="Minhas" data-on:click={ picksFromLibrary(v, choosesKept) }>
+				for _, kept := range v.Board.KeptMaps {
+					<button
+						type="button"
+						draggable="true"
+						title={ kept.Name }
+						data-library-piece={ templ.JSONString(keptPiece(kept)) }
+						data-attr:aria-pressed={ fmt.Sprintf("$piece_for === '' && $library_kept === '%s' ? 'true' : 'false'", kept.ID) }
+						{ ui.ShownWhen(libraryFinds(kept.Name), ui.StartsShown)... }
+					>
+						<img src={ routes.PictureVersion(kept.ID, picture.ThumbnailWidth) } alt="" loading="lazy" draggable="false"/>
+						<span>{ kept.Name }</span>
+					</button>
+				}
+				@libraryNothingFound()
+			</div>
+		}
+	</div>
+}
+
+// libraryCredits são os autores: a licença das silhuetas pede o nome à vista, e que se diga o que mudou nelas.
+templ libraryCredits() {
+	<details class="ds-library-credits">
+		<summary>Silhuetas de game-icons.net (CC BY 3.0) e texturas do ambientCG. Ver os autores</summary>
+		<p>
+			As silhuetas são de <a href={ silhouettesSource } target="_blank" rel="noopener">game-icons.net</a>, sob a licença
+			<a href={ silhouettesLicence } target="_blank" rel="noopener">CC BY 3.0</a>. Aqui elas perderam o fundo preto.
+		</p>
+		<ul>
+			for _, credit := range library.Credits() {
+				<li><b>{ credit.Author }</b>: { creditedNames(credit) }</li>
+			}
+		</ul>
+		<p>As texturas de chão são do <a href={ texturesSource } target="_blank" rel="noopener">ambientCG</a>, em domínio público (CC0).</p>
+	</details>
+}
+
+// tokenImageVerb leva o mestre à Biblioteca à espera da imagem desta peça: o módulo na mesa, a página onde não há módulos.
+templ tokenImageVerb(v BoardView, p boardToken) {
+	if p.TakesImage && !v.Draft {
+		<a
+			href={ templ.SafeURL(libraryAddressFor(v, p.ID)) }
+			target={ fmt.Sprintf("t20-%s-%d", pageLibrary, v.SessionID) }
+			aria-label={ "Trocar a imagem de " + p.Label }
+			title="Trocar a imagem"
+			data-desk-do="open"
+			data-desk-module={ libraryModule }
+			data-on:click={ awaitsImage(p) + "; " + closeMenuToken }
+			class="board-token-verb"
+		>
+			@ui.Icon("Image", "size-4")
+		</a>
+	}
+}

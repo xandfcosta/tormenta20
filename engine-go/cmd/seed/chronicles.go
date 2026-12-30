@@ -288,12 +288,13 @@ const notasDoConselho = `## Depois da queda do conselho
 // guarda de contraste mede o que a tela DESENHA: um lugar vazio seria uma grade
 // em branco, e a medição passaria por cima da tinta que ela existe para
 // conferir.
-// A TAVERNA é a cena de interpretação: gente e mobília, sem terreno difícil.
-const tavernaDoJavali = `{"id":"semente-taverna","version":5,"place":"Taverna do Javali","terrain":"tavern",` +
+// A TAVERNA é a cena de interpretação: gente e mobília, sem terreno difícil. O chão é uma textura, e duas peças têm a
+// silhueta escolhida à mão, porque o nome delas não acha nenhuma.
+const tavernaDoJavali = `{"id":"semente-taverna","version":5,"place":"Taverna do Javali","terrain":"planks",` +
 	`"tokens":[` +
-	`{"id":"semente-taverna-1","label":"Taverneiro","kind":"npc","x":0,"y":-2,"footprint":1},` +
+	`{"id":"semente-taverna-1","label":"Taverneiro","kind":"npc","x":0,"y":-2,"footprint":1,"image":{"silhouetteId":"pessoa"}},` +
 	`{"id":"semente-taverna-2","label":"Balcão","kind":"object","x":1,"y":-2,"footprint":2},` +
-	`{"id":"semente-taverna-3","label":"Mesa redonda","kind":"object","x":-2,"y":1,"footprint":2}]}`
+	`{"id":"semente-taverna-3","label":"Mesa redonda","kind":"object","x":-2,"y":1,"footprint":2,"image":{"silhouetteId":"mesa"}}]}`
 
 // A PONTE é a cena da primeira sessão da mesa-vitrine ("A emboscada na ponte"),
 // com terreno difícil dos dois lados.

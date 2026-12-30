@@ -453,6 +453,7 @@ templ tokenMenu(v BoardView, p boardToken) {
 		>
 			@ui.Icon("Pencil", "size-4")
 		</button>
+		@tokenImageVerb(v, p)
 		// VOLTAR só existe quando há para onde, e a frase diz a casa: "voltar" sem
 		// destino é um botão que promete desfazer algo que ninguém lembra.
 		if p.CameFrom != nil {
@@ -468,8 +469,6 @@ templ tokenMenu(v BoardView, p boardToken) {
 		}
 		// MANOBRA abre uma SEGUNDA CAMADA, e pela mesma razão do duplicar: são
 		// CINCO (p234), e a diferença entre agarrar e derrubar não cabe num ícone.
-		// Cinco ícones lado a lado seriam cinco desenhos parecidos numa fileira de
-		// 28px sobre o mapa.
 		//
 		// Ela aparece junto do Atacar e sob a mesma condição, porque é a mesma
 		// pergunta: manobra É um ataque corpo a corpo, e quem a faz é quem está na

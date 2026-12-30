@@ -28,6 +28,8 @@ var gmRegionNames = []string{
 	"table-session-panel",
 	"table-group",
 	"table-npcs",
+	"table-library-grounds",
+	"table-library-kept",
 	"table-tracker",
 	"table-commands",
 	"table-board",
@@ -95,7 +97,7 @@ func TestTheStreamOnlySendsTheRegionTheDocumentHas(t *testing.T) {
 	// E o que é do mestre não vai ao jogador: o elenco e as configurações da
 	// sessão são dele.
 	forPlayer := idsDasRegioes(t, f, f.player)
-	for _, id := range []string{"table-npcs", "table-session-config", "table-gm-menu"} {
+	for _, id := range []string{"table-npcs", "table-library-grounds", "table-library-kept", "table-session-config", "table-gm-menu"} {
 		if forPlayer[id] {
 			t.Errorf("o stream manda ao jogador a região %q, do mestre", id)
 		}

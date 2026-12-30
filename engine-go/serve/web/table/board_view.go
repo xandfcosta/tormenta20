@@ -203,8 +203,10 @@ type boardToken struct {
 	Face        pieceFace
 	CharacterID *int64
 	Chosen      *board.TokenImage
-	Instance    string
-	Hue         int
+	// TakesImage: o mestre pode lhe escolher uma imagem. A de personagem mostra a da ficha.
+	TakesImage bool
+	Instance   string
+	Hue        int
 	// OnTurn acende o anel dourado, o MESMO sinal que a fila usa: duas cores para
 	// "a vez" fariam a mesa procurar duas coisas.
 	OnTurn bool
@@ -405,7 +407,7 @@ func boardTokenOf(t *board.BoardToken, health map[string]int, withBlock map[stri
 		Moving:     t.Moving,
 		ObjectHp:   objectHpOf(t),
 		Monogram:   a.Monogram, Instance: a.Instance, Hue: a.Hue,
-		CharacterID: t.CharacterID, Chosen: t.Image,
+		CharacterID: t.CharacterID, Chosen: t.Image, TakesImage: !t.IsCharacter(),
 		Hidden:   t.Hidden,
 		CameFrom: t.CameFrom,
 		IsObject: t.Kind == "object",

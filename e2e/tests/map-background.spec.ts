@@ -51,7 +51,7 @@ test('o mestre envia um mapa, encaixa na grade, e o encaixe fica gravado', async
     await page.goto(place.address)
     await page.getByRole('button', { name: 'Mapa de fundo' }).click()
     const card = page.getByRole('region', { name: 'Mapa de fundo' })
-    const chooser = card.locator('[data-map-file]')
+    const chooser = card.locator('[data-upload-file]')
     await chooser.setInputFiles({ name: 'mapa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('oi') })
     await expect(card.getByRole('status')).toContainText('“mapa.pdf” não é uma imagem')
 

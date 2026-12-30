@@ -75,13 +75,13 @@ templ mapChoice(v BoardView) {
 	<input
 		type="file"
 		id="map-file"
-		data-map-file
+		data-upload-file
 		data-max-mb={ fmt.Sprint(picture.MaxUploadMB) }
 		data-max-bytes={ fmt.Sprint(picture.MaxMapBytes) }
 		data-max-side={ fmt.Sprint(picture.MaxSide) }
 		accept="image/*"
 		hidden
-		data-on:map-read={ sendsTheMap(v) }
+		data-on:picture-read={ sendsTheMap(v) }
 	/>
 	<p class="ds-alert" role="status" { ui.ShownWhen("$command_error + $map_note !== ''", ui.StartsHidden)... } data-text="$command_error || $map_note"></p>
 	if len(v.KeptMaps) > 0 {

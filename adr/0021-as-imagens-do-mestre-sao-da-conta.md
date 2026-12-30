@@ -28,6 +28,9 @@ do banco quando a ficha a troca.
 - O banco cresce com o que o mestre envia, e só encolhe quando ele tira da conta.
 - O id dentro do JSON não tem chave estrangeira. Quem tirar uma imagem da conta tem de dizer
   antes o que acontece com os tabuleiros que a mostram: o banco não segura.
+- Apagar a imagem avisa onde ela está em uso, e o segundo toque a tira também desses
+  tabuleiros e lugares. Recusar enquanto houver uso obrigaria o mestre a caçar cada um; deixar
+  o mapa órfão mostraria uma imagem quebrada.
 - O jogador recebe o endereço do mapa só no tabuleiro que ele vê. Com a cortina fechada, o
   estado inteiro não chega a ele.
 

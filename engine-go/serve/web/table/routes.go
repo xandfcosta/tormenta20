@@ -64,6 +64,7 @@ func Routes(r chi.Router, s Scene) {
 	s.PartyRoutes(r)
 	s.MarkerRoutes(r)
 	s.MapBackgroundRoutes(r)
+	s.LibraryRoutes(r)
 	s.CurtainRoutes(r)
 	s.TabRoutes(r)
 	s.LensRoutes(r)
@@ -269,6 +270,7 @@ func tableSignalsExpr(revision string) string {
 		viewportSignals,
 		// O ENCAIXE DO MAPA DE FUNDO.
 		mapSignals,
+		librarySignals,
 		// O TRAÇO do pincel e da borracha: o modo em curso e a última casa que ele
 		// já mandou.
 		brushSignals,
@@ -467,6 +469,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	// onde joga. A trava é a view não ter o que desenhar, e não a tela esconder.
 	if role == "gm" {
 		view.Board.KeptMaps = s.keptMaps(ctx, userID)
+		view.Library = libraryViewOf(s.deps.Asset)
 		view.Board.Collection = campaignCollection(s.campaignReads.Places(ctx, campaignID), open)
 	}
 	// AS NOTAS são do mestre e chegam JÁ EM ÁRVORE. Elas não entram no

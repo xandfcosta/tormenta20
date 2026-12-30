@@ -18,7 +18,7 @@ import (
 	"t20engine/serve/web/routes"
 )
 
-// O MAPA DE FUNDO na mesa e no rascunho (ver GLOSSARY). Quem lê o arquivo e o reduz é o navegador (`lib/map-upload.ts`);
+// O MAPA DE FUNDO na mesa e no rascunho (ver GLOSSARY). Quem lê o arquivo e o reduz é o navegador (`lib/picture-upload.ts`);
 // a imagem vai para a conta do mestre, e o tabuleiro cita o id dela.
 
 // mapView é o mapa pronto para desenhar.
@@ -82,12 +82,21 @@ func (s Scene) askedMap(r *http.Request, userID int64) (pictureID string, corner
 	if asked.Kept != "" {
 		return asked.Kept, corner, s.refusesForeignPicture(r.Context(), userID, asked.Kept)
 	}
-	content, err := picture.Decode(asked.Picture)
-	if err != nil {
-		return "", corner, err
-	}
-	pictureID, err = s.accounts.KeepPicture(r.Context(), userID, asked.Name, content)
+	pictureID, err = s.keepsSentPicture(r.Context(), userID, asked.Name, asked.Picture)
 	return pictureID, corner, err
+}
+
+// keepsSentPicture põe na conta a imagem que a ilha escreveu no pedido, e devolve o id dela. A recusa diz qual arquivo é.
+func (s Scene) keepsSentPicture(ctx context.Context, userID int64, name, written string) (string, error) {
+	content, err := picture.Decode(written)
+	if err != nil {
+		return "", fmt.Errorf("“%s”: %w", name, err)
+	}
+	id, err := s.accounts.KeepPicture(ctx, userID, name, content)
+	if err != nil {
+		return "", fmt.Errorf("“%s”: %w", name, err)
+	}
+	return id, nil
 }
 
 func askedFit(r *http.Request) (board.MapFit, error) {

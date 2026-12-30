@@ -238,7 +238,7 @@ func (s Scene) tableGmOrRefusal(w http.ResponseWriter, r *http.Request) (int64, 
 	return campaignID, sessionID, true
 }
 
-// creatureDropAttr leva à rota a criatura que a ilha recebeu no mapa. A casa vem medida dela (`lib/creature-drop.ts`): o
+// creatureDropAttr leva à rota a criatura que a ilha recebeu no mapa. A casa vem medida dela (`lib/map-drop.ts`): o
 // arrasto nativo do navegador não passa pelas camadas de clique do tabuleiro.
 func creatureDropAttr(v View) templ.Attributes {
 	return templ.Attributes{"data-on:creature-dropped": fmt.Sprintf(

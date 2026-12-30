@@ -236,6 +236,8 @@ var sceneBoundaries = map[string]sceneBoundary{
 			"domain/engine":     "a medição de área e a ficha computada",
 			"domain/picture":    "o teto do arquivo e o do mapa, que o cartão diz e o pedido corta",
 			"domain/library":    "as silhuetas prontas, que a peça e a Biblioteca mostram",
+			"domain/search":     "a dobra do nome, que a busca da Biblioteca compara no navegador",
+			"app/library":       "onde a imagem da conta está em uso, e apagá-la",
 			"domain/live":       "a fila, a cena e a presença",
 			"domain/markdown":   "as notas do mestre",
 			"domain/sheet":      "o agregado da ficha, que dá a Defesa do Grupo",

@@ -22,7 +22,7 @@
 import { attachControlTruth } from '@/lib/control-truth'
 import { copyText } from '@/lib/copy-text'
 import { attachFetchBusy } from '@/lib/fetch-busy'
-import { attachMapUpload } from '@/lib/map-upload'
+import { attachPictureUpload } from '@/lib/picture-upload'
 import { attachPictureCrop, croppedPicture, framePicture } from '@/lib/picture-crop'
 import { attachSceneNav } from '@/lib/scene-nav'
 import { type SfxName, createSfxPlayer } from '@/lib/sfx-player'
@@ -174,7 +174,7 @@ window.cena = cena
 attachFetchBusy(document)
 attachControlTruth(document)
 attachPictureCrop(document)
-attachMapUpload(document)
+attachPictureUpload(document)
 
 const cascaDaCena = () => document.querySelector<HTMLElement>('[data-slot="scene-shell"]')
 

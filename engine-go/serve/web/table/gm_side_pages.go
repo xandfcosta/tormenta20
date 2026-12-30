@@ -30,6 +30,7 @@ const (
 	pageCast     sidePage = "elenco"
 	pageBestiary sidePage = "bestiario"
 	pageHazards  sidePage = "perigos"
+	pageLibrary  sidePage = "biblioteca"
 )
 
 // pageParam é o nome da marca na query.
@@ -50,6 +51,7 @@ var sidePageLinks = []sidePageLink{
 	{"Elenco", string(pageCast), "os NPCs da campanha"},
 	{"Bestiário", string(pageBestiary), "as criaturas do livro"},
 	{"Perigos", string(pageHazards), "disparar armadilha, expor ao ácido e à lava"},
+	{"Biblioteca", string(pageLibrary), "silhuetas, chãos e as suas imagens"},
 	{"Tela da mesa", displayPath, "o tabuleiro para o display grande"},
 }
 
@@ -58,7 +60,7 @@ var sidePageLinks = []sidePageLink{
 // `TableRegions` da produção o que o fluxo de cada página manda.
 func SidePageFor(mark string) sidePage {
 	switch p := sidePage(mark); p {
-	case pageGroup, pageCast, pageBestiary, pageHazards:
+	case pageGroup, pageCast, pageBestiary, pageHazards, pageLibrary:
 		return p
 	}
 	return pageTable
@@ -107,6 +109,7 @@ func (s Scene) SidePageRoutes(r chi.Router) {
 	r.Get(sessionPattern+"/"+string(pageGroup), s.handleSidePage(pageGroup))
 	r.Get(sessionPattern+"/"+string(pageCast), s.handleSidePage(pageCast))
 	r.Get(sessionPattern+"/"+string(pageHazards), s.handleSidePage(pageHazards))
+	r.Get(sessionPattern+"/"+string(pageLibrary), s.handleSidePage(pageLibrary))
 	s.hazardRoutes(r)
 	// O Bestiário divide o endereço com o remendo do painel: quem decide é o
 	// cabeçalho do Datastar, no `handleBestiaryTable`.
@@ -152,6 +155,10 @@ func (s Scene) handleSidePage(page sidePage) http.HandlerFunc {
 			p.Title = sidePageTitle(view, "Perigos")
 			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
 			s.deps.WritePage(w, r, http.StatusOK, p, gmHazardsPage(view))
+		case pageLibrary:
+			p.Title = sidePageTitle(view, "Biblioteca")
+			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
+			s.deps.WritePage(w, r, http.StatusOK, p, gmLibraryPage(view, libraryPageSignals(view, r.URL.Query().Get(pieceParam))))
 		case pageBestiary:
 			// SEM FLUXO: o livro não muda no meio da sessão, e o que o Pôr na
 			// fila tem a dizer volta na resposta dele (`entry_sent`).

@@ -15,7 +15,7 @@ import (
 	"github.com/gen2brain/webp"
 )
 
-// webpQuality é a da ilha que reduz no navegador (`lib/map-upload.ts`).
+// webpQuality é a da ilha que reduz no navegador (`lib/picture-upload.ts`).
 const webpQuality = 85
 
 // Size é o tamanho da imagem, lido só do cabeçalho: abrir uma que diz ter um milhão de pontos de lado ocuparia a memória

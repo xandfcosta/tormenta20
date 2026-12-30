@@ -37,6 +37,18 @@ func (c Commands) KeepPicture(ctx context.Context, userID int64, file string, co
 	return kept.ID, nil
 }
 
+// ForgetPicture tira a imagem da conta, e os bytes dela saem quando ninguém mais a mostra. Quem limpa os tabuleiros e os
+// lugares antes é o `library.Shelf`.
+func (c Commands) ForgetPicture(ctx context.Context, userID int64, pictureID string) error {
+	return c.gestureTx.Do(ctx, "apagar a imagem da conta", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
+		if err := q.ForgetAccountPicture(ctx, sqlcgen.ForgetAccountPictureParams{Userid: userID, Pictureid: pictureID}); err != nil {
+			return fmt.Errorf("apagar a imagem %q da conta %d: %w", pictureID, userID, err)
+		}
+		return pictures.DropUnused(ctx, q)
+	})
+}
+
 // Pictures são as imagens da conta, da última enviada para a primeira.
 func (r Reads) Pictures(ctx context.Context, userID int64) ([]account.KeptPicture, error) {
 	rows, err := r.gestureTx.Queries(ctx).ListAccountPictures(ctx, userID)

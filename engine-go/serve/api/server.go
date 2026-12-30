@@ -12,6 +12,7 @@ import (
 	"t20engine/app/character"
 	"t20engine/app/combat"
 	"t20engine/app/initiative"
+	"t20engine/app/library"
 	"t20engine/app/pictures"
 	"t20engine/app/rest"
 	"t20engine/app/session"
@@ -260,7 +261,13 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 	s.tableScene = table.New(
 		s.tableHost(), s.sessionLifecycle(), s.tableMemory, s.restParty(),
 		s.initiativeQueue(), s.campaignCommands(), s.campaignReads(), s.characterCommands(), s.characterReads(), s.combatStrike(),
-		s.combatRoster(), s.boardGestures(), s.accountCommands(), s.accountReads())
+		s.combatRoster(), s.boardGestures(), s.accountCommands(), s.accountReads(),
+		s.libraryShelf())
+}
+
+// libraryShelf apaga as imagens da conta do mestre, na mesa e nos lugares dele.
+func (s *Server) libraryShelf() library.Shelf {
+	return library.NewShelf(s.gestureTx, s.accountCommands(), s.boards, s.campaignCommands())
 }
 
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por

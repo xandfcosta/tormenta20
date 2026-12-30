@@ -1,0 +1,97 @@
+import { expect, type Page } from '@playwright/test'
+import { moduleOf } from './support/desk'
+import { sendGesture } from './support/gesture'
+import { setTheTable, test } from './support/table'
+
+/**
+ * A BIBLIOTECA do mestre (ver GLOSSARY).
+ *
+ * E2E pelo que o Go não vê: a busca e a escolha moram no navegador, o item vai ao mapa pelo ponteiro, e quem lê o arquivo é a
+ * ilha.
+ */
+test.use({ storageState: '.auth/user.json', viewport: { width: 1440, height: 900 } })
+
+const imageOf = (page: Page, name: string) => page.locator(`.board-token[aria-label^="${name}"] img`).first()
+
+test('achar uma silhueta sem o acento, arrastá-la ao mapa e trocar a imagem da peça', async ({ page, table }) => {
+  await setTheTable(page, table)
+  await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
+  const library = moduleOf(page, 'Biblioteca')
+  await library.getByRole('button', { name: 'Objetos', exact: true }).click()
+  await library.getByRole('searchbox', { name: 'Buscar imagem' }).fill('BAU')
+  const chest = library.getByRole('button', { name: 'Baú', exact: true })
+  await expect(chest).toBeVisible()
+  await expect(library.getByRole('button', { name: 'Barril', exact: true }), 'a busca não escondeu os outros').toBeHidden()
+
+  const scene = page.locator('.board-scene').first()
+  await chest.dragTo(scene, { targetPosition: { x: 250, y: 200 } })
+  await expect(imageOf(page, 'Baú')).toHaveAttribute('src', /library\/bau\.svg/)
+
+  await library.getByRole('searchbox', { name: 'Buscar imagem' }).fill('xyz')
+  await expect(library.getByText('Nenhuma imagem com este nome.').filter({ visible: true })).toHaveCount(1)
+  await library.getByRole('searchbox', { name: 'Buscar imagem' }).fill('')
+
+  await page.locator('.board-token[aria-label^="Baú"]').first().click({ button: 'right' })
+  await page.getByRole('link', { name: 'Trocar a imagem de Baú' }).click()
+  await expect(library.getByText('Escolhendo a imagem de Baú')).toBeVisible()
+  await library.getByRole('button', { name: 'Criaturas', exact: true }).click()
+  await library.getByRole('button', { name: 'Goblin', exact: true }).click()
+  await expect(imageOf(page, 'Baú')).toHaveAttribute('src', /library\/goblin\.svg/)
+  await expect(library.getByText('Escolhendo a imagem de')).toBeHidden()
+
+  await library.getByRole('button', { name: 'Chãos', exact: true }).click()
+  await library.getByRole('button', { name: 'Grama', exact: true }).click()
+  await expect(library.getByRole('button', { name: 'Grama', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.board-texture').first()).toHaveCSS('background-image', /grass\.webp/)
+})
+
+test('enviar várias imagens de uma vez, usar uma de fundo e apagá-la com aviso', async ({ page, table }) => {
+  await setTheTable(page, table)
+  await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
+  const library = moduleOf(page, 'Biblioteca')
+  await library.getByRole('button', { name: 'Minhas', exact: true }).click()
+  const name = `Moinho do E2E ${Date.now()}`
+  const png = async (colour: string) =>
+    Buffer.from(
+      (
+        await page.evaluate((fill) => {
+          const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 400 })
+          const pen = canvas.getContext('2d')
+          if (!pen) throw new Error('sem canvas')
+          pen.fillStyle = fill
+          pen.fillRect(0, 0, 600, 400)
+          pen.fillText(String(Math.random()), 20, 20)
+          return canvas.toDataURL('image/png')
+        }, colour)
+      ).split(',')[1],
+      'base64',
+    )
+  await library.locator('[data-upload-file]').setInputFiles([
+    { name: `${name} A.png`, mimeType: 'image/png', buffer: await png('#3a6b4a') },
+    { name: 'notas.pdf', mimeType: 'application/pdf', buffer: Buffer.from('oi') },
+    { name: `${name} B.png`, mimeType: 'image/png', buffer: await png('#6b4a3a') },
+  ])
+  await expect(library.getByRole('button', { name: `${name} A` })).toBeVisible()
+  await expect(library.getByRole('button', { name: `${name} B` })).toBeVisible()
+  await expect(library.getByRole('alert').filter({ hasText: 'notas.pdf' })).toBeVisible()
+
+  try {
+    await library.getByRole('button', { name: `${name} A` }).click()
+    await library.getByRole('button', { name: 'Pôr como peça' }).click()
+    await page.locator('.board-scene').click({ position: { x: 250, y: 300 } })
+    await expect(imageOf(page, `${name} A`)).toBeVisible()
+    await library.getByRole('button', { name: 'Pôr de fundo' }).click()
+    await expect(page.locator('.board-map > img').first()).toBeVisible()
+    await library.getByRole('button', { name: 'Apagar', exact: true }).click()
+    await expect(library.getByText(/Em uso em: .*mesa da sessão/)).toBeVisible()
+    await library.getByRole('button', { name: 'Apagar mesmo assim' }).click()
+    await expect(library.getByRole('button', { name: `${name} A` })).toHaveCount(0)
+    await expect(page.locator('.board-map > img')).toHaveCount(0)
+    await expect(page.locator(`.board-token[aria-label^="${name} A"]`), 'a peça sumiu junto com a imagem').toHaveCount(1)
+  } finally {
+    for (const left of await library.locator('[data-library-piece*="picture:"]').filter({ hasText: name }).all()) {
+      const { image } = JSON.parse((await left.getAttribute('data-library-piece')) ?? '{}')
+      await sendGesture(page, `${table}/biblioteca/imagens/${image.replace('picture:', '')}/apagar`, {})
+    }
+  }
+})

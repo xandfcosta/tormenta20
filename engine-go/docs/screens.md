@@ -271,7 +271,15 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
 - **O que atravessa janelas é o arrasto NATIVO** (`draggable`, `dataTransfer`): o do
   ponteiro para na borda da janela. Durante o arrasto o navegador só mostra os
   TIPOS, então o que o destino precisa saber antes de soltar vai no tipo
-  (`lib/creature-drop.ts` leva ali o lado da criatura).
+  (`lib/map-drop.ts` leva ali o lado da criatura).
+- **O ícone do módulo abre e fecha; um elo `data-desk-do="open"` só abre.** O elo leva
+  também o `href` da página à parte, que vale onde não há módulos. Com um pedido na query (a
+  peça que espera imagem) e a página já noutra janela, ele vai até ela.
+- **A Biblioteca não pede nada ao servidor para buscar ou escolher**: a página já traz todos
+  os itens, e a busca os esconde no navegador, comparando com o nome dobrado pelo
+  `search.Fold`. Regiões do fluxo são só o chão marcado e as imagens da conta.
+- **`url()` num `style` do templ vai sem aspas.** Ele as escapa duas vezes, e o navegador
+  descarta a imagem sem erro.
 - **O preset é da CONTA, e o arranjo de agora é do aparelho.** O servidor guarda e desenha a
   lista (`gm_presets.go`); quem mede a mesa ao guardar e a troca ao carregar é a ilha. Os
   presets que vêm com o app (`gm_builtin_presets.go`) dizem só o que põem na mesa e quem muda

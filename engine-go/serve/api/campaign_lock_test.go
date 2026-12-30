@@ -127,6 +127,9 @@ func TestEveryCampaignCommandGoesThroughTheCampaignLock(t *testing.T) {
 			_, e := commands.EditPlace(ctx, them, foreign, crypt.ID, func(*board.BoardState) error { return nil })
 			return e
 		},
+		"DropPictureFromPlaces": func() error {
+			return commands.DropPictureFromPlaces(ctx, them, foreign, "qualquer")
+		},
 		"RemovePlace": func() error { return commands.RemovePlace(ctx, them, foreign, crypt.ID) },
 		"ArchivePlace": func() error {
 			_, e := commands.ArchivePlace(ctx, them, foreign, &board.BoardState{Version: 1, Place: "Cripta do dono"})

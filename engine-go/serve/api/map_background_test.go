@@ -127,7 +127,7 @@ func TestTheMapBelongsToTheGm(t *testing.T) {
 	if !strings.Contains(seen, address) {
 		t.Error("o jogador não vê o mapa de fundo")
 	}
-	for _, only := range []string{`data-map-file`, `board-map-frame`, on.gesture("")} {
+	for _, only := range []string{`data-upload-file`, `board-map-frame`, on.gesture("")} {
 		if strings.Contains(seen, only) {
 			t.Errorf("a página do jogador traz %q, que é do mestre", only)
 		}

@@ -4010,6 +4010,132 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .ds-library .ds-segmented {
+    display: flex;
+    justify-self: stretch;
+    overflow-x: auto;
+  }
+  .ds-library .ds-segmented > button {
+    flex: 1 0 auto;
+  }
+  .ds-library-choosing,
+  .ds-library-verbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ds-library-choosing {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--ds-r-control);
+    background: color-mix(in oklab, var(--ds-action) 12%, var(--ds-surface));
+  }
+  .ds-library-choosing > p {
+    flex: 1 1 9rem;
+  }
+  .ds-library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .ds-library-grid > button {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-control);
+    font-size: var(--ds-t-xs);
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .ds-library-grid > button[draggable] {
+    cursor: grab;
+  }
+  .ds-library-grid > button:hover {
+    border-color: var(--ds-line-strong);
+  }
+  .ds-library-grid > button[aria-pressed='true'] {
+    border-color: var(--ds-action);
+    box-shadow: inset 0 0 0 1px var(--ds-action);
+  }
+  .ds-library-disc {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+  }
+  .ds-library-disc > img {
+    width: 78%;
+    height: 78%;
+  }
+  .ds-library-ground,
+  .ds-library-grid > button > img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: 0.25rem;
+    object-fit: cover;
+  }
+  .ds-library-ground {
+    background-size: cover;
+  }
+  /* A busca esconde cada item no estilo dele; a frase só aparece quando não sobrou nenhum. */
+  .ds-library-grid:has(> button:not([style*='display: none'])) > .ds-library-nothing {
+    display: none;
+  }
+  .ds-library-nothing {
+    grid-column: 1 / -1;
+  }
+  .ds-library-mine {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .ds-library-drop {
+    display: grid;
+    justify-items: center;
+    gap: 0.375rem;
+    padding: 0.875rem;
+    border: 1px dashed var(--ds-line-strong);
+    border-radius: var(--ds-r-control);
+    text-align: center;
+  }
+  .ds-library-drop > .ds-button {
+    justify-self: center;
+  }
+  .ds-library-chosen {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-radius: var(--ds-r-control);
+    background: var(--ds-sunk);
+    overflow-wrap: anywhere;
+  }
+  .ds-library-chosen > div {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .ds-library-credits {
+    font-size: var(--ds-t-xs);
+    color: var(--ds-ink-2);
+  }
+  .ds-library-credits > summary {
+    min-height: var(--ds-h-control);
+    cursor: pointer;
+  }
+  .ds-library-credits > :not(summary) {
+    margin-top: 0.5rem;
+  }
+  .ds-library-credits a {
+    text-decoration: underline;
+  }
   .ds-gm-piece-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

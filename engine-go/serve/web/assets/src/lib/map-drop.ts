@@ -1,16 +1,27 @@
 /**
- * A CRIATURA ARRASTADA do Bestiário até o mapa: solta numa casa, ela entra na fila e pousa ali.
+ * O QUE SE ARRASTA ATÉ O MAPA: a criatura do Bestiário, que entra na fila e pousa na casa, e o item da Biblioteca, que vira
+ * uma peça ali.
  *
  * O arrasto é o NATIVO do navegador, e não o do ponteiro que a mesa infinita usa: é o único que atravessa janelas, e o
- * Bestiário pode estar em outra. Quem grava é o servidor, pelo gesto que a mesa liga no evento `creature-dropped`.
+ * Bestiário pode estar em outra. Quem grava é o servidor, pelos gestos que a mesa liga nos eventos `creature-dropped` e
+ * `piece-dropped`.
  */
 
 /** O lado que a peça ocupa vai no TIPO: durante o arrasto o navegador mostra os tipos, e só ao soltar o conteúdo. */
 const CREATURE_KIND = 'application/x-t20-creature-'
+/** O item da Biblioteca ocupa sempre uma casa. */
+const PIECE_KIND = 'application/x-t20-piece'
 
-/** Liga a linha do Bestiário ao arrasto, na mesa e na página dele. */
-export function attachCreatureDrag(): void {
+/** Liga a linha do Bestiário e o item da Biblioteca ao arrasto, na mesa e na página de cada um. */
+export function attachMapDrag(): void {
   document.addEventListener('dragstart', (event) => {
+    const item = (event.target as Element).closest?.<HTMLElement>('[data-library-piece]')
+    if (item?.dataset.libraryPiece && event.dataTransfer) {
+      event.dataTransfer.clearData()
+      event.dataTransfer.setData(PIECE_KIND, item.dataset.libraryPiece)
+      event.dataTransfer.effectAllowed = 'copy'
+      return
+    }
     const row = (event.target as Element).closest?.<HTMLElement>('[data-creature]')
     if (!row?.dataset.creature || !event.dataTransfer) return
     // O ELO se arrasta como endereço, e soltá-lo na mesa abriria a página dele por cima dela.
@@ -20,11 +31,14 @@ export function attachCreatureDrag(): void {
   })
 }
 
-/** O lado, em casas, da criatura que este arrasto traz. */
+/** O lado, em casas, do que este arrasto traz para o mapa. */
 function sideBeingDragged(event: DragEvent): number | null {
+  if (bringsPiece(event)) return 1
   const kind = event.dataTransfer?.types.find((type) => type.startsWith(CREATURE_KIND))
   return kind ? Number(kind.slice(CREATURE_KIND.length)) : null
 }
+
+const bringsPiece = (event: DragEvent) => event.dataTransfer?.types.includes(PIECE_KIND) ?? false
 
 /** A casa debaixo do ponteiro, e onde ela está na tela. A janela e o zoom do mapa são os que a cena escreve no estilo. */
 function squareUnder(event: DragEvent, scene: HTMLElement) {
@@ -38,17 +52,17 @@ function squareUnder(event: DragEvent, scene: HTMLElement) {
 }
 
 /**
- * Recebe a criatura no mapa da mesa e mostra, em `mark`, as casas em que ela cairia. `say` diz o que o gesto faz.
+ * Recebe no mapa da mesa o que se arrasta até ele e mostra, em `mark`, as casas em que cairia. `say` diz o que o gesto faz.
  *
- * @example receiveCreatures(mark, (text) => camera.hint(text))
+ * @example receiveOnMap(mark, (text) => camera.hint(text))
  */
-export function receiveCreatures(mark: HTMLElement, say: (text: string) => void): void {
+export function receiveOnMap(mark: HTMLElement, say: (text: string) => void): void {
   const clear = () => (mark.hidden = true)
   document.addEventListener('dragover', (event) => {
     const side = sideBeingDragged(event)
     if (side === null) return
     const scene = (event.target as Element).closest<HTMLElement>('.board-scene')
-    say(scene ? 'Solte para pôr na fila e nesta casa' : 'Leve até o mapa')
+    say(scene ? (bringsPiece(event) ? 'Solte para pôr a peça nesta casa' : 'Solte para pôr na fila e nesta casa') : 'Leve até o mapa')
     mark.hidden = scene === null
     if (!scene) return
     event.preventDefault()
@@ -63,8 +77,9 @@ export function receiveCreatures(mark: HTMLElement, say: (text: string) => void)
     if (side === null || !scene) return
     event.preventDefault()
     const { x, y } = squareUnder(event, scene)
-    const creature = event.dataTransfer?.getData(CREATURE_KIND + side)
-    scene.dispatchEvent(new CustomEvent('creature-dropped', { bubbles: true, detail: { creature, square: { x, y } } }))
+    const drop = (name: string, detail: object) => scene.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { ...detail, square: { x, y } } }))
+    if (bringsPiece(event)) drop('piece-dropped', { piece: JSON.parse(event.dataTransfer?.getData(PIECE_KIND) ?? '{}') })
+    else drop('creature-dropped', { creature: event.dataTransfer?.getData(CREATURE_KIND + side) })
   })
   document.addEventListener('dragend', clear)
   document.addEventListener('dragleave', (event) => event.relatedTarget === null && clear())
