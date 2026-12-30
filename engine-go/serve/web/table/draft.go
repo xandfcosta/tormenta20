@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	datastar "github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/domain/board"
@@ -55,7 +56,7 @@ func (s Scene) DraftRoutes(r chi.Router) {
 	r.Post(base+"/marcadores/{id}/revelar", s.draftCommand(draftRevealsMarker))
 	r.Post(base+"/marcadores/{id}/cor/{cor}", s.draftCommand(draftPaintsMarker))
 	r.Post(base+"/marcadores/{id}/remover", s.draftCommand(draftErasesMarker))
-	r.With(limitMapRequest).Post(base+"/fundo", s.draftCommand(draftPutsTheMap))
+	r.With(middleware.RequestSize(maxMapRequest)).Post(base+"/fundo", s.draftCommand(draftPutsTheMap))
 	r.Post(base+"/fundo/ajustar", s.draftCommand(draftFitsTheMap))
 	r.Post(base+"/fundo/tirar", s.draftCommand(draftRemovesTheMap))
 	// MEDIR e LAÇAR não são comandar, e por isso as três de baixo NÃO passam pelo

@@ -17,14 +17,6 @@ const pictureDialogID = "sheet-picture"
 // maxPictureRequest é o teto do corpo do pedido: a imagem no teto, em base64, com os outros sinais da ficha.
 const maxPictureRequest = 2 * picture.MaxCharacterBytes
 
-// limitPictureRequest corta o corpo ANTES de os sinais serem lidos: depois, ele já está inteiro na memória.
-func limitPictureRequest(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxPictureRequest)
-		next.ServeHTTP(w, r)
-	})
-}
-
 func setsPicture(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	content, err := picture.Decode(signals.PictureData)
 	if err != nil {

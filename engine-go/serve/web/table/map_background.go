@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 
 	"t20engine/domain/account"
 	"t20engine/domain/board"
@@ -36,17 +37,10 @@ func mapViewOf(background *board.MapBackground) *mapView {
 // maxMapRequest é o teto do corpo do pedido: a imagem no teto, em base64, com folga para o resto.
 const maxMapRequest = 2 * picture.MaxMapBytes
 
-func limitMapRequest(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxMapRequest)
-		next.ServeHTTP(w, r)
-	})
-}
-
 // MapBackgroundRoutes são os gestos do mapa na mesa. Os do rascunho estão no `DraftRoutes`.
 func (s Scene) MapBackgroundRoutes(r chi.Router) {
 	base := sessionPattern + "/tabuleiro/fundo"
-	r.With(limitMapRequest).Post(base, s.gmBoardCommand(putsTheMap))
+	r.With(middleware.RequestSize(maxMapRequest)).Post(base, s.gmBoardCommand(putsTheMap))
 	r.Post(base+"/ajustar", s.gmBoardCommand(fitsTheMap))
 	r.Post(base+"/tirar", s.gmBoardCommand(removesTheMap))
 }

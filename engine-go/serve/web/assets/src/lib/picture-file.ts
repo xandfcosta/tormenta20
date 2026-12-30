@@ -1,0 +1,45 @@
+/**
+ * O arquivo de imagem que alguém escolhe: conferir, abrir e escrever do jeito que o servidor aceita. Quem o usa é o recorte
+ * do personagem (`picture-crop.ts`) e o mapa de fundo (`map-upload.ts`).
+ */
+
+/** Por que o arquivo não serve, ou `null` quando serve. */
+function pictureProblem(file: { name: string; type: string; size: number }, maxMb: number): string | null {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    return `“${file.name}” não é uma imagem que sirva: envie JPG, PNG ou WebP.`
+  }
+  if (file.size > maxMb * 1024 * 1024) {
+    const size = (file.size / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+    return `“${file.name}” tem ${size} MB, e o limite são ${maxMb} MB.`
+  }
+  return null
+}
+
+/** O arquivo aberto como imagem, ou a frase que diz por que não. */
+export type OpenedPicture = { image: HTMLImageElement; problem: null } | { image: null; problem: string }
+
+/** Confere o arquivo pelo tipo e pelo tamanho, e o abre. */
+export async function openPicture(file: File, maxMb: number): Promise<OpenedPicture> {
+  const problem = pictureProblem(file, maxMb)
+  if (problem) return { image: null, problem }
+  const image = new Image()
+  image.src = URL.createObjectURL(file)
+  try {
+    await image.decode()
+    return { image, problem: null }
+  } catch {
+    return { image: null, problem: `“${file.name}” não abriu como imagem. Escolha outro arquivo.` }
+  } finally {
+    URL.revokeObjectURL(image.src)
+  }
+}
+
+/**
+ * O desenho como endereço de dados, em WebP.
+ *
+ * O WebP que o navegador não sabe escrever volta como PNG, que numa foto passa fácil do teto do servidor: aí vai JPEG.
+ */
+export function writePicture(canvas: HTMLCanvasElement, quality: number): string {
+  const webp = canvas.toDataURL('image/webp', quality)
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality)
+}
