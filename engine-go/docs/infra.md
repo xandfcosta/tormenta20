@@ -228,8 +228,16 @@ consulta dessa limpeza.
 
 **A imagem que o mestre envia é da conta dele** (`account_pictures`, `Commands.KeepPicture` do
 `app/accounts`), e o tabuleiro cita só o id, no JSON do estado: não há chave estrangeira. Quem a
-reduz é a ilha `lib/map-upload.ts`. O porquê está no
+reduz é a ilha `lib/picture-upload.ts`. O porquê está no
 [ADR 0021](../../adr/0021-as-imagens-do-mestre-sao-da-conta.md).
+
+**Quem apaga uma imagem da conta é o `library.Shelf`** (`app/library`): ele diz antes em que
+tabuleiros e lugares ela aparece, e a tira deles antes de tirá-la da conta. Os bytes ficam
+enquanto um tabuleiro ou um lugar de qualquer mestre citar o id.
+
+**As imagens que o app traz não estão no banco**: silhuetas e texturas são arquivos estáticos,
+com o catálogo em `domain/library` e em `board.PlaceGrounds`. O porquê, e a regra da silhueta
+que sai do nome, está no [ADR 0023](../../adr/0023-as-imagens-prontas-moram-no-binario.md).
 
 **O que se guarda é WebP**: o comando recebe a imagem pelo `pictures.Accept`, que converte o que
 chegou em outro formato. As da conta ganham versões mais estreitas, feitas fora do pedido pelo

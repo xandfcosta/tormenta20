@@ -25,6 +25,14 @@ func (bs *Store) FitMapBackground(ctx context.Context, sessionID int64, boardID 
 	})
 }
 
+// DropPicture tira a imagem da conta de todo lugar em que este tabuleiro a mostra.
+func (bs *Store) DropPicture(ctx context.Context, sessionID int64, boardID, pictureID string) (*board.BoardState, error) {
+	return bs.apply(ctx, sessionID, boardID, "drop-picture", func(b *board.BoardState) error {
+		board.DropPicture(b, pictureID)
+		return nil
+	})
+}
+
 // RemoveMapBackground tira o mapa do tabuleiro. A imagem continua na conta.
 func (bs *Store) RemoveMapBackground(ctx context.Context, sessionID int64, boardID string) (*board.BoardState, error) {
 	return bs.apply(ctx, sessionID, boardID, "remove-map-background", func(b *board.BoardState) error {

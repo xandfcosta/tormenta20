@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	datastar "github.com/starfederation/datastar-go/datastar"
@@ -56,7 +57,10 @@ func (s Scene) DraftRoutes(r chi.Router) {
 	r.Post(base+"/marcadores/{id}/revelar", s.draftCommand(draftRevealsMarker))
 	r.Post(base+"/marcadores/{id}/cor/{cor}", s.draftCommand(draftPaintsMarker))
 	r.Post(base+"/marcadores/{id}/remover", s.draftCommand(draftErasesMarker))
-	r.With(middleware.RequestSize(maxMapRequest)).Post(base+"/fundo", s.draftCommand(draftPutsTheMap))
+	r.With(middleware.RequestSize(maxMapRequest)).Post(base+"/fundo", s.draftCommand(draftPutsTheMap, draftKept))
+	r.Post(base+"/pecas/{id}/imagem", s.draftCommand(draftChoosesTokenImage))
+	r.Post(base+"/chao", s.draftCommand(draftChangesGround, draftGrounds))
+	shelfRoutes(r, "/campanhas/{campaignId}/lugares/{placeId}"+shelfPath, s.draftShelfCommand)
 	r.Post(base+"/fundo/ajustar", s.draftCommand(draftFitsTheMap))
 	r.Post(base+"/fundo/tirar", s.draftCommand(draftRemovesTheMap))
 	// MEDIR e LAÇAR não são comandar, e por isso as três de baixo NÃO passam pelo
@@ -194,7 +198,7 @@ func (s Scene) handleDraftPage(w http.ResponseWriter, r *http.Request) {
 // mesa esperando; e a resposta redesenha UMA região, porque a página do rascunho
 // tem uma só — a Mesa manda nove.
 func (s Scene) draftCommand(
-	mutate func(Scene, draftCtx, *board.BoardState) error,
+	mutate func(Scene, draftCtx, *board.BoardState) error, alsoDraws ...draftPart,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, ok := s.draftGm(w, r)
@@ -207,21 +211,48 @@ func (s Scene) draftCommand(
 		_, err := s.campaignCommands.EditPlace(r.Context(), c.Who, c.CampaignID, c.PlaceID,
 			func(b *board.BoardState) error { return mutate(s, c, b) })
 
-		sse := datastar.NewSSE(w, r)
-		sentence := ""
-		if err != nil {
-			sentence = err.Error()
+		s.answersDraft(w, r, c, err, ui.SignalPatch{}, alsoDraws...)
+	}
+}
+
+// draftShelfCommand é o gesto que mexe na conta, e não no lugar: a estante e o tabuleiro se redesenham, porque apagar uma
+// imagem pode tirar o mapa daqui.
+func (s Scene) draftShelfCommand(gesture shelfGesture) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		c, ok := s.draftGm(w, r)
+		if !ok {
+			return
 		}
-		// REDESENHA NOS DOIS CAMINHOS, inclusive na recusa: é o que mostra que a
-		// cena continua como estava, ao lado da frase que diz por quê. Sem isso
-		// uma recusa deixa a tela mostrando o gesto que o servidor não aceitou.
-		if view, readErr := s.draftPageOf(r.Context(), c); readErr == nil {
-			if fragment, drawErr := ui.RenderFragment(r.Context(), draftBoardRegion(view)); drawErr == nil {
+		signals := ui.SignalPatch{}
+		err := gesture(s, r, c.Who.ID, signals)
+		s.answersDraft(w, r, c, err, signals, draftKept)
+	}
+}
+
+// draftPart é uma região da Biblioteca que o gesto também muda.
+type draftPart = func(draftView) templ.Component
+
+func draftGrounds(v draftView) templ.Component { return gmLibraryGrounds(v.libraryPanel()) }
+func draftKept(v draftView) templ.Component    { return gmLibraryKept(v.libraryPanel()) }
+
+// answersDraft redesenha o rascunho e diz a recusa, ou a apaga.
+func (s Scene) answersDraft(w http.ResponseWriter, r *http.Request, c draftCtx, err error, signals ui.SignalPatch, alsoDraws ...draftPart) {
+	sse := datastar.NewSSE(w, r)
+	sentence := ""
+	if err != nil {
+		sentence = err.Error()
+	}
+	// REDESENHA NOS DOIS CAMINHOS, inclusive na recusa: é o que mostra que a
+	// cena continua como estava, ao lado da frase que diz por quê. Sem isso
+	// uma recusa deixa a tela mostrando o gesto que o servidor não aceitou.
+	if view, readErr := s.draftPageOf(r.Context(), c); readErr == nil {
+		for _, draws := range append([]draftPart{draftBoardRegion}, alsoDraws...) {
+			if fragment, drawErr := ui.RenderFragment(r.Context(), draws(view)); drawErr == nil {
 				_ = sse.PatchElements(fragment)
 			}
 		}
-		_ = sse.MarshalAndPatchSignals(ui.SignalPatch{}.Text("command_error", sentence))
 	}
+	_ = sse.MarshalAndPatchSignals(signals.Text("command_error", sentence))
 }
 
 // ── o TERRENO (T20 p238) ─────────────────────────────────────────────────────
@@ -280,11 +311,11 @@ func draftClearsRect(st Scene, c draftCtx, b *board.BoardState) error {
 // recusas — nome obrigatório, tamanho da Tab. 5-4, aparência conhecida — e a
 // MESMA montagem (`tokenFromLooseDraft`), que antes estava escrita duas vezes.
 func draftNewLoosePiece(st Scene, c draftCtx, b *board.BoardState) error {
-	drawing, square, err := loosePieceSignals(c.R)
+	piece, err := st.askedLoosePiece(c.R, c.Who.ID)
 	if err != nil {
 		return err
 	}
-	return board.AddToken(b, tokenFromLooseDraft(drawing, square), st.deps.Boards().NewID)
+	return board.AddToken(b, piece, st.deps.Boards().NewID)
 }
 
 // draftMovesToken põe a peça na casa, sem proposta e sem custo.

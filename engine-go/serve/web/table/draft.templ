@@ -18,8 +18,24 @@ import (
 // diz), e o que acontece com o meu trabalho (grava sozinho, a cada gesto).
 templ draftBody(v draftView) {
 	<main id="draft" class="ds-session ds-gm-window" data-attr:style={ dragOffsetStyle } data-signals="{gm_terrain_open: false}">
-		@draftBoardRegion(v)
+		<div class="ds-draft-stage" data-on:piece-dropped={ dropsPieceAttr(v.Board) }>
+			@draftBoardRegion(v)
+			@draftLibrary(v)
+		</div>
+		<div class="ds-creature-mark" data-creature-mark aria-hidden="true" hidden></div>
 	</main>
+}
+
+// draftLibrary é a Biblioteca ao lado do mapa, e por cima dele na tela estreita. Fora da região dos gestos: o catálogo inteiro
+// não volta a cada pincelada, e o que muda nele são as regiões de dentro.
+templ draftLibrary(v draftView) {
+	<aside class="ds-draft-library" aria-label="Biblioteca" { ui.ShownWhen("$library_open", ui.StartsHidden)... }>
+		<header>
+			<h2 class="ds-row-title">Biblioteca</h2>
+			@ds.IconButton(ds.ButtonGhost, "X", "Fechar a Biblioteca", templ.Attributes{"type": "button", "data-on:click": "$library_open = false; $piece_for = ''"})
+		</header>
+		@gmLibraryBody(v.libraryPanel())
+	</aside>
 }
 
 // A CABEÇA do rascunho, e a etiqueta é a peça que importa.
@@ -76,6 +92,9 @@ templ draftBoardRegion(v draftView) {
 					@gmFraming(v.Board)
 					<span class="ds-board-fsep" aria-hidden="true"></span>
 					@mapCardButton()
+					<button type="button" class="ds-board-fbtn" aria-label="Biblioteca" title="Biblioteca" data-attr:aria-expanded="$library_open ? 'true' : 'false'" data-on:click="$library_open = !$library_open; $map_card = false">
+						@ui.Icon("Images", "ds-icon")
+					</button>
 				</div>
 				<div class="ds-board-foot">
 					@gmNewPieceBar(v.Board)

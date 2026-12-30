@@ -805,8 +805,31 @@ ORDER BY t.position;
 INSERT INTO pictures (id, mediaType, content) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING;
 
 -- name: DeletePicturesNobodyShows :exec
--- A que esta numa ficha ou numa conta a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
-DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures);
+-- A que esta numa ficha ou numa conta a chave estrangeira segura. O tabuleiro e o lugar citam o id dentro do JSON, e o de outro
+-- mestre pode mostrar a mesma imagem. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
+DELETE FROM pictures WHERE pictures.id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures)
+  AND NOT EXISTS (SELECT 1 FROM open_boards b WHERE instr(b.state, pictures.id) > 0)
+  AND NOT EXISTS (SELECT 1 FROM campaign_places p WHERE instr(p.state, pictures.id) > 0);
+
+-- name: ListOpenBoardsCiting :many
+-- Os tabuleiros abertos, em qualquer sessao das campanhas do dono, que citam a imagem.
+SELECT b.sessionId, b.boardId, CAST(json_extract(b.state, '$.place') AS TEXT) AS place, s.sessionNumber, c.name AS campaign
+FROM open_boards b
+JOIN sessions s ON s.id = b.sessionId
+JOIN campaigns c ON c.id = s.campaignId
+WHERE c.ownerId = sqlc.arg(ownerId) AND instr(b.state, sqlc.arg(pictureId)) > 0
+ORDER BY b.sessionId, b.openSeq;
+
+-- name: ListPlacesCiting :many
+-- Os lugares guardados das campanhas do dono que citam a imagem.
+SELECT p.campaignId, p.name, c.name AS campaign
+FROM campaign_places p
+JOIN campaigns c ON c.id = p.campaignId
+WHERE c.ownerId = sqlc.arg(ownerId) AND instr(p.state, sqlc.arg(pictureId)) > 0
+ORDER BY p.campaignId, p.name;
+
+-- name: ForgetAccountPicture :exec
+DELETE FROM account_pictures WHERE userId = ? AND pictureId = ?;
 
 -- name: GetPicture :one
 SELECT * FROM pictures WHERE id = ? LIMIT 1;

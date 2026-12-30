@@ -39,6 +39,7 @@ const QUERIDOS = [
   'CircleAlert',
   'Bell',
   'Image',
+  'Images',
   'BookOpen',
   'Paintbrush',
   'ListOrdered',

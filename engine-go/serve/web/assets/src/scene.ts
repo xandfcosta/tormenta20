@@ -22,7 +22,8 @@
 import { attachControlTruth } from '@/lib/control-truth'
 import { copyText } from '@/lib/copy-text'
 import { attachFetchBusy } from '@/lib/fetch-busy'
-import { attachMapUpload } from '@/lib/map-upload'
+import { attachDraftDrop, attachMapDrag } from '@/lib/map-drop'
+import { attachPictureUpload } from '@/lib/picture-upload'
 import { attachPictureCrop, croppedPicture, framePicture } from '@/lib/picture-crop'
 import { attachSceneNav } from '@/lib/scene-nav'
 import { type SfxName, createSfxPlayer } from '@/lib/sfx-player'
@@ -174,7 +175,10 @@ window.cena = cena
 attachFetchBusy(document)
 attachControlTruth(document)
 attachPictureCrop(document)
-attachMapUpload(document)
+attachPictureUpload(document)
+// Aqui, e não no `table.js`: o rascunho tem a Biblioteca e não carrega o que anima a mesa.
+attachMapDrag()
+attachDraftDrop()
 
 const cascaDaCena = () => document.querySelector<HTMLElement>('[data-slot="scene-shell"]')
 

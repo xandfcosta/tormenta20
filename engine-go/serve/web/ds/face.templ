@@ -8,7 +8,7 @@ import "t20engine/serve/web/ui"
 //	<span class="ds-avatar" style={ hero.Face.Backdrop() }>@ds.Face(hero.Face)</span>
 templ Face(face ui.CharacterFace) {
 	if face.Picture != "" {
-		<img class="ds-face" src={ face.Picture } alt="" draggable="false"/>
+		<img class="ds-face" data-glyph?={ face.Glyph } src={ face.Picture } alt="" draggable="false"/>
 	} else {
 		<span aria-hidden="true">{ face.Initials }</span>
 	}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"t20engine/app"
+	"t20engine/serve/web/routes"
 
 	"github.com/go-chi/chi/v5"
 
@@ -30,6 +31,7 @@ import (
 // draftView é a página do rascunho.
 type draftView struct {
 	CampaignID int64
+	PlaceID    int64
 	// CampaignName é para onde o "voltar" leva, escrito: fora da sessão o mestre
 	// veio da crônica, e um "voltar" sem nome não diz para onde.
 	CampaignName string
@@ -41,6 +43,11 @@ type draftView struct {
 	// que fiz?", e a resposta certa é invisível.
 	SavedAt string
 	Board   BoardView
+	Library libraryView
+}
+
+func (v draftView) libraryPanel() libraryPanel {
+	return libraryPanel{libraryView: v.Library, Board: v.Board, Pictures: routes.PlaceDraft(v.CampaignID, v.PlaceID) + shelfPath}
 }
 
 // draftBoardOf monta o tabuleiro do rascunho a partir da cena guardada.
@@ -128,13 +135,17 @@ func (s Scene) draftPageOf(ctx context.Context, c draftCtx) (draftView, error) {
 		return draftView{}, err
 	}
 	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID)
-	drawn.KeptMaps = s.keptMaps(ctx, c.Who.ID)
+	pieceFaces{asset: s.deps.Asset}.showOn(&drawn)
+	drawn.showTexture(s.deps.Asset)
+	drawn.KeptPictures = s.keptPictures(ctx, c.Who.ID)
 	return draftView{
 		CampaignID:   c.CampaignID,
+		PlaceID:      c.PlaceID,
 		CampaignName: c.CampaignName,
 		Place:        scene.Place,
 		SavedAt:      savedAt(time.Now()),
 		Board:        drawn,
+		Library:      libraryViewOf(s.deps.Asset),
 	}, nil
 }
 

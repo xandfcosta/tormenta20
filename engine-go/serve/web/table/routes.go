@@ -64,6 +64,7 @@ func Routes(r chi.Router, s Scene) {
 	s.PartyRoutes(r)
 	s.MarkerRoutes(r)
 	s.MapBackgroundRoutes(r)
+	s.LibraryRoutes(r)
 	s.CurtainRoutes(r)
 	s.TabRoutes(r)
 	s.LensRoutes(r)
@@ -242,7 +243,7 @@ func tableSignalsExpr(revision string) string {
 		// a tira os escreve do `dataset` da opção escolhida. Eles existem para o
 		// mestre ver a consequência do que escolheu ANTES de clicar na casa — e
 		// não viajam para o servidor, que recalcula as duas do motor.
-		"new_token_name: '', new_token_size: 'Médio', new_token_look: 'object'",
+		"new_token_name: '', new_token_size: 'Médio', new_token_look: 'object', new_token_image: '', new_token_image_name: ''",
 		"new_token_material: 'madeira', new_token_hp: 0, new_token_defense: 10, new_token_rd: 5",
 		// A FILA e os verbos da linha.
 		"rest_quality: 'normal'",
@@ -269,6 +270,7 @@ func tableSignalsExpr(revision string) string {
 		viewportSignals,
 		// O ENCAIXE DO MAPA DE FUNDO.
 		mapSignals,
+		librarySignals,
 		// O TRAÇO do pincel e da borracha: o modo em curso e a última casa que ele
 		// já mandou.
 		brushSignals,
@@ -384,10 +386,6 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	} else {
 		view.Endless = endlessStripOf(st, mine)
 	}
-	pictures := s.piecePictures(ctx, st)
-	for i := range view.Endless {
-		view.Endless[i].Picture = pictures[view.Endless[i].EntryID]
-	}
 	withSheetState(&view, st, conditions)
 	view.sheets = sheets
 	view.Bleeding = bleedingPromptOf(st, role, mine)
@@ -450,7 +448,10 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	view.Board = boardViewOf(
 		scene, st, health, turnCombatant(st), viewer, mine, campaignID, sessionID,
 	)
-	view.Board.showPictures(pictures)
+	faces := s.pieceFacesOf(ctx, st)
+	faces.showOn(&view.Board)
+	faces.showOnStrip(view.Endless, st, view.Board.Tokens)
+	view.Board.showTexture(s.deps.Asset)
 	view.Board.Lens = inLens
 	view.Board.HiddenTokens = hidden
 	// A BARRA DE ABAS é a lista dos abertos, redigida pelo papel de
@@ -467,7 +468,8 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	// O ACERVO é do mestre, pela mesma razão do rastreador: a mesa não escolhe
 	// onde joga. A trava é a view não ter o que desenhar, e não a tela esconder.
 	if role == "gm" {
-		view.Board.KeptMaps = s.keptMaps(ctx, userID)
+		view.Board.KeptPictures = s.keptPictures(ctx, userID)
+		view.Library = libraryViewOf(s.deps.Asset)
 		view.Board.Collection = campaignCollection(s.campaignReads.Places(ctx, campaignID), open)
 	}
 	// AS NOTAS são do mestre e chegam JÁ EM ÁRVORE. Elas não entram no

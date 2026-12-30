@@ -262,6 +262,12 @@ templ gmNewPieceBar(b BoardView) {
 			<span class="ds-row-title">Nova peça</span>
 			<span class="ds-row-meta">clique numa casa para pôr</span>
 		</div>
+		<div class="ds-board-line" { ui.ShownWhen("$new_token_image !== ''", ui.StartsHidden)... }>
+			<span class="ds-row-meta" data-text="`Imagem: ${$new_token_image_name}`"></span>
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$new_token_image = ''; $new_token_image_name = ''"}) {
+				Tirar a imagem
+			}
+		</div>
 		<input class="ds-input" type="text" data-bind="new_token_name" placeholder="Porta da cripta" aria-label="Nome da peça"/>
 		@ds.Segmented("Aparência da peça") {
 			for _, a := range piecesLooks {

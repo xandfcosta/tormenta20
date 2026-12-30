@@ -22,6 +22,8 @@ import (
 // View é uma tela inteira da Mesa. Campos exportados porque `html/template`
 // não enxerga os minúsculos — a única razão, e ela é do pacote de template.
 type View struct {
+	// Library é a estante da Biblioteca, e só o mestre a recebe.
+	Library libraryView
 	// sheets são as fichas que este desenho carregou: a folha embutida do jogador
 	// lê a dele daqui, em vez de carregá-la de novo. Fora do template.
 	sheets *tableSheets

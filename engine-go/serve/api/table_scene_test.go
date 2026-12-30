@@ -415,8 +415,11 @@ func TestTheTurnStripShowsHitPointsOnlyToTheGm(t *testing.T) {
 			t.Errorf("a faixa do mestre não tem %q", want)
 		}
 	}
-	// O ogro, o Arcanista e o segundo zumbi, com o número da cópia no selo.
-	want := []string{"OC", "AR", "ZU2"}
+	// O ogro, o Arcanista e o segundo zumbi, que é a silhueta com o número da cópia no selo.
+	want := []string{"OC", "AR", "2"}
+	if !strings.Contains(player, "library/zumbi.svg") {
+		t.Error("a faixa do jogador não mostra a silhueta do zumbi")
+	}
 	if len(gmPieces) < len(want) || !slices.Equal(gmPieces[:len(want)], want) || !slices.Equal(gmPieces, playerPieces) {
 		t.Errorf("as peças são %q no mestre e %q no jogador, e deviam começar por %q nos dois", gmPieces, playerPieces, want)
 	}

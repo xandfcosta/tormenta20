@@ -97,6 +97,8 @@ type BoardToken struct {
 	// POSTA em outra casa, e isso não é a mesma coisa que estar em movimento
 	// durante o ataque.
 	Moving bool `json:"moving,omitempty"`
+	// Image é a imagem que o mestre escolheu para ela, e nil quando a peça mostra a que já lhe cabe (`token_image.go`).
+	Image *TokenImage `json:"image,omitempty"`
 }
 
 // HasObjectStats: a peça é objeto E o mestre lhe deu os números da Tab. 5-4.

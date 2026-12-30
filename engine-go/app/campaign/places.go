@@ -206,6 +206,51 @@ func (cmds Commands) EditPlace(
 	return scene, cmds.changed(ctx, nil, campaignID)
 }
 
+// DropPictureFromPlaces tira a imagem da conta de todo lugar guardado da campanha, numa gravação só.
+//
+// O lugar que está ABERTO numa mesa também, ao contrário do `EditPlace`: aqui nada é montado que o encerrar da aba apagaria.
+func (cmds Commands) DropPictureFromPlaces(ctx context.Context, who app.Caller, campaignID int64, pictureID string) error {
+	recorded := false
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		saved, err := placesWithoutPicture(campaign, pictureID, cmds.newID)
+		if err != nil || len(saved) == 0 {
+			return err
+		}
+		recorded = true
+		return cmds.gestureTx.Do(ctx, "tirar a imagem dos lugares", func(ctx context.Context) error {
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign, saved...)
+		})
+	})
+	if err != nil || !recorded {
+		return err
+	}
+	return cmds.changed(ctx, nil, campaignID)
+}
+
+func placesWithoutPicture(campaign *CampaignState, pictureID string, newID func() string) ([]campaignFact, error) {
+	rows, err := db.RowsOf[sqlcgen.CampaignPlace](&campaign.RowState, "campaign_places")
+	if err != nil {
+		return nil, err
+	}
+	var saved []campaignFact
+	for _, row := range rows {
+		scene, err := sceneOf(row)
+		if err != nil {
+			return nil, fmt.Errorf("ler o lugar %q: %w", row.Name, err)
+		}
+		if !board.ShowsPicture(scene, pictureID) {
+			continue
+		}
+		board.DropPicture(scene, pictureID)
+		blob, err := placeSceneBlob(row, scene, newID)
+		if err != nil {
+			return nil, err
+		}
+		saved = append(saved, PlaceSceneSaved{ID: row.ID, Scene: blob})
+	}
+	return saved, nil
+}
+
 // placeSceneBlob é a cena montada como o acervo a grava: conferida, com o nome do lugar, serializada.
 //
 // A CONFERÊNCIA mora aqui porque este é o único caminho por onde uma cena montada chega ao acervo. Ela não é a

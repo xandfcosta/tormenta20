@@ -55,6 +55,7 @@ const (
 	castModule     = "cast"
 	bestiaryModule = "bestiary"
 	hazardsModule  = "hazards"
+	libraryModule  = "library"
 )
 
 // gmModules é a lista ÚNICA dos módulos, na ordem da marcação.
@@ -70,6 +71,7 @@ func gmModules(v View) []gmModule {
 		{ID: castModule, Label: "Elenco", Icon: "Theater", Subject: "O Elenco", Dock: dockRight, Cells: gmModuleCells{9, 11}, Page: string(pageCast), Body: gmConsultModule("NPCs da campanha", gmCastBody(v))},
 		{ID: bestiaryModule, Label: "Bestiário", Icon: "Skull", Subject: "O Bestiário", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageBestiary), Body: gmConsultModule("Criaturas do livro", gmBestiaryBody(v.Bestiary))},
 		{ID: hazardsModule, Label: "Perigos", Icon: "TriangleAlert", Subject: "O módulo dos perigos", Dock: dockRight, Cells: gmModuleCells{9, 13}, Page: string(pageHazards), Body: gmConsultModule("Perigos do livro", gmHazardsBody(v))},
+		{ID: libraryModule, Label: "Biblioteca", Icon: "Images", Subject: "A Biblioteca", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageLibrary), Body: gmConsultModule("Imagens prontas e as suas", gmLibraryBody(v.libraryPanel()))},
 		{ID: sceneModule, Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Dock: dockRight, Cells: gmModuleCells{9, 6}, Body: gmScene(v)},
 	}
 }

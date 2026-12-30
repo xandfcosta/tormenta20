@@ -203,12 +203,22 @@ func sheetsShortcut(v BoardView) string {
 // `loosePieceSignals` logo abaixo lê os dois do mesmo corpo, porque o
 // `ReadSignals` o consome inteiro e não há segunda leitura.
 func newLoosePiece(st Scene, c commandCtx) (*board.BoardState, error) {
-	drawing, square, err := loosePieceSignals(c.R)
+	piece, err := st.askedLoosePiece(c.R, c.User)
 	if err != nil {
 		return nil, err
 	}
-	return st.deps.Boards().AddToken(c.R.Context(), c.SessionID, c.BoardID,
-		tokenFromLooseDraft(drawing, square))
+	return st.deps.Boards().AddToken(c.R.Context(), c.SessionID, c.BoardID, piece)
+}
+
+// askedLoosePiece é a peça que o pedido descreve, na casa dele e com a imagem conferida.
+func (s Scene) askedLoosePiece(r *http.Request, userID int64) (board.BoardToken, error) {
+	drawing, square, err := loosePieceSignals(r)
+	if err != nil {
+		return board.BoardToken{}, err
+	}
+	piece := tokenFromLooseDraft(drawing, square)
+	piece.Image, err = s.askedTokenImage(r.Context(), userID, drawing.Image)
+	return piece, err
 }
 
 // tokenFromLooseDraft monta a peça a partir do que a tira disse.
@@ -245,6 +255,8 @@ type loosePieceDraft struct {
 	Appearance string
 	Material   string
 	HitPoints  int
+	// Image é a imagem pedida, ainda por conferir (`askedTokenImage`).
+	Image string
 }
 
 // loosePieceSignals lê a tira e RECUSA o que não serve.
@@ -267,6 +279,7 @@ func loosePieceSignals(r *http.Request) (loosePieceDraft, engine.Square, error) 
 		Appearance string             `json:"new_token_look"`
 		Material   string             `json:"new_token_material"`
 		HitPoints  int                `json:"new_token_hp"`
+		Image      string             `json:"new_token_image"`
 		Square     struct{ X, Y int } `json:"from"`
 	}
 	if err := datastar.ReadSignals(r, &signals); err != nil {
@@ -287,7 +300,7 @@ func loosePieceSignals(r *http.Request) (loosePieceDraft, engine.Square, error) 
 		return loosePieceDraft{}, square, fmt.Errorf(
 			"aparência %q não existe; a peça avulsa é objeto ou cenário", signals.Appearance)
 	}
-	rascunho := loosePieceDraft{Name: name, Size: signals.Size, Appearance: signals.Appearance}
+	rascunho := loosePieceDraft{Name: name, Size: signals.Size, Appearance: signals.Appearance, Image: signals.Image}
 	if signals.Appearance != "object" {
 		return rascunho, square, nil
 	}

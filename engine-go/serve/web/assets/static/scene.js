@@ -1,26 +1,27 @@
+import { n as e, t } from "./map-drop.js";
 //#region serve/web/assets/src/lib/control-truth.ts
-function e(e) {
+function n(e) {
 	e.addEventListener("datastar-fetch", (e) => {
-		let { type: r, el: i } = e.detail;
-		r !== "finished" || !(i instanceof Element) || n(i) || (i instanceof HTMLInputElement && i.type === "checkbox" && (i.checked = i.defaultChecked), i instanceof HTMLSelectElement && t(i));
+		let { type: t, el: n } = e.detail;
+		t !== "finished" || !(n instanceof Element) || i(n) || (n instanceof HTMLInputElement && n.type === "checkbox" && (n.checked = n.defaultChecked), n instanceof HTMLSelectElement && r(n));
 	});
 }
-function t(e) {
+function r(e) {
 	let t = [...e.options].find((e) => e.defaultSelected);
 	t && (e.value = t.value);
 }
-function n(e) {
+function i(e) {
 	return e.getAttributeNames().some((e) => e.startsWith("data-bind") || e === "data-effect");
 }
 //#endregion
 //#region serve/web/assets/src/lib/copy-text.ts
-async function r(e) {
+async function a(e) {
 	if (navigator.clipboard) try {
 		return await navigator.clipboard.writeText(e), !0;
 	} catch {}
-	return i(e);
+	return o(e);
 }
-function i(e) {
+function o(e) {
 	let t = document.activeElement, n = document.createElement("textarea");
 	n.value = e, n.readOnly = !0, n.style.cssText = "position:fixed;top:0;left:0;opacity:0", (document.querySelector("dialog[open]") ?? document.body).append(n), n.select(), n.setSelectionRange(0, e.length);
 	let r = !1;
@@ -33,25 +34,25 @@ function i(e) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/fetch-busy.ts
-var a = "button, a, input, select, textarea, [role=\"switch\"]";
-function o(e) {
+var s = "button, a, input, select, textarea, [role=\"switch\"]";
+function c(e) {
 	let t = /* @__PURE__ */ new WeakMap();
 	e.addEventListener("datastar-fetch", (e) => {
 		let { type: n, el: r } = e.detail;
-		if (!(r instanceof Element) || !r.matches(a)) return;
+		if (!(r instanceof Element) || !r.matches(s)) return;
 		let i = t.get(r) ?? 0;
 		if (n === "started") {
 			t.set(r, i + 1), r.setAttribute("aria-busy", "true");
 			return;
 		}
 		if (n !== "finished") return;
-		let o = Math.max(0, i - 1);
-		t.set(r, o), o === 0 && r.removeAttribute("aria-busy");
+		let a = Math.max(0, i - 1);
+		t.set(r, a), a === 0 && r.removeAttribute("aria-busy");
 	});
 }
 //#endregion
 //#region serve/web/assets/src/lib/picture-file.ts
-function s(e, t) {
+function l(e, t) {
 	if (!e.type.startsWith("image/")) return `“${e.name}” não é uma imagem.`;
 	if (e.size > t * 1024 * 1024) {
 		let n = (e.size / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -59,8 +60,8 @@ function s(e, t) {
 	}
 	return null;
 }
-async function c(e, t) {
-	let n = s(e, t);
+async function u(e, t) {
+	let n = l(e, t);
 	if (n) return {
 		image: null,
 		problem: n
@@ -82,62 +83,83 @@ async function c(e, t) {
 		URL.revokeObjectURL(r.src);
 	}
 }
-function l(e, t) {
+function d(e, t) {
 	let n = e.toDataURL("image/webp", t);
 	return n.startsWith("data:image/webp") ? n : e.toDataURL("image/jpeg", t);
 }
 //#endregion
-//#region serve/web/assets/src/lib/map-upload.ts
-function u(e, t, n) {
+//#region serve/web/assets/src/lib/picture-upload.ts
+function f(e, t, n) {
 	let r = Math.min(1, n / Math.max(e, t));
 	return {
 		width: Math.max(1, Math.round(e * r)),
 		height: Math.max(1, Math.round(t * r))
 	};
 }
-function d(e, t) {
+function p(e, t) {
 	for (let n of [
 		.85,
 		.7,
 		.5
 	]) {
-		let r = l(e, n);
+		let r = d(e, n);
 		if (r.length * 3 / 4 <= t) return r;
 	}
 	return "";
 }
-async function f(e, t) {
-	let { image: n, problem: r } = await c(e, t.maxMb);
-	if (!n) return { note: r };
-	let i = Object.assign(document.createElement("canvas"), u(n.naturalWidth, n.naturalHeight, t.maxSide)), a = i.getContext("2d");
-	if (!a) return { note: "Este navegador não conseguiu preparar o mapa." };
+async function ee(e, t) {
+	let { image: n, problem: r } = await u(e, t.maxMb);
+	if (!n) return {
+		note: r,
+		refused: !0
+	};
+	let i = Object.assign(document.createElement("canvas"), f(n.naturalWidth, n.naturalHeight, t.maxSide)), a = i.getContext("2d");
+	if (!a) return {
+		note: "Este navegador não conseguiu preparar a imagem.",
+		refused: !0
+	};
 	a.imageSmoothingQuality = "high", a.drawImage(n, 0, 0, i.width, i.height);
-	let o = d(i, t.maxBytes);
+	let o = p(i, t.maxBytes);
 	return o ? {
-		note: "Enviando o mapa…",
+		note: `Enviando “${e.name}”…`,
 		name: e.name,
 		picture: o
-	} : { note: `“${e.name}” continua grande demais depois de reduzido. Envie um mapa menor.` };
+	} : {
+		note: `“${e.name}” continua grande demais depois de reduzido. Envie um menor.`,
+		refused: !0
+	};
 }
-function ee(e) {
-	e.addEventListener("change", async (e) => {
-		let t = e.target, n = t.matches("[data-map-file]") ? t.files?.[0] : void 0;
-		if (!n) return;
-		t.value = "";
-		let r = (e) => t.dispatchEvent(new CustomEvent("map-read", { detail: e }));
-		r({ note: "Preparando o mapa…" });
-		let { maxMb: i, maxSide: a, maxBytes: o } = t.dataset;
-		r(await f(n, {
-			maxMb: Number(i),
-			maxSide: Number(a),
-			maxBytes: Number(o)
-		}));
+async function m(e, t) {
+	let n = (t) => e.dispatchEvent(new CustomEvent("picture-read", { detail: t })), r = {
+		maxMb: Number(e.dataset.maxMb),
+		maxSide: Number(e.dataset.maxSide),
+		maxBytes: Number(e.dataset.maxBytes)
+	};
+	n({
+		note: "Preparando a imagem…",
+		starts: !0
+	});
+	for (let e of t) n(await ee(e, r));
+}
+function te(e) {
+	e.addEventListener("change", (e) => {
+		let t = e.target;
+		if (!t.matches("[data-upload-file]") || !t.files?.length) return;
+		let n = [...t.files];
+		t.value = "", m(t, n);
+	});
+	let t = (e) => e.dataTransfer?.types.includes("Files") ? e.target.closest("[data-upload-drop]") : null;
+	e.addEventListener("dragover", (e) => {
+		t(e) && e.preventDefault();
+	}), e.addEventListener("drop", (e) => {
+		let n = t(e)?.querySelector("[data-upload-file]");
+		!n || !e.dataTransfer?.files.length || (e.preventDefault(), m(n, [...e.dataTransfer.files]));
 	});
 }
 //#endregion
 //#region serve/web/assets/src/lib/picture-crop.ts
-var te = 512;
-function p(e, t, n) {
+var ne = 512;
+function h(e, t, n) {
 	let r = Math.min(e, t) / n.zoom, i = (e, t) => Math.min(t - r, Math.max(0, e * t - r / 2));
 	return {
 		left: i(n.x, e),
@@ -145,146 +167,146 @@ function p(e, t, n) {
 		side: r
 	};
 }
-var m = null, h = {
+var g = null, _ = {
 	x: .5,
 	y: .5,
 	zoom: 1
-}, g = (e) => document.querySelector(`[data-picture-${e}]`);
-function _(e) {
-	let t = e.getContext("2d");
-	if (t?.clearRect(0, 0, e.width, e.height), !t || !m) return;
-	let { left: n, top: r, side: i } = p(m.naturalWidth, m.naturalHeight, h);
-	t.imageSmoothingQuality = "high", t.drawImage(m, n, r, i, i, 0, 0, e.width, e.height);
-}
-function v() {
-	for (let e of document.querySelectorAll("[data-picture-frame], [data-picture-preview]")) _(e);
-	let e = g("keep");
-	e && (e.disabled = !m);
-}
+}, v = (e) => document.querySelector(`[data-picture-${e}]`);
 function y(e) {
-	let t = g("problem");
+	let t = e.getContext("2d");
+	if (t?.clearRect(0, 0, e.width, e.height), !t || !g) return;
+	let { left: n, top: r, side: i } = h(g.naturalWidth, g.naturalHeight, _);
+	t.imageSmoothingQuality = "high", t.drawImage(g, n, r, i, i, 0, 0, e.width, e.height);
+}
+function b() {
+	for (let e of document.querySelectorAll("[data-picture-frame], [data-picture-preview]")) y(e);
+	let e = v("keep");
+	e && (e.disabled = !g);
+}
+function x(e) {
+	let t = v("problem");
 	t && (t.hidden = !e, t.textContent = e ?? "");
 }
-function b(e) {
-	m = e, h = {
+function S(e) {
+	g = e, _ = {
 		x: .5,
 		y: .5,
 		zoom: 1
 	};
-	let t = g("zoom");
-	t && (t.value = "1"), y(null), v();
+	let t = v("zoom");
+	t && (t.value = "1"), x(null), b();
 }
-function ne(e) {
-	if (b(null), !e) return;
+function re(e) {
+	if (S(null), !e) return;
 	let t = new Image();
-	t.onload = () => b(t), t.onerror = () => y("A imagem não abriu. Escolha outro arquivo."), t.src = e;
+	t.onload = () => S(t), t.onerror = () => x("A imagem não abriu. Escolha outro arquivo."), t.src = e;
 }
-function re() {
-	if (!m) return "";
+function ie() {
+	if (!g) return "";
 	let e = document.createElement("canvas");
-	return e.width = e.height = te, _(e), l(e, .85);
+	return e.width = e.height = ne, y(e), d(e, .85);
 }
-function x(e, t, n) {
-	if (!m) return;
-	let { naturalWidth: r, naturalHeight: i } = m, a = p(r, i, h), o = a.side / n.getBoundingClientRect().width;
-	h = {
-		...h,
+function C(e, t, n) {
+	if (!g) return;
+	let { naturalWidth: r, naturalHeight: i } = g, a = h(r, i, _), o = a.side / n.getBoundingClientRect().width;
+	_ = {
+		..._,
 		x: (a.left + a.side / 2 - e * o) / r,
 		y: (a.top + a.side / 2 - t * o) / i
-	}, v();
+	}, b();
 }
-var S = {
+var ae = {
 	ArrowLeft: [12, 0],
 	ArrowRight: [-12, 0],
 	ArrowUp: [0, 12],
 	ArrowDown: [0, -12]
 };
-function C(e) {
+function oe(e) {
 	let t = (e) => e.target?.closest?.("[data-picture-frame]") ?? null;
 	e.addEventListener("pointerdown", (e) => t(e)?.setPointerCapture(e.pointerId)), e.addEventListener("pointermove", (e) => {
 		let n = t(e);
-		n?.hasPointerCapture(e.pointerId) && x(e.movementX, e.movementY, n);
+		n?.hasPointerCapture(e.pointerId) && C(e.movementX, e.movementY, n);
 	}), e.addEventListener("keydown", (e) => {
-		let n = t(e), r = S[e.key];
-		!n || !r || (e.preventDefault(), e.stopPropagation(), x(r[0], r[1], n));
+		let n = t(e), r = ae[e.key];
+		!n || !r || (e.preventDefault(), e.stopPropagation(), C(r[0], r[1], n));
 	}, !0), e.addEventListener("input", (e) => {
 		let t = e.target;
-		t.matches("[data-picture-zoom]") && (h = {
-			...h,
+		t.matches("[data-picture-zoom]") && (_ = {
+			..._,
 			zoom: Number(t.value)
-		}, v());
+		}, b());
 	}), e.addEventListener("change", async (e) => {
 		let t = e.target, n = t.matches("[data-picture-file]") ? t.files?.[0] : void 0;
 		if (!n) return;
 		t.value = "";
-		let { image: r, problem: i } = await c(n, Number(t.dataset.maxMb));
-		if (!r) return y(i);
-		b(r);
+		let { image: r, problem: i } = await u(n, Number(t.dataset.maxMb));
+		if (!r) return x(i);
+		S(r);
 	});
 }
 //#endregion
 //#region serve/web/assets/src/lib/spatial-nav.ts
-var w = 2, T = {
+var se = 2, w = {
 	left: !0,
 	right: !0,
 	up: !1,
 	down: !1
 };
-function E(e) {
+function T(e) {
 	return (e.left + e.right) / 2;
 }
-function D(e) {
+function E(e) {
 	return (e.top + e.bottom) / 2;
 }
-function ie(e, t) {
-	return t === "grid" ? !0 : t === "row" ? T[e] : !T[e];
+function ce(e, t) {
+	return t === "grid" ? !0 : t === "row" ? w[e] : !w[e];
 }
-function O(e, t, n) {
+function D(e, t, n) {
 	switch (n) {
-		case "right": return E(t) > E(e) + .5;
-		case "left": return E(t) < E(e) - .5;
-		case "down": return D(t) > D(e) + .5;
-		case "up": return D(t) < D(e) - .5;
+		case "right": return T(t) > T(e) + .5;
+		case "left": return T(t) < T(e) - .5;
+		case "down": return E(t) > E(e) + .5;
+		case "up": return E(t) < E(e) - .5;
 	}
 }
-function k(e, t, n) {
-	let r = Math.abs(E(t) - E(e)), i = Math.abs(D(t) - D(e));
-	return (T[n] ? r : i) + w * (T[n] ? i : r);
+function O(e, t, n) {
+	let r = Math.abs(T(t) - T(e)), i = Math.abs(E(t) - E(e));
+	return (w[n] ? r : i) + se * (w[n] ? i : r);
 }
-function ae(e, t, n, r) {
-	if (!ie(n, r)) return null;
+function le(e, t, n, r) {
+	if (!ce(n, r)) return null;
 	let i = e.find((e) => e.id === t);
 	if (!i) return null;
 	let a = null, o = Infinity;
 	for (let r of e) {
-		if (r.id === t || !O(i.rect, r.rect, n)) continue;
-		let e = k(i.rect, r.rect, n);
+		if (r.id === t || !D(i.rect, r.rect, n)) continue;
+		let e = O(i.rect, r.rect, n);
 		e < o && (o = e, a = r.id);
 	}
 	return a;
 }
-function oe(e, t, n) {
+function ue(e, t, n) {
 	let r = null, i = Infinity;
 	for (let a of e) {
-		if (!O(t, a.rect, n)) continue;
-		let e = k(t, a.rect, n);
+		if (!D(t, a.rect, n)) continue;
+		let e = O(t, a.rect, n);
 		e < i && (i = e, r = a.id);
 	}
 	return r;
 }
-function se(e, t) {
+function de(e, t) {
 	let n = null, r = Infinity;
 	for (let i of e) {
-		let e = E(i.rect) - E(t), a = D(i.rect) - D(t), o = e * e + a * a;
+		let e = T(i.rect) - T(t), a = E(i.rect) - E(t), o = e * e + a * a;
 		o < r && (r = o, n = i.id);
 	}
 	return n;
 }
 //#endregion
 //#region serve/web/assets/src/lib/scene-nav.ts
-var ce = "(min-width: 1280px) and (pointer: fine)", le = "a[href], button:not([disabled]), [tabindex]:not([tabindex=\"-1\"]), [data-nav-item]";
-function ue(e) {
-	let t = /* @__PURE__ */ new WeakMap(), n = (n) => de(n, e, t), r = typeof window.matchMedia == "function" ? window.matchMedia(ce) : null, i = !1, a = () => {
+var fe = "(min-width: 1280px) and (pointer: fine)", pe = "a[href], button:not([disabled]), [tabindex]:not([tabindex=\"-1\"]), [data-nav-item]";
+function me(e) {
+	let t = /* @__PURE__ */ new WeakMap(), n = (n) => he(n, e, t), r = typeof window.matchMedia == "function" ? window.matchMedia(fe) : null, i = !1, a = () => {
 		let t = (r?.matches ?? !1) && e.active?.() !== !1;
 		t !== i && (i = t, t ? window.addEventListener("keydown", n, !0) : window.removeEventListener("keydown", n, !0));
 	};
@@ -292,8 +314,8 @@ function ue(e) {
 		r?.removeEventListener("change", a), i && window.removeEventListener("keydown", n, !0), i = !1;
 	};
 }
-function de(e, t, n) {
-	if (e.ctrlKey || e.metaKey || e.altKey || me()) return;
+function he(e, t, n) {
+	if (e.ctrlKey || e.metaKey || e.altKey || _e()) return;
 	let r = t.root();
 	if (!r) return;
 	let i = document.activeElement?.closest("[data-nav-region]") ?? null;
@@ -310,9 +332,9 @@ function de(e, t, n) {
 	}
 	if (W()) return;
 	let a = G(e);
-	a && fe(e, a, t, i, r, n);
+	a && k(e, a, t, i, r, n);
 }
-function fe(e, t, n, r, i, a) {
+function k(e, t, n, r, i, a) {
 	switch (t.type) {
 		case "back":
 			M(e, n, r, i, a);
@@ -335,7 +357,7 @@ function A(e, t, n, r, i, a) {
 		(!n || n === document.body) && P(e, t, i, a);
 		return;
 	}
-	let o = B(n), s = document.activeElement, c = o.indexOf(s), l = c === -1 ? null : ae(V(o), String(c), r, pe(n));
+	let o = B(n), s = document.activeElement, c = o.indexOf(s), l = c === -1 ? null : le(V(o), String(c), r, ge(n));
 	if (l !== null) {
 		L(o[Number(l)], n, t, a, "hover"), K(e);
 		return;
@@ -379,13 +401,13 @@ function F(e, t, n, r, i) {
 	}
 	let s = B(e);
 	if (s.length === 0) return;
-	let c = se(V(s), t);
+	let c = de(V(s), t);
 	c !== null && L(s[Number(c)], e, n, r, i);
 }
 function I(e, t, n, r) {
 	let i = Array.from(r.querySelectorAll("[data-nav-region]")).filter((t) => t !== e && U(t)), a = e.getAttribute(`data-nav-edge-${t}`);
 	if (a) return i.find((e) => e.dataset.navRegion === a) ?? null;
-	let o = oe(i.map((e, t) => ({
+	let o = ue(i.map((e, t) => ({
 		id: String(t),
 		rect: H(e)
 	})), n, t);
@@ -404,7 +426,7 @@ var R = {
 	bottom: 0
 }, z = "[role=\"tab\"][data-selected], [role=\"tab\"][data-state=\"active\"]";
 function B(e) {
-	return Array.from(e.querySelectorAll(le)).filter((t) => t.closest("[data-nav-region]") === e && t.getAttribute("role") !== "tabpanel" && !t.hasAttribute("data-nav-skip") && U(t));
+	return Array.from(e.querySelectorAll(pe)).filter((t) => t.closest("[data-nav-region]") === e && t.getAttribute("role") !== "tabpanel" && !t.hasAttribute("data-nav-skip") && U(t));
 }
 function V(e) {
 	return e.map((e, t) => ({
@@ -412,7 +434,7 @@ function V(e) {
 		rect: H(e)
 	}));
 }
-function pe(e) {
+function ge(e) {
 	let t = e.dataset.navLayout;
 	return t === "grid" || t === "row" ? t : "column";
 }
@@ -433,7 +455,7 @@ function W() {
 	let e = document.activeElement;
 	return e instanceof HTMLElement ? e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.tagName === "SELECT" || e.isContentEditable : !1;
 }
-function me() {
+function _e() {
 	return !!document.querySelector([
 		"[role=\"dialog\"][data-expanded]:not([data-nav-inline])",
 		"[role=\"menu\"][data-expanded]",
@@ -486,11 +508,11 @@ function K(e) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/audio-gate.ts
-var he = ["pointerdown", "keydown"], ge = class {
+var ve = ["pointerdown", "keydown"], ye = class {
 	ctx = null;
 	constructor(e, t) {
 		this.openContext = e;
-		for (let e of he) t.addEventListener(e, () => this.arm(), { capture: !0 });
+		for (let e of ve) t.addEventListener(e, () => this.arm(), { capture: !0 });
 	}
 	ready() {
 		let e = this.ctx;
@@ -499,7 +521,7 @@ var he = ["pointerdown", "keydown"], ge = class {
 	arm() {
 		this.ctx ||= this.openContext(), this.ctx?.state === "suspended" && this.ctx.resume();
 	}
-}, _e = {
+}, be = {
 	hover: {
 		shape: "sweep",
 		type: "triangle",
@@ -547,20 +569,20 @@ var he = ["pointerdown", "keydown"], ge = class {
 		gain: .1
 	}
 };
-function ve(e, t, n) {
+function xe(e, t, n) {
 	if (n <= 0) return;
-	let r = _e[t];
+	let r = be[t];
 	if (r.shape === "bell") {
-		be(e, r, n);
+		Ce(e, r, n);
 		return;
 	}
-	ye(e, r, n);
+	Se(e, r, n);
 }
-function ye(e, { type: t, from: n, to: r, dur: i, gain: a }, o) {
+function Se(e, { type: t, from: n, to: r, dur: i, gain: a }, o) {
 	let s = e.currentTime, c = e.createOscillator();
 	c.type = t, c.frequency.setValueAtTime(n, s), c.frequency.exponentialRampToValueAtTime(r, s + i), c.connect(q(e, a * o, s, .012, i)).connect(e.destination), c.start(s), c.stop(s + i + .02);
 }
-function be(e, { partials: t, dur: n, gain: r }, i) {
+function Ce(e, { partials: t, dur: n, gain: r }, i) {
 	let a = e.currentTime;
 	t.forEach((t, o) => {
 		let s = r * i * (o === 0 ? 1 : .45), c = n * (o === 0 ? 1 : .55), l = e.createOscillator();
@@ -573,64 +595,64 @@ function q(e, t, n, r, i) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/sfx-player.ts
-var xe = class {
-	constructor(e = Se()) {
+var we = class {
+	constructor(e = Te()) {
 		this.gate = e;
 	}
 	play(e, t) {
 		try {
 			let n = this.gate.ready();
-			n && ve(n, e, t);
+			n && xe(n, e, t);
 		} catch {}
 	}
 };
-function Se() {
-	return new ge(Ce, window);
+function Te() {
+	return new ye(Ee, window);
 }
-function Ce() {
+function Ee() {
 	let e = window.AudioContext ?? window.webkitAudioContext;
 	return e ? new e() : null;
 }
-function we() {
-	return new xe();
+function De() {
+	return new we();
 }
 //#endregion
 //#region serve/web/assets/src/lib/ui-store.ts
-var Te = "t20-ui";
+var Oe = "t20-ui";
 function J(e, t = globalThis.localStorage) {
-	t?.setItem(Te, JSON.stringify({ state: e }));
+	t?.setItem(Oe, JSON.stringify({ state: e }));
 }
-var Ee = 100;
-function Y(e) {
+var Y = 100;
+function X(e) {
 	if (e) try {
 		return JSON.parse(e).state;
 	} catch {
 		return;
 	}
 }
-function X(e) {
-	return Y(e)?.sfx === !0;
+function ke(e) {
+	return X(e)?.sfx === !0;
 }
-function De(e) {
-	return Oe(Y(e)?.volume);
+function Ae(e) {
+	return je(X(e)?.volume);
 }
-function Oe(e) {
-	return typeof e != "number" || Number.isNaN(e) ? Ee : Math.min(100, Math.max(0, Math.round(e)));
+function je(e) {
+	return typeof e != "number" || Number.isNaN(e) ? Y : Math.min(100, Math.max(0, Math.round(e)));
 }
 //#endregion
 //#region serve/web/assets/src/scene.ts
-function ke() {
+function Me() {
 	let e = globalThis.localStorage?.getItem("t20-ui") ?? null;
 	return {
-		som: X(e),
-		volume: De(e)
+		som: ke(e),
+		volume: Ae(e)
 	};
 }
-var Z = ke(), Ae = we();
+var Z = Me(), Ne = De();
 function Q(e) {
-	Z.som && (e === "hover" && window.matchMedia?.("(pointer: coarse)").matches || Ae.play(e, Z.volume / 100));
+	Z.som && (e === "hover" && window.matchMedia?.("(pointer: coarse)").matches || Ne.play(e, Z.volume / 100));
 }
-function je(e) {
+function Pe(e) {
 	if (e.hasAttribute("data-sheet")) return;
 	let t = document.querySelector(`[popovertarget="${e.id}"]`);
 	if (!t) return;
@@ -662,12 +684,12 @@ window.cena = {
 		return { ...Z };
 	},
 	cue: Q,
-	copyText: r,
-	framePicture: ne,
-	croppedPicture: re
-}, o(document), e(document), C(document), ee(document);
+	copyText: a,
+	framePicture: re,
+	croppedPicture: ie
+}, c(document), n(document), oe(document), te(document), e(), t();
 var $ = () => document.querySelector("[data-slot=\"scene-shell\"]");
-ue({
+me({
 	root: $,
 	onEscape: () => {
 		let e = $()?.dataset.voltar;
@@ -681,6 +703,6 @@ ue({
 });
 for (let e of ["beforetoggle", "toggle"]) document.addEventListener(e, (e) => {
 	let t = e.target;
-	t?.matches?.("[popover]") && e.newState === "open" && je(t);
+	t?.matches?.("[popover]") && e.newState === "open" && Pe(t);
 }, !0);
 //#endregion

@@ -1,4 +1,4 @@
-import { receiveCreatures } from '@/lib/creature-drop'
+import { receiveOnMap } from '@/lib/map-drop'
 import { DeskCamera, HINT_MS } from '@/lib/desk-camera'
 import { DeskDocks } from '@/lib/desk-docks'
 import { DeskGestures } from '@/lib/desk-gestures'
@@ -81,7 +81,7 @@ export class GmDesk {
     this.windows.listen()
     listenForPresets(this)
     const mark = document.querySelector<HTMLElement>('[data-creature-mark]')
-    if (mark) receiveCreatures(mark, (text) => this.camera.hint(text))
+    if (mark) receiveOnMap(mark, { takesCreatures: true, say: (text) => this.camera.hint(text) })
     this.fitToView()
     this.greetWindows()
   }
@@ -335,9 +335,13 @@ export class GmDesk {
     const target = event.target as Element
     if (!this.wide.matches) return
     const button = target.closest<HTMLElement>('[data-desk-do]')
-    // O ELO de quem também é página à parte abre o módulo daqui, e não a aba.
-    if (button?.matches('a')) event.preventDefault()
     const [act, id] = [button?.dataset.deskDo, button?.dataset.deskModule]
+    // O ELO de quem também é página à parte abre o módulo daqui, e não a aba. O que leva um pedido na query, com a página já em
+    // outra janela, vai até ela.
+    if (button?.matches('a')) {
+      if (id && this.windows.isAway(id) && (button as HTMLAnchorElement).search) return
+      event.preventDefault()
+    }
     if (act === 'in') this.camera.zoom(1.2)
     if (act === 'out') this.camera.zoom(1 / 1.2)
     if (act === 'reset') this.camera.zoomBack()
@@ -353,7 +357,8 @@ export class GmDesk {
     // O SINO fica à vista com as notificações na mesa, e aí ele as mostra em vez de abrir a gaveta.
     if (act === 'open' && id) {
       if (this.find(id)) this.reveal(id)
-      else this.open(id)
+      // O ícone abre e fecha; o elo pede o módulo à vista, e com ele já aberto não há o que fazer.
+      else if (!button?.matches('a') || this.opened !== id) this.open(id)
     }
     if (act === 'close') this.open(null)
   }

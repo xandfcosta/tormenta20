@@ -46,6 +46,8 @@ func (s Scene) TokenActionRoutes(r chi.Router) {
 	r.Post(base+"/voltar", s.gmBoardCommand(wasWhereForTokenBack))
 	r.Post(base+"/editar", s.gmBoardCommand(editsToken))
 	r.Post(base+"/remover", s.gmBoardCommand(removesToken))
+	r.Post(base+"/imagem", s.gmBoardCommand(choosesTokenImage))
+	r.Post(sessionPattern+"/tabuleiro/chao", s.gmBoardCommand(changesGround))
 }
 
 // toggleVisibility é o gesto da EMBOSCADA. Ele ALTERNA sobre o tabuleiro que a mutação leu, e por quê

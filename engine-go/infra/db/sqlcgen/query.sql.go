@@ -856,10 +856,13 @@ func (q *Queries) DeletePendingCharacterMigration(ctx context.Context, character
 }
 
 const deletePicturesNobodyShows = `-- name: DeletePicturesNobodyShows :exec
-DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures)
+DELETE FROM pictures WHERE pictures.id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures)
+  AND NOT EXISTS (SELECT 1 FROM open_boards b WHERE instr(b.state, pictures.id) > 0)
+  AND NOT EXISTS (SELECT 1 FROM campaign_places p WHERE instr(p.state, pictures.id) > 0)
 `
 
-// A que esta numa ficha ou numa conta a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
+// A que esta numa ficha ou numa conta a chave estrangeira segura. O tabuleiro e o lugar citam o id dentro do JSON, e o de outro
+// mestre pode mostrar a mesma imagem. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
 func (q *Queries) DeletePicturesNobodyShows(ctx context.Context) error {
 	_, err := q.exec(ctx, q.deletePicturesNobodyShowsStmt, deletePicturesNobodyShows)
 	return err
@@ -1122,6 +1125,20 @@ func (q *Queries) FirstLiveSessionForUser(ctx context.Context, userid int64) (Fi
 		&i.Sessionnumber,
 	)
 	return i, err
+}
+
+const forgetAccountPicture = `-- name: ForgetAccountPicture :exec
+DELETE FROM account_pictures WHERE userId = ? AND pictureId = ?
+`
+
+type ForgetAccountPictureParams struct {
+	Userid    int64  `json:"userid"`
+	Pictureid string `json:"pictureid"`
+}
+
+func (q *Queries) ForgetAccountPicture(ctx context.Context, arg ForgetAccountPictureParams) error {
+	_, err := q.exec(ctx, q.forgetAccountPictureStmt, forgetAccountPicture, arg.Userid, arg.Pictureid)
+	return err
 }
 
 const getAccountInvite = `-- name: GetAccountInvite :one
@@ -3589,6 +3606,58 @@ func (q *Queries) ListOpenBoards(ctx context.Context, sessionid int64) ([]ListOp
 	return items, nil
 }
 
+const listOpenBoardsCiting = `-- name: ListOpenBoardsCiting :many
+SELECT b.sessionId, b.boardId, CAST(json_extract(b.state, '$.place') AS TEXT) AS place, s.sessionNumber, c.name AS campaign
+FROM open_boards b
+JOIN sessions s ON s.id = b.sessionId
+JOIN campaigns c ON c.id = s.campaignId
+WHERE c.ownerId = ?1 AND instr(b.state, ?2) > 0
+ORDER BY b.sessionId, b.openSeq
+`
+
+type ListOpenBoardsCitingParams struct {
+	Ownerid   int64  `json:"ownerid"`
+	Pictureid string `json:"pictureid"`
+}
+
+type ListOpenBoardsCitingRow struct {
+	Sessionid     int64  `json:"sessionid"`
+	Boardid       string `json:"boardid"`
+	Place         string `json:"place"`
+	Sessionnumber int64  `json:"sessionnumber"`
+	Campaign      string `json:"campaign"`
+}
+
+// Os tabuleiros abertos, em qualquer sessao das campanhas do dono, que citam a imagem.
+func (q *Queries) ListOpenBoardsCiting(ctx context.Context, arg ListOpenBoardsCitingParams) ([]ListOpenBoardsCitingRow, error) {
+	rows, err := q.query(ctx, q.listOpenBoardsCitingStmt, listOpenBoardsCiting, arg.Ownerid, arg.Pictureid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenBoardsCitingRow{}
+	for rows.Next() {
+		var i ListOpenBoardsCitingRow
+		if err := rows.Scan(
+			&i.Sessionid,
+			&i.Boardid,
+			&i.Place,
+			&i.Sessionnumber,
+			&i.Campaign,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenBoardsOfCampaign = `-- name: ListOpenBoardsOfCampaign :many
 SELECT b.sessionId, b.boardId, b.state
 FROM open_boards b
@@ -3768,6 +3837,49 @@ func (q *Queries) ListPicturesByCharacters(ctx context.Context, ids []int64) ([]
 	for rows.Next() {
 		var i CharacterPicture
 		if err := rows.Scan(&i.Characterid, &i.Pictureid); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPlacesCiting = `-- name: ListPlacesCiting :many
+SELECT p.campaignId, p.name, c.name AS campaign
+FROM campaign_places p
+JOIN campaigns c ON c.id = p.campaignId
+WHERE c.ownerId = ?1 AND instr(p.state, ?2) > 0
+ORDER BY p.campaignId, p.name
+`
+
+type ListPlacesCitingParams struct {
+	Ownerid   int64  `json:"ownerid"`
+	Pictureid string `json:"pictureid"`
+}
+
+type ListPlacesCitingRow struct {
+	Campaignid int64  `json:"campaignid"`
+	Name       string `json:"name"`
+	Campaign   string `json:"campaign"`
+}
+
+// Os lugares guardados das campanhas do dono que citam a imagem.
+func (q *Queries) ListPlacesCiting(ctx context.Context, arg ListPlacesCitingParams) ([]ListPlacesCitingRow, error) {
+	rows, err := q.query(ctx, q.listPlacesCitingStmt, listPlacesCiting, arg.Ownerid, arg.Pictureid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPlacesCitingRow{}
+	for rows.Next() {
+		var i ListPlacesCitingRow
+		if err := rows.Scan(&i.Campaignid, &i.Name, &i.Campaign); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

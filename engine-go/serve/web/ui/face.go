@@ -9,6 +9,8 @@ type CharacterFace struct {
 	Gradient string
 	// Picture é o endereço da imagem, vazio com o monograma.
 	Picture string
+	// Glyph diz que ela é uma silhueta: cabe inteira, sobre a cor, em vez de cobrir a moldura.
+	Glyph bool
 }
 
 // FaceOf é o rosto de `name`, com a imagem `pictureID` quando ele tem uma.

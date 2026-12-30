@@ -227,6 +227,16 @@ html {
   .ground-wilds     { background: linear-gradient(160deg,#413726,#241f16 60%,#18140e); }
   .ground-crypt   { background: linear-gradient(160deg,#2b2a33,#181720 60%,#101017); }
   .ground-paper    { background: linear-gradient(160deg,#efe6cf,#ddd0b2 60%,#cbbc9a); }
+  /* Os chãos de TEXTURA: a cor média da foto, que é o que se vê até ela chegar. A foto vem do HTML (`.board-texture`), com o
+   * endereço versionado que a folha não sabe escrever. */
+  .ground-paving { background: #4a4534; }
+  .ground-tiles  { background: #262522; }
+  .ground-planks { background: #5a4a3b; }
+  .ground-grass  { background: #2c3520; }
+  .ground-dirt   { background: #5b5344; }
+  .ground-sand   { background: #6a5f49; }
+  .ground-rock   { background: #302f2b; }
+  .ground-snow   { background: #828a91; }
 
   /* O AMBIENTE é a camada entre o chão e as peças (ALE-188): a cripta tem o frio
    * roxo caindo do alto, a taverna tem a LAREIRA fora do centro e as pranchas do
@@ -254,6 +264,16 @@ html {
       repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 100%);
     background-size: var(--quadrado) var(--quadrado);
   }
+  /* A TEXTURA repete a cada seis casas e anda com a vista, como a grade. Escurecida porque o que se lê é o que está em cima:
+   * as peças, os avisos e o terreno pintado. */
+  .board-texture {
+    position: absolute;
+    inset: 0;
+    background-size: calc(var(--quadrado) * 6) auto;
+    background-position: calc(var(--vista-x) * -1) calc(var(--vista-y) * -1);
+    filter: brightness(0.62) saturate(0.7);
+    pointer-events: none;
+  }
   /* A grade COBRE A JANELA e desliza junto com ela (ALE-203). Ela é fundo da
    * CENA e não do plano, e a diferença é o que faz o plano ser infinito: dentro
    * do plano deslocado a grade cobriria só o retângulo de onde saiu, e arrastar
@@ -262,15 +282,18 @@ html {
    * Excalidraw usa, e é ele que dispensa desenhar o que não aparece. */
   /* SOBRE O MAPA DE FUNDO a grade é um fio claro com um escuro ao lado: o mapa é a imagem que o mestre quis, e um fio de
    * uma cor só some na neve ou na caverna. A força é dele (`--map-lines`). */
-  .board-mapped .board-grid {
+  .board-mapped .board-grid,
+  .board-textured .board-grid {
     background:
       linear-gradient(0deg, rgb(255 255 255 / 0.7) 0 1px, rgb(0 0 0 / 0.5) 1px 2px, transparent 2px),
       linear-gradient(90deg, rgb(255 255 255 / 0.7) 0 1px, rgb(0 0 0 / 0.5) 1px 2px, transparent 2px);
     background-size: var(--quadrado) var(--quadrado);
     opacity: var(--map-lines, 0.6);
   }
+  .board-textured:not(.board-mapped) .board-grid { opacity: 0.3; }
   .board-grid,
   .board-mapped .board-grid,
+  .board-textured .board-grid,
   .ground-paper .board-grid {
     background-position: calc(var(--vista-x) * -1) calc(var(--vista-y) * -1);
   }
@@ -558,7 +581,8 @@ html {
    * O matiz é NÚMERO calculado por nome, então não há classe do Tailwind para
    * ele — seriam 360 que o scanner nunca veria. Vem por variável de estilo. */
   .board-token,
-  .ds-turn-piece {
+  .ds-turn-piece,
+  .ds-library-disc {
     background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.30 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
     color: oklch(0.97 0.01 85);
   }
@@ -605,6 +629,14 @@ html {
     border-radius: inherit;
     object-fit: cover;
     pointer-events: none;
+  }
+  /* A SILHUETA cabe inteira, e o que se vê atrás dela é a cor da peça. */
+  .board-face[data-glyph] {
+    inset: 9%;
+    width: 82%;
+    height: 82%;
+    border-radius: 0;
+    object-fit: contain;
   }
   .board-monogram {
     font-weight: 700;
