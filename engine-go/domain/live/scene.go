@@ -210,13 +210,13 @@ func RefreshTurn(st *SessionRuntimeState) {
 	st.Scene.Bleeding = nil
 }
 
-// actionsLeft escreve o que ainda cabe no turno.
+// ActionsLeft escreve o que ainda cabe no turno.
 //
 // A frase diz a CONSEQUÊNCIA e não o mecanismo: com a padrão de pé e a de
 // movimento gasta, ainda dá para andar — "você pode trocar sua ação padrão por
 // uma ação de movimento" (p233) —, e um "padrão" seco leria como "só atacar"
 // para quem está decidindo se a criatura escapa do fogo.
-func (s *Scene) actionsLeft() string {
+func (s *Scene) ActionsLeft() string {
 	extra := ""
 	if s.ExtraMovementLeft {
 		extra = " e movimento extra"

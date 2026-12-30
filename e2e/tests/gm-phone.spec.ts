@@ -42,9 +42,10 @@ test('o Mais leva ao que se usa menos, e fechar volta para onde o mestre estava'
 
   const more = page.getByRole('region', { name: 'Mais superfícies' })
   await bar(page).getByRole('button', { name: 'Mais' }).click()
-  for (const name of ['Cena', 'Elenco', 'Perigos', 'Biblioteca', 'Notas']) {
-    await expect(more.getByRole('button', { name }), `o Mais não tem ${name}`).toBeVisible()
-  }
+  await expect(more.getByRole('button'), 'a Cena, que é a que mais se procura ali, vem primeiro').toHaveText(['Cena', 'Elenco', 'Perigos', 'Biblioteca', 'Notas'])
+  const next = page.locator('#table-commands').getByRole('button', { name: /^Próximo/ })
+  const [sheet, turn] = [await more.boundingBox(), await next.boundingBox()]
+  expect(sheet && turn && sheet.y + sheet.height <= turn.y, `o Mais cobre a vez: ${JSON.stringify({ sheet, turn })}`).toBeTruthy()
   await expect(more.getByRole('link', { name: 'Tela da mesa' })).toBeVisible()
 
   await more.getByRole('button', { name: 'Elenco' }).click()
@@ -99,4 +100,26 @@ test('os elos de dentro da mesa levam à superfície, e não a outra aba', async
   await expect(surface(page, 'Grupo'), 'o painel da sessão não levou ao Grupo').toBeVisible()
   await expect(surface(page, 'Sessão 1'), 'o painel ficou por cima do Grupo').toBeHidden()
   expect(context.pages()).toHaveLength(1)
+})
+
+test('a linha de quem age diz o que resta da vez, e reiniciar o combate pergunta antes', async ({ page, table }) => {
+  await onThePhone(page, table, { inTurn: true, combatants: { 'Ogro do E2E': 30 } })
+  const queue = surface(page, 'Fila')
+  await expect(queue.locator('[aria-current="true"]')).toContainText('padrão e movimento')
+
+  await bar(page).getByRole('button', { name: 'Mais' }).click()
+  await page.getByRole('region', { name: 'Mais superfícies' }).getByRole('button', { name: 'Cena' }).click()
+  await surface(page, 'Cena').getByRole('button', { name: 'Reiniciar o combate' }).click()
+  const ask = page.getByRole('dialog', { name: 'Reiniciar o combate?' })
+  await ask.getByRole('button', { name: 'Cancelar' }).click()
+  await bar(page).getByRole('button', { name: 'Fila' }).click()
+  await expect(queue.getByRole('button', { name: 'Abrir Ogro do E2E' }), 'cancelar esvaziou a fila').toBeVisible()
+
+  await bar(page).getByRole('button', { name: 'Mais' }).click()
+  await page.getByRole('region', { name: 'Mais superfícies' }).getByRole('button', { name: 'Cena' }).click()
+  await surface(page, 'Cena').getByRole('button', { name: 'Reiniciar o combate' }).click()
+  await ask.getByRole('button', { name: 'Reiniciar o combate' }).click()
+  await expect(ask).toBeHidden()
+  await bar(page).getByRole('button', { name: 'Fila' }).click()
+  await expect(queue.getByText('A fila está vazia.')).toBeVisible()
 })
