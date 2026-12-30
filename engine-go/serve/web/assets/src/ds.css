@@ -3240,6 +3240,16 @@
     padding: 0;
     overflow: visible;
   }
+  /* Os aliados do Estandarte vão em duas colunas, e o nome comprido quebra a linha. */
+  .ds-strike[data-banner] .ds-strike-foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ds-strike[data-banner] .ds-strike-foot > .ds-button {
+    height: auto;
+    padding: 0.25rem 0.5rem;
+    white-space: normal;
+  }
   .ds-strike-open:focus-visible {
     outline: 2px solid var(--ds-action);
     outline-offset: 2px;
@@ -3267,16 +3277,6 @@
      * volta a ser só o selo. */
     .ds-board-card[data-move-card] .ds-move-summary {
       display: none;
-    }
-    /* Os aliados do Estandarte vão em duas colunas, e o nome comprido quebra a linha. */
-    .ds-strike[data-banner] .ds-strike-foot {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .ds-strike[data-banner] .ds-strike-foot > .ds-button {
-      height: auto;
-      padding: 0.25rem 0.5rem;
-      white-space: normal;
     }
   }
   /* NO DESKTOP O CARTÃO FLUTUA sobre a mesa, e não empurra as superfícies para
@@ -4593,6 +4593,10 @@
     .ds-request > [data-attack] :is(.ds-verdicts, .ds-strike-foot) > .ds-button {
       flex: 1;
       height: 3rem;
+    }
+    .ds-request > [data-banner] .ds-strike-foot > .ds-button {
+      justify-self: stretch;
+      min-height: 2.75rem;
     }
     .ds-duel-said {
       display: flex;
