@@ -6,19 +6,16 @@
  */
 import { openPicture, writePicture } from './picture-file'
 
-/** O maior lado que se guarda: 42 casas no zoom máximo, e o maior quadrado que o canvas do iPhone desenha. */
-const KEPT_SIDE = 4096
-
 /** O que o campo conta à cena: a frase para o cartão, e a imagem quando ela está pronta. */
 export type MapRead = { note: string; name?: string; picture?: string }
 
 /**
  * O tamanho em que o mapa se guarda, com a proporção dele. O que já cabe fica como está.
  *
- *   keptSize(8192, 4096) // { width: 4096, height: 2048 }
+ *   keptSize(8192, 4096, 4096) // { width: 4096, height: 2048 }
  */
-export function keptSize(width: number, height: number): { width: number; height: number } {
-  const scale = Math.min(1, KEPT_SIDE / Math.max(width, height))
+export function keptSize(width: number, height: number, maxSide: number): { width: number; height: number } {
+  const scale = Math.min(1, maxSide / Math.max(width, height))
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
 }
 
@@ -31,15 +28,15 @@ function withinCeiling(canvas: HTMLCanvasElement, ceiling: number): string {
   return ''
 }
 
-async function readMap(file: File, maxMb: number, ceiling: number): Promise<MapRead> {
-  const { image, problem } = await openPicture(file, maxMb)
+async function readMap(file: File, limits: { maxMb: number; maxSide: number; maxBytes: number }): Promise<MapRead> {
+  const { image, problem } = await openPicture(file, limits.maxMb)
   if (!image) return { note: problem }
-  const canvas = Object.assign(document.createElement('canvas'), keptSize(image.naturalWidth, image.naturalHeight))
+  const canvas = Object.assign(document.createElement('canvas'), keptSize(image.naturalWidth, image.naturalHeight, limits.maxSide))
   const pen = canvas.getContext('2d')
   if (!pen) return { note: 'Este navegador não conseguiu preparar o mapa.' }
   pen.imageSmoothingQuality = 'high'
   pen.drawImage(image, 0, 0, canvas.width, canvas.height)
-  const picture = withinCeiling(canvas, ceiling)
+  const picture = withinCeiling(canvas, limits.maxBytes)
   if (!picture) return { note: `“${file.name}” continua grande demais depois de reduzido. Envie um mapa menor.` }
   return { note: 'Enviando o mapa…', name: file.name, picture }
 }
@@ -54,6 +51,7 @@ export function attachMapUpload(root: Document): void {
     chooser.value = ''
     const tell = (read: MapRead) => chooser.dispatchEvent(new CustomEvent<MapRead>('map-read', { detail: read }))
     tell({ note: 'Preparando o mapa…' })
-    tell(await readMap(file, Number(chooser.dataset.maxMb), Number(chooser.dataset.maxBytes)))
+    const { maxMb, maxSide, maxBytes } = chooser.dataset
+    tell(await readMap(file, { maxMb: Number(maxMb), maxSide: Number(maxSide), maxBytes: Number(maxBytes) }))
   })
 }

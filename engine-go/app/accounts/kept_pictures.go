@@ -16,7 +16,7 @@ import (
 //
 //	id, err := commands.KeepPicture(ctx, gm, "moinho.png", uploaded)
 func (c Commands) KeepPicture(ctx context.Context, userID int64, file string, content []byte) (string, error) {
-	kept, err := picture.Check(content, picture.MaxMapBytes)
+	kept, err := pictures.Accept(content, picture.MaxMapBytes)
 	if err != nil {
 		return "", err
 	}
@@ -30,7 +30,11 @@ func (c Commands) KeepPicture(ctx context.Context, userID int64, file string, co
 		}
 		return nil
 	})
-	return kept.ID, err
+	if err != nil {
+		return "", err
+	}
+	c.pictureKept()
+	return kept.ID, nil
 }
 
 // Pictures são as imagens da conta, da última enviada para a primeira.

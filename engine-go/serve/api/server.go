@@ -12,6 +12,7 @@ import (
 	"t20engine/app/character"
 	"t20engine/app/combat"
 	"t20engine/app/initiative"
+	"t20engine/app/pictures"
 	"t20engine/app/rest"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
@@ -55,10 +56,12 @@ type Server struct {
 	// gestureTx é a transação do comando, uma para o servidor inteiro: todo caso de uso que grava a recebe, e o
 	// que o servidor lê fora de comando pede a ela o caderno, que é o do pool de leitura.
 	gestureTx journal.GestureTx
-	catalogs  *engine.Catalogs       // nulo só na bancada que o desliga de propósito
-	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
-	boards    *boards.Store          // os tabuleiros táticos vivos por sessão
-	presence  *live.PresenceRegistry // quem está online em cada sala
+	// pictureVersions faz as versões menores das imagens, em segundo plano.
+	pictureVersions *pictures.Versions
+	catalogs        *engine.Catalogs       // nulo só na bancada que o desliga de propósito
+	sessions        *session.Store         // a fila e a cena de cada sessão, em memória
+	boards          *boards.Store          // os tabuleiros táticos vivos por sessão
+	presence        *live.PresenceRegistry // quem está online em cada sala
 	// bus é o barramento: o que acontece numa mesa vira notícia tipada, e quem
 	// desenha cena escuta.
 	bus  *events.Bus
@@ -228,8 +231,8 @@ func newServer(
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
 		cfg:                cfg, pools: pools, catalogs: catalogs, backupWhen: backupWhen,
-		gestureTx: gestureTx,
-		log:       slog.Default(),
+		gestureTx: gestureTx, pictureVersions: pictures.NewVersions(gestureTx),
+		log: slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),

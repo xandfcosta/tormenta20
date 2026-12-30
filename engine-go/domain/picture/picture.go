@@ -18,11 +18,25 @@ const (
 	MaxMapBytes       = 6 << 20
 )
 
+// MaxSide é o maior lado do que se guarda, em pontos: 42 casas no zoom máximo, e o maior quadrado que o canvas do iPhone
+// desenha.
+const MaxSide = 4096
+
+// VersionWidths são as larguras em que cada imagem da conta também se guarda, para a tela baixar só o que o zoom mostra: a
+// da lista, a do mapa afastado e a do zoom comum. Só as menores que a original existem.
+var VersionWidths = []int{256, 1024, 2048}
+
+// ThumbnailWidth é a versão que uma lista mostra.
+const ThumbnailWidth = 256
+
+// WebP é o formato em que tudo se guarda.
+const WebP = "image/webp"
+
 // MaxUploadMB é o maior arquivo que a tela deixa escolher.
 const MaxUploadMB = 10
 
 // ErrNotAPicture é o arquivo que não é de um dos formatos aceitos, seja qual for o nome ou o tipo que ele diz ter.
-var ErrNotAPicture = errors.New("o arquivo não é uma imagem: envie JPG, PNG ou WebP")
+var ErrNotAPicture = errors.New("o arquivo não é uma imagem, ou veio quebrado: escolha outro")
 
 // Picture é uma imagem conferida, pronta para guardar.
 type Picture struct {
@@ -55,7 +69,7 @@ func mediaTypeOf(content []byte) (string, bool) {
 	case bytes.HasPrefix(content, []byte("\x89PNG\r\n\x1a\n")):
 		return "image/png", true
 	case len(content) >= 12 && string(content[:4]) == "RIFF" && string(content[8:12]) == "WEBP":
-		return "image/webp", true
+		return WebP, true
 	}
 	return "", false
 }

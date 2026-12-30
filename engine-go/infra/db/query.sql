@@ -825,3 +825,17 @@ SELECT pictureId, name FROM account_pictures WHERE userId = ? ORDER BY rowid DES
 
 -- name: AccountKeepsPicture :one
 SELECT EXISTS (SELECT 1 FROM account_pictures WHERE userId = ? AND pictureId = ?);
+
+-- name: NextPictureWithoutVersions :one
+-- So as das contas: a do personagem ja nasce pequena.
+SELECT id, content FROM pictures
+WHERE id IN (SELECT pictureId FROM account_pictures) AND id NOT IN (SELECT pictureId FROM versioned_pictures) LIMIT 1;
+
+-- name: InsertPictureVersion :exec
+INSERT INTO picture_versions (pictureId, width, content) VALUES (?, ?, ?) ON CONFLICT (pictureId, width) DO NOTHING;
+
+-- name: MarkPictureVersionsMade :exec
+INSERT INTO versioned_pictures (pictureId) VALUES (?) ON CONFLICT (pictureId) DO NOTHING;
+
+-- name: GetPictureVersion :one
+SELECT content FROM picture_versions WHERE pictureId = ? AND width = ? LIMIT 1;

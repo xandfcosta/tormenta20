@@ -58,8 +58,8 @@ templ pictureDialog(v View) {
 					Aproximar
 					<input type="range" data-picture-zoom min="1" max="4" step="0.05" value="1"/>
 				</label>
-				<input type="file" id="picture-file" data-picture-file data-max-mb={ fmt.Sprint(picture.MaxUploadMB) } accept="image/jpeg,image/png,image/webp" hidden/>
-				<p class="ds-help">{ fmt.Sprintf("Arraste a imagem para enquadrar. JPG, PNG ou WebP, até %d MB.", picture.MaxUploadMB) }</p>
+				<input type="file" id="picture-file" data-picture-file data-max-mb={ fmt.Sprint(picture.MaxUploadMB) } accept="image/*" hidden/>
+				<p class="ds-help">{ fmt.Sprintf("Arraste a imagem para enquadrar. Qualquer formato, até %d MB.", picture.MaxUploadMB) }</p>
 				<p class="ds-alert" role="status" data-picture-problem hidden></p>
 			</div>
 		}

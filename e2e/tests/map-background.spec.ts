@@ -57,12 +57,15 @@ test('o mestre envia um mapa, encaixa na grade, e o encaixe fica gravado', async
 
     await chooser.setInputFiles({ name: 'moinho.png', mimeType: 'image/png', buffer: await aWideMap(page) })
     await expect(card.getByText('16 casas · 24 m')).toBeVisible()
-    const kept = await mapImage(page).evaluate(async (node) => {
-      const image = node as HTMLImageElement
-      await image.decode()
-      return [image.naturalWidth, image.naturalHeight]
-    })
-    expect(kept, 'o navegador reduz antes de enviar, com a proporção').toEqual([4096, 2048])
+    const pixelsAt = (address: 'src' | 'currentSrc') =>
+      mapImage(page).evaluate(async (node, which) => {
+        const answer = await fetch((node as HTMLImageElement)[which])
+        const served = await createImageBitmap(await answer.blob())
+        return [served.width, served.height]
+      }, address)
+    expect(await pixelsAt('src'), 'o navegador reduz antes de enviar, com a proporção').toEqual([4096, 2048])
+    // O mapa ocupa 704px na tela: a versão que o navegador escolhe é a de 1024, quando o servidor acaba de fazê-la.
+    await expect.poll(() => pixelsAt('currentSrc'), { timeout: 15_000 }).toEqual([1024, 512])
 
     // ARRASTAR: duas casas e meia para a direita, uma para baixo.
     const square = 44

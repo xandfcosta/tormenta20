@@ -15,9 +15,16 @@ import (
 templ boardMap(v BoardView) {
 	if v.Map != nil {
 		<div class="board-plane board-plane-ground">
-			<div class="board-map"><img src={ v.Map.Address } alt="" draggable="false"/></div>
+			<div class="board-map">
+				@mapImage(*v.Map)
+			</div>
 		</div>
 	}
+}
+
+// mapImage é a imagem na versão que o zoom pede: o `sizes` diz ao navegador a largura em que ela aparece.
+templ mapImage(m mapView) {
+	<img src={ m.Address } srcset={ m.Versions } sizes={ m.shownWidth() } data-attr:sizes="`${Math.ceil($map_width * $square)}px`" alt="" draggable="false"/>
 }
 
 // mapFrame é a moldura de encaixar o mapa na grade: arrastar move, e o canto estica. A imagem de dentro é invisível, e está
@@ -37,7 +44,7 @@ templ mapFrame(v BoardView) {
 				data-on:keydown={ nudgesTheMap }
 				data-on:keyup={ sendsNudge(v) }
 			>
-				<img src={ v.Map.Address } alt="" draggable="false"/>
+				@mapImage(*v.Map)
 				<span class="board-map-corner" aria-hidden="true" title="Arraste para mudar a largura" data-on:pointerdown={ takesTheMapCorner }></span>
 			</div>
 		</div>
@@ -64,14 +71,15 @@ templ mapCard(v BoardView) {
 }
 
 templ mapChoice(v BoardView) {
-	<p class="ds-help">{ fmt.Sprintf("A imagem fica debaixo da grade. JPG, PNG ou WebP, até %d MB.", picture.MaxUploadMB) }</p>
+	<p class="ds-help">{ fmt.Sprintf("A imagem fica debaixo da grade. Qualquer formato, até %d MB.", picture.MaxUploadMB) }</p>
 	<input
 		type="file"
 		id="map-file"
 		data-map-file
 		data-max-mb={ fmt.Sprint(picture.MaxUploadMB) }
 		data-max-bytes={ fmt.Sprint(picture.MaxMapBytes) }
-		accept="image/jpeg,image/png,image/webp"
+		data-max-side={ fmt.Sprint(picture.MaxSide) }
+		accept="image/*"
 		hidden
 		data-on:map-read={ sendsTheMap(v) }
 	/>
@@ -80,7 +88,7 @@ templ mapChoice(v BoardView) {
 		<div class="ds-map-kept" role="group" aria-label="Suas imagens">
 			for _, kept := range v.KeptMaps {
 				<button type="button" title={ kept.Name } aria-label={ "Usar " + kept.Name } data-on:click={ usesKeptMap(v, kept.ID) }>
-					<img src={ routes.Picture(kept.ID) } alt="" loading="lazy"/>
+					<img src={ routes.PictureVersion(kept.ID, picture.ThumbnailWidth) } alt="" loading="lazy"/>
 					<span>{ kept.Name }</span>
 				</button>
 			}

@@ -14,7 +14,7 @@ import (
 func TestTheTurnStripShowsTheCharacterPicture(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
-	setsThePicture(t, f, f.player, f.charID, jpegNamed("arcanista"))
+	setsThePicture(t, f, f.player, f.charID, pictureNamed(t, "arcanista"))
 	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "{}")
 	onStrip := regexp.MustCompile(`class="ds-turn-piece"[^>]*>\s*<img class="ds-face" src="/imagens/`)
 	for name, who := range map[string]int64{"mestre": f.gm, "jogador": f.player} {
@@ -30,7 +30,7 @@ func TestTheTokenShowsTheCharacterPictureAndTheHiddenOneDoesNotLeakIt(t *testing
 		f := newSceneFixture(t)
 		f.scene(t)
 		f.seedOpenBoard(t, "stone")
-		setsThePicture(t, f, f.player, f.charID, jpegNamed("arcanista"))
+		setsThePicture(t, f, f.player, f.charID, pictureNamed(t, "arcanista"))
 		entry := entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Arcanista")
 		for _, token := range []board.BoardToken{
 			{Label: "Arcanista", Kind: "character", X: 1, Y: 1, Footprint: 1, EntryID: &entry, Hidden: hidden},

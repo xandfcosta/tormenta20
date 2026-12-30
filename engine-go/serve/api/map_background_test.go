@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image/color"
 	"net/http"
 	"strings"
 	"testing"
@@ -63,12 +64,12 @@ func TestTheGmPutsFitsAndRemovesAMap(t *testing.T) {
 	f := newSceneFixture(t)
 	for name, on := range f.mapSurfaces(t) {
 		t.Run(name, func(t *testing.T) {
-			address := f.putsTheUploadedMap(t, on, "casa-do-moinho.png", jpegNamed("moinho "+name))
+			address := f.putsTheUploadedMap(t, on, "casa-do-moinho.png", pictureNamed(t, "moinho "+name))
 			placed := on.board().Background
 			if placed == nil || placed.X != 4 || placed.Y != -3 {
 				t.Fatalf("o mapa enviado não foi posto na casa do pedido: %+v", placed)
 			}
-			if served := f.requests(t, f.gm, http.MethodGet, address, ""); served.Body.String() != jpegNamed("moinho "+name) {
+			if served := f.requests(t, f.gm, http.MethodGet, address, ""); served.Body.String() != pictureNamed(t, "moinho "+name) {
 				t.Errorf("a imagem do mapa voltou %d", served.Code)
 			}
 
@@ -101,9 +102,10 @@ func TestTheMapIsRefusedWithTheReason(t *testing.T) {
 	f := newSceneFixture(t)
 	for name, on := range f.mapSurfaces(t) {
 		for body, want := range map[string]string{
-			mapUpload(t, "mapa.pdf", "%PDF-1.7"):                                          "não é uma imagem",
-			mapUpload(t, "mapa.jpg", jpegNamed(strings.Repeat("x", picture.MaxMapBytes))): "o máximo são",
-			`{"kept":"` + strings.Repeat("a", 64) + `"}`:                                  "não está na sua conta",
+			mapUpload(t, "mapa.pdf", "%PDF-1.7"):                                              "não é uma imagem",
+			mapUpload(t, "mapa.jpg", "\xff\xd8\xff"+strings.Repeat("x", picture.MaxMapBytes)): "o máximo são",
+			mapUpload(t, "imenso.webp", pictureOf(t, picture.MaxSide+2, color.RGBA{A: 255})):  "o máximo são 4096 de lado",
+			`{"kept":"` + strings.Repeat("a", 64) + `"}`:                                      "não está na sua conta",
 			`{}`: "não chegou",
 		} {
 			if answer := f.posts(t, f.gm, on.gesture(""), body); !strings.Contains(answer, want) {
@@ -120,7 +122,7 @@ func TestTheMapIsRefusedWithTheReason(t *testing.T) {
 func TestTheMapBelongsToTheGm(t *testing.T) {
 	f := newSceneFixture(t)
 	on := f.mapSurfaces(t)["mesa"]
-	address := f.putsTheUploadedMap(t, on, "moinho.png", jpegNamed("moinho"))
+	address := f.putsTheUploadedMap(t, on, "moinho.png", pictureNamed(t, "moinho"))
 	seen := f.requests(t, f.player, http.MethodGet, on.page, "").Body.String()
 	if !strings.Contains(seen, address) {
 		t.Error("o jogador não vê o mapa de fundo")
@@ -149,9 +151,9 @@ func TestTheMapBelongsToTheGm(t *testing.T) {
 func TestTheCleanupKeepsTheAccountPictures(t *testing.T) {
 	f := newSceneFixture(t)
 	on := f.mapSurfaces(t)["mesa"]
-	address := f.putsTheUploadedMap(t, on, "moinho.png", jpegNamed("moinho"))
+	address := f.putsTheUploadedMap(t, on, "moinho.png", pictureNamed(t, "moinho"))
 	f.posts(t, f.gm, on.gesture("/tirar"), "{}")
-	if shown := setsThePicture(t, f, f.player, f.charID, jpegNamed("arcanista")); !pictureAddress.MatchString(shown) {
+	if shown := setsThePicture(t, f, f.player, f.charID, pictureNamed(t, "arcanista")); !pictureAddress.MatchString(shown) {
 		t.Fatal("a imagem do personagem não entrou; a limpeza não rodou")
 	}
 	if code := f.requests(t, f.gm, http.MethodGet, address, "").Code; code != http.StatusOK {

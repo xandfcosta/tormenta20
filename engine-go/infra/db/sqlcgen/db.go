@@ -177,6 +177,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getPictureStmt, err = db.PrepareContext(ctx, getPicture); err != nil {
 		return nil, fmt.Errorf("error preparing query GetPicture: %w", err)
 	}
+	if q.getPictureVersionStmt, err = db.PrepareContext(ctx, getPictureVersion); err != nil {
+		return nil, fmt.Errorf("error preparing query GetPictureVersion: %w", err)
+	}
 	if q.getSessionStmt, err = db.PrepareContext(ctx, getSession); err != nil {
 		return nil, fmt.Errorf("error preparing query GetSession: %w", err)
 	}
@@ -197,6 +200,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertPictureStmt, err = db.PrepareContext(ctx, insertPicture); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertPicture: %w", err)
+	}
+	if q.insertPictureVersionStmt, err = db.PrepareContext(ctx, insertPictureVersion); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertPictureVersion: %w", err)
 	}
 	if q.isCampaignMemberStmt, err = db.PrepareContext(ctx, isCampaignMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCampaignMember: %w", err)
@@ -392,6 +398,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.markAccountDeletedStmt, err = db.PrepareContext(ctx, markAccountDeleted); err != nil {
 		return nil, fmt.Errorf("error preparing query MarkAccountDeleted: %w", err)
+	}
+	if q.markPictureVersionsMadeStmt, err = db.PrepareContext(ctx, markPictureVersionsMade); err != nil {
+		return nil, fmt.Errorf("error preparing query MarkPictureVersionsMade: %w", err)
+	}
+	if q.nextPictureWithoutVersionsStmt, err = db.PrepareContext(ctx, nextPictureWithoutVersions); err != nil {
+		return nil, fmt.Errorf("error preparing query NextPictureWithoutVersions: %w", err)
 	}
 	if q.openBoardAtTheEndStmt, err = db.PrepareContext(ctx, openBoardAtTheEnd); err != nil {
 		return nil, fmt.Errorf("error preparing query OpenBoardAtTheEnd: %w", err)
@@ -722,6 +734,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getPictureStmt: %w", cerr)
 		}
 	}
+	if q.getPictureVersionStmt != nil {
+		if cerr := q.getPictureVersionStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getPictureVersionStmt: %w", cerr)
+		}
+	}
 	if q.getSessionStmt != nil {
 		if cerr := q.getSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getSessionStmt: %w", cerr)
@@ -755,6 +772,11 @@ func (q *Queries) Close() error {
 	if q.insertPictureStmt != nil {
 		if cerr := q.insertPictureStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertPictureStmt: %w", cerr)
+		}
+	}
+	if q.insertPictureVersionStmt != nil {
+		if cerr := q.insertPictureVersionStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertPictureVersionStmt: %w", cerr)
 		}
 	}
 	if q.isCampaignMemberStmt != nil {
@@ -1082,6 +1104,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing markAccountDeletedStmt: %w", cerr)
 		}
 	}
+	if q.markPictureVersionsMadeStmt != nil {
+		if cerr := q.markPictureVersionsMadeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing markPictureVersionsMadeStmt: %w", cerr)
+		}
+	}
+	if q.nextPictureWithoutVersionsStmt != nil {
+		if cerr := q.nextPictureWithoutVersionsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing nextPictureWithoutVersionsStmt: %w", cerr)
+		}
+	}
 	if q.openBoardAtTheEndStmt != nil {
 		if cerr := q.openBoardAtTheEndStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing openBoardAtTheEndStmt: %w", cerr)
@@ -1287,6 +1319,7 @@ type Queries struct {
 	getItemStmt                            *sql.Stmt
 	getPasswordResetStmt                   *sql.Stmt
 	getPictureStmt                         *sql.Stmt
+	getPictureVersionStmt                  *sql.Stmt
 	getSessionStmt                         *sql.Stmt
 	hasLiveSessionForCharacterStmt         *sql.Stmt
 	hasPlayerPcStmt                        *sql.Stmt
@@ -1294,6 +1327,7 @@ type Queries struct {
 	improvementChoicesOfItemStmt           *sql.Stmt
 	insertDeskPresetStmt                   *sql.Stmt
 	insertPictureStmt                      *sql.Stmt
+	insertPictureVersionStmt               *sql.Stmt
 	isCampaignMemberStmt                   *sql.Stmt
 	isCharacterMemberStmt                  *sql.Stmt
 	itemChoicesOfCharactersStmt            *sql.Stmt
@@ -1359,6 +1393,8 @@ type Queries struct {
 	listUsersWithCountsStmt                *sql.Stmt
 	liveSessionsForUserStmt                *sql.Stmt
 	markAccountDeletedStmt                 *sql.Stmt
+	markPictureVersionsMadeStmt            *sql.Stmt
+	nextPictureWithoutVersionsStmt         *sql.Stmt
 	openBoardAtTheEndStmt                  *sql.Stmt
 	oversizedWeaponsOfCharactersStmt       *sql.Stmt
 	ownsAnyCharacterStmt                   *sql.Stmt
@@ -1439,6 +1475,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getItemStmt:                            q.getItemStmt,
 		getPasswordResetStmt:                   q.getPasswordResetStmt,
 		getPictureStmt:                         q.getPictureStmt,
+		getPictureVersionStmt:                  q.getPictureVersionStmt,
 		getSessionStmt:                         q.getSessionStmt,
 		hasLiveSessionForCharacterStmt:         q.hasLiveSessionForCharacterStmt,
 		hasPlayerPcStmt:                        q.hasPlayerPcStmt,
@@ -1446,6 +1483,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		improvementChoicesOfItemStmt:           q.improvementChoicesOfItemStmt,
 		insertDeskPresetStmt:                   q.insertDeskPresetStmt,
 		insertPictureStmt:                      q.insertPictureStmt,
+		insertPictureVersionStmt:               q.insertPictureVersionStmt,
 		isCampaignMemberStmt:                   q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                  q.isCharacterMemberStmt,
 		itemChoicesOfCharactersStmt:            q.itemChoicesOfCharactersStmt,
@@ -1511,6 +1549,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listUsersWithCountsStmt:                q.listUsersWithCountsStmt,
 		liveSessionsForUserStmt:                q.liveSessionsForUserStmt,
 		markAccountDeletedStmt:                 q.markAccountDeletedStmt,
+		markPictureVersionsMadeStmt:            q.markPictureVersionsMadeStmt,
+		nextPictureWithoutVersionsStmt:         q.nextPictureWithoutVersionsStmt,
 		openBoardAtTheEndStmt:                  q.openBoardAtTheEndStmt,
 		oversizedWeaponsOfCharactersStmt:       q.oversizedWeaponsOfCharactersStmt,
 		ownsAnyCharacterStmt:                   q.ownsAnyCharacterStmt,

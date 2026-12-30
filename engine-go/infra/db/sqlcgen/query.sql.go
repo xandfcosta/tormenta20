@@ -1462,6 +1462,22 @@ func (q *Queries) GetPicture(ctx context.Context, id string) (Picture, error) {
 	return i, err
 }
 
+const getPictureVersion = `-- name: GetPictureVersion :one
+SELECT content FROM picture_versions WHERE pictureId = ? AND width = ? LIMIT 1
+`
+
+type GetPictureVersionParams struct {
+	Pictureid string `json:"pictureid"`
+	Width     int64  `json:"width"`
+}
+
+func (q *Queries) GetPictureVersion(ctx context.Context, arg GetPictureVersionParams) ([]byte, error) {
+	row := q.queryRow(ctx, q.getPictureVersionStmt, getPictureVersion, arg.Pictureid, arg.Width)
+	var content []byte
+	err := row.Scan(&content)
+	return content, err
+}
+
 const getSession = `-- name: GetSession :one
 SELECT id, campaignid, title, sessionnumber, notes, status, startedat, endedat, createdat, updatedat, runtimestate FROM sessions WHERE id = ? LIMIT 1
 `
@@ -1637,6 +1653,21 @@ type InsertPictureParams struct {
 // O id e o conteudo: a que ja existe e a mesma imagem.
 func (q *Queries) InsertPicture(ctx context.Context, arg InsertPictureParams) error {
 	_, err := q.exec(ctx, q.insertPictureStmt, insertPicture, arg.ID, arg.Mediatype, arg.Content)
+	return err
+}
+
+const insertPictureVersion = `-- name: InsertPictureVersion :exec
+INSERT INTO picture_versions (pictureId, width, content) VALUES (?, ?, ?) ON CONFLICT (pictureId, width) DO NOTHING
+`
+
+type InsertPictureVersionParams struct {
+	Pictureid string `json:"pictureid"`
+	Width     int64  `json:"width"`
+	Content   []byte `json:"content"`
+}
+
+func (q *Queries) InsertPictureVersion(ctx context.Context, arg InsertPictureVersionParams) error {
+	_, err := q.exec(ctx, q.insertPictureVersionStmt, insertPictureVersion, arg.Pictureid, arg.Width, arg.Content)
 	return err
 }
 
@@ -4157,6 +4188,33 @@ func (q *Queries) MarkAccountDeleted(ctx context.Context, arg MarkAccountDeleted
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const markPictureVersionsMade = `-- name: MarkPictureVersionsMade :exec
+INSERT INTO versioned_pictures (pictureId) VALUES (?) ON CONFLICT (pictureId) DO NOTHING
+`
+
+func (q *Queries) MarkPictureVersionsMade(ctx context.Context, pictureid string) error {
+	_, err := q.exec(ctx, q.markPictureVersionsMadeStmt, markPictureVersionsMade, pictureid)
+	return err
+}
+
+const nextPictureWithoutVersions = `-- name: NextPictureWithoutVersions :one
+SELECT id, content FROM pictures
+WHERE id IN (SELECT pictureId FROM account_pictures) AND id NOT IN (SELECT pictureId FROM versioned_pictures) LIMIT 1
+`
+
+type NextPictureWithoutVersionsRow struct {
+	ID      string `json:"id"`
+	Content []byte `json:"content"`
+}
+
+// So as das contas: a do personagem ja nasce pequena.
+func (q *Queries) NextPictureWithoutVersions(ctx context.Context) (NextPictureWithoutVersionsRow, error) {
+	row := q.queryRow(ctx, q.nextPictureWithoutVersionsStmt, nextPictureWithoutVersions)
+	var i NextPictureWithoutVersionsRow
+	err := row.Scan(&i.ID, &i.Content)
+	return i, err
 }
 
 const openBoardAtTheEnd = `-- name: OpenBoardAtTheEnd :one

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -23,7 +24,9 @@ import (
 
 // mapView é o mapa pronto para desenhar.
 type mapView struct {
-	Address string
+	// Address é a original, e Versions, o `srcset`: o navegador baixa a menor que ainda fica nítida na largura mostrada.
+	Address  string
+	Versions string
 	board.MapFit
 }
 
@@ -31,8 +34,17 @@ func mapViewOf(background *board.MapBackground) *mapView {
 	if background == nil {
 		return nil
 	}
-	return &mapView{Address: routes.Picture(background.PictureID), MapFit: background.MapFit}
+	versions := make([]string, 0, len(picture.VersionWidths)+1)
+	for _, width := range picture.VersionWidths {
+		versions = append(versions, fmt.Sprintf("%s %dw", routes.PictureVersion(background.PictureID, width), width))
+	}
+	original := routes.Picture(background.PictureID)
+	versions = append(versions, fmt.Sprintf("%s %dw", original, picture.MaxSide))
+	return &mapView{Address: original, Versions: strings.Join(versions, ", "), MapFit: background.MapFit}
 }
+
+// shownWidth é a largura do mapa ao abrir, para o navegador escolher a versão antes de os sinais ligarem.
+func (m mapView) shownWidth() string { return fmt.Sprintf("%.0fpx", m.Width*DefaultSquare) }
 
 // maxMapRequest é o teto do corpo do pedido: a imagem no teto, em base64, com folga para o resto.
 const maxMapRequest = 2 * picture.MaxMapBytes
