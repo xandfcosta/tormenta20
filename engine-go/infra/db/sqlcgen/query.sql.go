@@ -142,8 +142,9 @@ func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
 }
 
 const callerCharacterInCampaign = `-- name: CallerCharacterInCampaign :one
-SELECT ch.id, ch.name, ch.level FROM campaign_members m
+SELECT ch.id, ch.name, ch.level, COALESCE(cp.pictureId, '') AS picture FROM campaign_members m
 JOIN characters ch ON ch.id = m.characterId
+LEFT JOIN character_pictures cp ON cp.characterId = ch.id
 WHERE m.campaignId = ? AND ch.ownerId = ? LIMIT 1
 `
 
@@ -153,15 +154,21 @@ type CallerCharacterInCampaignParams struct {
 }
 
 type CallerCharacterInCampaignRow struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Level int64  `json:"level"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Level   int64  `json:"level"`
+	Picture string `json:"picture"`
 }
 
 func (q *Queries) CallerCharacterInCampaign(ctx context.Context, arg CallerCharacterInCampaignParams) (CallerCharacterInCampaignRow, error) {
 	row := q.queryRow(ctx, q.callerCharacterInCampaignStmt, callerCharacterInCampaign, arg.Campaignid, arg.Ownerid)
 	var i CallerCharacterInCampaignRow
-	err := row.Scan(&i.ID, &i.Name, &i.Level)
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Level,
+		&i.Picture,
+	)
 	return i, err
 }
 
@@ -1418,6 +1425,17 @@ func (q *Queries) GetPasswordReset(ctx context.Context, token string) (PasswordR
 	return i, err
 }
 
+const getPicture = `-- name: GetPicture :one
+SELECT id, mediatype, content FROM pictures WHERE id = ? LIMIT 1
+`
+
+func (q *Queries) GetPicture(ctx context.Context, id string) (Picture, error) {
+	row := q.queryRow(ctx, q.getPictureStmt, getPicture, id)
+	var i Picture
+	err := row.Scan(&i.ID, &i.Mediatype, &i.Content)
+	return i, err
+}
+
 const getSession = `-- name: GetSession :one
 SELECT id, campaignid, title, sessionnumber, notes, status, startedat, endedat, createdat, updatedat, runtimestate FROM sessions WHERE id = ? LIMIT 1
 `
@@ -1578,6 +1596,22 @@ func (q *Queries) InsertDeskPreset(ctx context.Context, arg InsertDeskPresetPara
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const insertPicture = `-- name: InsertPicture :exec
+INSERT INTO pictures (id, mediaType, content) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING
+`
+
+type InsertPictureParams struct {
+	ID        string `json:"id"`
+	Mediatype string `json:"mediatype"`
+	Content   []byte `json:"content"`
+}
+
+// O id e o conteudo: a que ja existe e a mesma imagem.
+func (q *Queries) InsertPicture(ctx context.Context, arg InsertPictureParams) error {
+	_, err := q.exec(ctx, q.insertPictureStmt, insertPicture, arg.ID, arg.Mediatype, arg.Content)
+	return err
 }
 
 const isCampaignMember = `-- name: IsCampaignMember :one
@@ -3281,9 +3315,10 @@ const listMembers = `-- name: ListMembers :many
 SELECT m.id, m.campaignId, m.characterId, m.addedAt,
        ch.ownerId AS charOwnerId,
        ch.name AS charName, ch.level AS charLevel,
-       COALESCE(u.name, '') AS playerName
+       COALESCE(u.name, '') AS playerName, COALESCE(cp.pictureId, '') AS picture
 FROM campaign_members m JOIN characters ch ON ch.id = m.characterId
 LEFT JOIN users u ON u.id = ch.ownerId
+LEFT JOIN character_pictures cp ON cp.characterId = ch.id
 WHERE m.campaignId = ? ORDER BY m.addedAt ASC
 `
 
@@ -3296,6 +3331,7 @@ type ListMembersRow struct {
 	Charname    string `json:"charname"`
 	Charlevel   int64  `json:"charlevel"`
 	Playername  string `json:"playername"`
+	Picture     string `json:"picture"`
 }
 
 // campaign members (B.4)
@@ -3321,6 +3357,7 @@ func (q *Queries) ListMembers(ctx context.Context, campaignid int64) ([]ListMemb
 			&i.Charname,
 			&i.Charlevel,
 			&i.Playername,
+			&i.Picture,
 		); err != nil {
 			return nil, err
 		}
@@ -3590,6 +3627,43 @@ func (q *Queries) ListPendingCharacterMigrations(ctx context.Context) ([]int64, 
 			return nil, err
 		}
 		items = append(items, characterid)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPicturesByCharacters = `-- name: ListPicturesByCharacters :many
+SELECT characterid, pictureid FROM character_pictures WHERE characterId IN (/*SLICE:ids*/?)
+`
+
+func (q *Queries) ListPicturesByCharacters(ctx context.Context, ids []int64) ([]CharacterPicture, error) {
+	query := listPicturesByCharacters
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.query(ctx, nil, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CharacterPicture{}
+	for rows.Next() {
+		var i CharacterPicture
+		if err := rows.Scan(&i.Characterid, &i.Pictureid); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

@@ -54,6 +54,19 @@ const LeaveBackup = "/admin/backup/sair"
 // cena; quem o cita é o seletor de modo, que mora numa cena.
 const ColorMode = "/modo"
 
+// Pictures é onde se servem as imagens enviadas; o endereço de uma é o `Picture`.
+const Pictures = "/imagens/"
+
+// Picture é o endereço da imagem `id`, e vazio sem imagem: quem desenha põe o monograma.
+//
+//	routes.Picture("9f86d0…")  // "/imagens/9f86d0…"
+func Picture(id string) string {
+	if id == "" {
+		return ""
+	}
+	return Pictures + id
+}
+
 // Book é a cena que abre o PDF do livro.
 //
 // Ela é citada pela Mesa, que monta o botão de sair para o livro. O endereço é a

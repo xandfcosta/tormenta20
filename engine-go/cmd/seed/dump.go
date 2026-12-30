@@ -40,6 +40,9 @@ var dumpTables = []string{
 	"campaigns",
 	"characters",
 	"character_races",
+	// Depois de `characters`, pela FK, e a imagem antes de quem a mostra.
+	"pictures",
+	"character_pictures",
 	// Depois de `characters`, pela FK: os poderes concedidos do devoto, que a semente marca.
 	"character_granted_powers",
 	"character_expertises",
@@ -138,6 +141,9 @@ func dumpTable(b *strings.Builder, database *sql.DB, table string) error {
 			switch {
 			case cols[i] == "passwordHash":
 				lits[i] = quote(devPasswordHash)
+			case table == "pictures" && cols[i] == "content":
+				// Os bytes da imagem não são texto: entre aspas, o SQL deixaria de ser UTF-8.
+				lits[i] = fmt.Sprintf("X'%x'", v)
 			case table == "facts" && cols[i] == "payload":
 				payload, err := seedTimestampsIn(v)
 				if err != nil {

@@ -192,6 +192,8 @@ type boardToken struct {
 	ObjectHp string
 	// Monogram, Instancia e Matiz: a cor é da ESPÉCIE e o número é da INSTÂNCIA.
 	Monogram string
+	// Picture é o endereço da imagem do personagem desta peça, vazio com o monograma (`showPictures`).
+	Picture  string
 	Instance string
 	Hue      int
 	// OnTurn acende o anel dourado, o MESMO sinal que a fila usa: duas cores para

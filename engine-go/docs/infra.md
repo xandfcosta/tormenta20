@@ -214,6 +214,16 @@ query string. A queda do cliente vem do `r.Context()` cancelado, não de batida.
 **Nenhum estado vive só no fio. Campo que outro arquivo precisa preencher para
 o recurso existir é recurso que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
 
+## A imagem enviada é uma linha do banco, e o endereço dela é o conteúdo
+
+`pictures` guarda os bytes pelo SHA-256 deles, e `GET /imagens/{id}` os serve a quem
+entrou, com cache para sempre: trocar a imagem troca o endereço. Quem confere o formato,
+pelos bytes e não pelo que o navegador declarou, é o `picture.Check`; o recorte e a redução
+são da ilha `lib/picture-crop.ts`. O porquê está no
+[ADR 0020](../../adr/0020-a-imagem-enviada-mora-no-banco.md).
+
+O comando que usa uma imagem a guarda com `pictures.Keep`, na transação dele.
+
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 
 O `events.Bus` entrega, dentro do processo, O QUÊ mudou numa mesa, não só QUE

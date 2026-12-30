@@ -562,6 +562,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **crachá** | `badge` | `TestTheTypeBadgeTogglesWithoutNavigating`, e o `ds.Badge`. **A grafia é `badge` e não `chip`**: a folha de especificação do grimório chamava o bloco de "Chip" enquanto o servidor já escrevia `badgeOn`/`toggleBadge` para a mesma pílula — dois nomes para um conceito, que é o que esta coluna existe para impedir |
 | **gaveta** | `drawer` | e2e `a recuperação sai da fileira quando o palco é baixo` (a do palco), `CreatureFilters` (a dos filtros do Bestiário) |
 | **área** (de transferência) | `clipboard` | e2e `colar põe outro igual no centro da vista` |
+| **imagem** (do personagem) | `picture`, `PictureSet`, `pictures` | O quadrado que o dono põe na ficha no lugar do **monograma**, e que a **peça** dele mostra no mapa e na faixa de turnos. **Não é o retrato**, que é a ficha inteira gravada no meio da linha do tempo |
 | **monograma** | `monogram`, `.monograma` | `TestTheMonogramComesFromTheKindAndTheNumberBecomesASeal` |
 | **matiz** | `hue` | `TestTheHueOfANameNeverChanges` |
 | **sobrecarga** | `overload` | `TestOverloadPenalizesDisplacementAndArmorExpertises` |

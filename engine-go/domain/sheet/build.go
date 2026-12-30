@@ -35,6 +35,9 @@ func Assemble(state *CharacterState, campaign CampaignContext) (CharacterDTO, er
 	for _, power := range state.GrantedPowers {
 		dto.GodPowers = append(dto.GodPowers, power.PowerID)
 	}
+	if state.Picture != nil {
+		dto.Picture = *state.Picture
+	}
 	dto.Classes, dto.Training = ClassesFrom(state.LevelChoices), trainingInForce(state.Training)
 	for _, e := range state.Expertises {
 		dto.Expertises = append(dto.Expertises, ExpertiseDTO{

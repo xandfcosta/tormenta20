@@ -7,6 +7,7 @@ import (
 	"t20engine/app/boards"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
 
 	"fmt"
@@ -381,6 +382,10 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	} else {
 		view.Endless = endlessStripOf(st, mine)
 	}
+	pictures := s.piecePictures(ctx, st)
+	for i := range view.Endless {
+		view.Endless[i].Picture = pictures[view.Endless[i].EntryID]
+	}
 	withSheetState(&view, st, conditions)
 	view.sheets = sheets
 	view.Bleeding = bleedingPromptOf(st, role, mine)
@@ -443,6 +448,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	view.Board = boardViewOf(
 		scene, st, health, turnCombatant(st), viewer, mine, campaignID, sessionID,
 	)
+	view.Board.showPictures(pictures)
 	view.Board.Lens = inLens
 	view.Board.HiddenTokens = hidden
 	// A BARRA DE ABAS é a lista dos abertos, redigida pelo papel de
@@ -526,6 +532,7 @@ func (s Scene) tableRoster(
 			CharacterID: m.Characterid,
 			Name:        m.Charname,
 			Initials:    ui.Monogram(m.Charname),
+			Picture:     routes.Picture(m.Picture),
 			Defense:     sheets.memberDefense(m.Characterid),
 			Level:       m.Charlevel,
 			Classes:     s.tableClasses(ctx, m.Characterid),

@@ -222,7 +222,9 @@ templ tempestadeParty(v View) {
 			@ds.List("Grupo", strconv.Itoa(len(v.Group))) {
 				for _, m := range v.Group {
 					<div class="ds-row ds-party-row">
-						<span class="ds-avatar" aria-hidden="true" style={ "background: " + ui.NameGradient(m.Name) }>{ m.Initials }</span>
+						<span class="ds-avatar" aria-hidden="true" style={ "background: " + ui.NameGradient(m.Name) }>
+							@ds.Face(m.Picture, m.Initials)
+						</span>
 						<div class="ds-party-body">
 							<div class="ds-row-title">
 								if m.Presence != nil {

@@ -162,7 +162,7 @@ templ planToken(v BoardView, p boardToken) {
 			templ.KV("board-token-object", p.IsObject),
 			templ.KV("board-token-hidden", p.Hidden) }
 	>
-		<span class="board-monogram">{ p.Monogram }</span>
+		@tokenFace(p)
 		if p.Instance != "" {
 			// O selo é TEXTO e não só cor: "eu ataco o Zumbi 3" precisa de
 			// resposta num relance inclusive para quem não distingue matiz.
@@ -199,7 +199,7 @@ templ originGhost(p boardToken) {
 		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) }
 		class="board-token board-token-ghost"
 	>
-		<span class="board-monogram">{ p.Monogram }</span>
+		@tokenFace(p)
 		if p.Instance != "" {
 			<span class="board-seal">{ p.Instance }</span>
 		}
@@ -854,4 +854,13 @@ templ movePreview(v BoardView) {
 			</g>
 		}
 	</svg>
+}
+
+// tokenFace é o meio da peça: a imagem do personagem, ou o monograma. O `alt` é vazio porque o nome da peça já diz quem é.
+templ tokenFace(p boardToken) {
+	if p.Picture != "" {
+		<img class="board-face" src={ p.Picture } alt="" draggable="false"/>
+	} else {
+		<span class="board-monogram">{ p.Monogram }</span>
+	}
 }

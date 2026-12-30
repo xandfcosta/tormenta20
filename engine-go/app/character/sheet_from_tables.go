@@ -97,6 +97,12 @@ func sheetsWithPools(
 			})
 		},
 		func() error {
+			found, err := q.ListPicturesByCharacters(ctx, ids)
+			return readEach("a imagem", found, err, func(row sqlcgen.CharacterPicture) {
+				read.sheet(row.Characterid).Picture = &row.Pictureid
+			})
+		},
+		func() error {
 			found, err := q.ListRacesByCharacters(ctx, ids)
 			return readEach("as raças", found, err, func(row sqlcgen.CharacterRace) {
 				s := read.sheet(row.Characterid)

@@ -555,6 +555,16 @@ html {
    * quebrado". */
   .board-token-object { border-radius: calc(var(--quadrado) * 0.08); }
 
+  /* A imagem cobre a peça inteira; o selo e a barra de vida, que vêm depois no HTML, ficam por cima. */
+  .board-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    pointer-events: none;
+  }
   .board-monogram {
     font-weight: 700;
     font-size: calc(var(--quadrado) * 0.34);

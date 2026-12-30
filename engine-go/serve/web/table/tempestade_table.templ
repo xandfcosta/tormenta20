@@ -3,6 +3,7 @@ package table
 import (
 	"fmt"
 
+	"t20engine/serve/web/ds"
 	"t20engine/serve/web/sheetui"
 	"t20engine/serve/web/ui"
 )
@@ -145,7 +146,7 @@ templ endlessStrip(v View) {
 					title={ turnHint(p) }
 				>
 					<span class="ds-turn-piece" aria-hidden="true" style={ fmt.Sprintf("--matiz:%d;", p.Piece.Hue) }>
-						{ p.Piece.Monogram }
+						@ds.Face(p.Picture, p.Piece.Monogram)
 						if p.Piece.Instance != "" {
 							<span class="ds-turn-copy">{ p.Piece.Instance }</span>
 						}

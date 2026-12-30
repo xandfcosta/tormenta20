@@ -416,7 +416,7 @@ func TestTheTurnStripShowsHitPointsOnlyToTheGm(t *testing.T) {
 		}
 	}
 	// O ogro, o Arcanista e o segundo zumbi, com o número da cópia no selo.
-	want := []string{"OC", "AR", "ZU 2"}
+	want := []string{"OC", "AR", "ZU2"}
 	if len(gmPieces) < len(want) || !slices.Equal(gmPieces[:len(want)], want) || !slices.Equal(gmPieces, playerPieces) {
 		t.Errorf("as peças são %q no mestre e %q no jogador, e deviam começar por %q nos dois", gmPieces, playerPieces, want)
 	}
