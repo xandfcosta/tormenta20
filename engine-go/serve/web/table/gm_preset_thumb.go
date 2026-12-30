@@ -33,7 +33,7 @@ func (r presetRect) iconPlace() string {
 	return fmt.Sprintf("translate(%g %g) scale(%g)", r.X+(r.W-side)/2, r.Y+(r.H-side)/2, side/24)
 }
 
-func thumbOf(v View, layout account.DeskLayout) presetThumb {
+func thumbOf(layout account.DeskLayout) presetThumb {
 	left, top, right, bottom := layout.Bounds()
 	scale := max((right-left)/thumbWide, (bottom-top)/thumbTall)
 	w, h := thumbWide*scale, thumbTall*scale
@@ -66,7 +66,7 @@ func thumbOf(v View, layout account.DeskLayout) presetThumb {
 		}
 	}
 	icons := map[string]string{}
-	for _, module := range gmModules(v) {
+	for _, module := range gmModules {
 		icons[module.ID] = module.Icon
 	}
 	for _, m := range layout.Modules {

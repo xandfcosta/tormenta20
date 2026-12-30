@@ -1,6 +1,7 @@
 package table
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,7 +19,7 @@ templ gmDesk(v View) {
 		@gmDock(v, dockLeft)
 		<div class="ds-gm-grid" data-desk>
 			<div class="ds-desk-world" data-desk-world>
-				for _, module := range gmModules(v) {
+				for _, module := range gmModules {
 					@gmDeskModule(v, module)
 				}
 				<div class="ds-desk-ghost" data-desk-ghost hidden></div>
@@ -47,7 +48,7 @@ templ gmDesk(v View) {
 // Remendo de região DENTRO de um `data-ignore-morph` também é recusado: o que muda num ícone vem por sinal (o sino).
 templ gmDock(v View, side gmDockSide) {
 	<div id={ "gm-dock-" + side.ID } class="ds-dock" data-dock={ side.ID } role="group" aria-label={ "Módulos " + side.Name } data-ignore-morph>
-		for _, module := range gmDockedAt(v, side) {
+		for _, module := range gmDockedAt(side) {
 			<span data-dock-item={ module.ID } hidden?={ module.OnDesk }>
 				if module.ID == inboxModule {
 					@gmBell(requestsWaiting(v))
@@ -80,7 +81,7 @@ templ gmDeskModule(v View, m gmModule) {
 			{ surfaceShown(m.Surface)... }
 		}
 	>
-		if m.Spot == spotMore {
+		if slices.Contains(moreSurfaces, m.ID) {
 			@gmSurfaceHead(m)
 		}
 		<div class="ds-desk-head">
@@ -96,7 +97,7 @@ templ gmDeskModule(v View, m gmModule) {
 			@ds.IconButton(ds.ButtonGhost, "X", "Fechar: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "close", "data-when": "open"})
 			@ds.IconButton(ds.ButtonGhost, "X", "Tirar da mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "remove", "data-desk-module": m.ID, "data-when": "placed"})
 		</div>
-		@m.Body
+		@m.Body(v)
 		<span class="ds-desk-size" data-desk-size title="Mudar o tamanho" aria-hidden="true"></span>
 	</section>
 }
@@ -139,7 +140,7 @@ templ gmDeskMap() {
 templ gmModulesMenu(v View) {
 	<section id="gm-modules" popover class="ds-gm-menu-pop ds-gm-side-menu ds-gm-modules" aria-label="Módulos">
 		<p class="ds-help">Pôr na mesa, ou prender numa borda ou barra</p>
-		for _, module := range gmModules(v) {
+		for _, module := range gmModules {
 			<div data-module-row={ module.ID }>
 				@ui.Icon(module.Icon, "ds-icon")
 				<span>{ module.Label }</span>

@@ -9,19 +9,19 @@ import (
 // gmSurfaceBar é a barra de baixo do celular: o que o mestre mais usa, e o Mais com o resto.
 templ gmSurfaceBar(v View) {
 	<nav class="ds-session-nav ds-gm-nav" aria-label="Superfícies do mestre">
-		for _, m := range gmSurfacesAt(v, spotBar) {
+		for _, m := range gmModulesNamed(barSurfaces) {
 			<button type="button" { surfaceMark(m.Surface)... } data-on:click={ picksGmSurface(m) }>
 				@ui.Icon(m.Icon, "ds-icon")
 				{ m.Label }
 			</button>
 		}
-		<button type="button" popovertarget={ moreSurfaces } aria-current="false" data-attr:aria-current={ moreMark(v) }>
+		<button type="button" popovertarget={ moreSheet } aria-current="false" data-attr:aria-current={ moreMark() }>
 			@ui.Icon("Ellipsis", "ds-icon")
 			Mais
 		</button>
 	</nav>
-	<section id={ moreSurfaces } popover data-sheet class="ds-gm-more" aria-label="Mais superfícies">
-		for _, m := range gmSurfacesAt(v, spotMore) {
+	<section id={ moreSheet } popover data-sheet class="ds-gm-more" aria-label="Mais superfícies">
+		for _, m := range gmModulesNamed(moreSurfaces) {
 			<button type="button" data-on:click={ picksGmSurface(m) }>
 				@ui.Icon(m.Icon, "ds-icon")
 				{ m.Label }

@@ -43,7 +43,7 @@ templ gmPresetCard(v View, preset account.DeskPreset, number int) {
 				aria-keyshortcuts={ "Alt+" + strconv.Itoa(number) }
 			}
 		>
-			@gmPresetThumb(thumbOf(v, preset.Layout))
+			@gmPresetThumb(thumbOf(preset.Layout))
 			<strong>
 				<span>{ preset.Name }</span>
 				if number <= 9 {

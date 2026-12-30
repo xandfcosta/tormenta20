@@ -3730,6 +3730,8 @@
   .ds-gm-more {
     position: fixed;
     inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom)) 0;
+    /* Acima da linha do turno, que tem altura variável. Sem âncora no navegador, ela fica sobre a barra só. */
+    bottom: anchor(--gm-turn top, calc(3.5rem + env(safe-area-inset-bottom)));
     width: auto;
     margin: 0;
     padding: 0.75rem;
@@ -3773,6 +3775,9 @@
   .ds-gm-surface-head > h2 {
     font-size: var(--ds-t-md);
     font-weight: 700;
+  }
+  .ds-gm-turn:has(> .ds-gm-turn-strip, > .ds-gm-starts) {
+    anchor-name: --gm-turn;
   }
   .ds-gm-turn-strip {
     flex: 1;
