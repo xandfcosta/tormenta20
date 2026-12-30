@@ -46,6 +46,9 @@ export class DeskCamera {
     return this.destination ?? this.at
   }
 
+  /** O zoom que a cena já sabe: ela mede de novo só quando ele muda, e não a cada passo da câmera. */
+  private told = 0
+
   draw(): void {
     const { x, y, z } = this.at
     this.world.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${z})`
@@ -58,6 +61,9 @@ export class DeskCamera {
       percent.setAttribute('aria-label', `Zoom da mesa: ${Math.round(z * 100)}%. Voltar a 100%`)
     }
     this.drawMinimap()
+    if (z === this.told) return
+    this.told = z
+    this.world.dispatchEvent(new CustomEvent('desk-zoomed', { bubbles: true }))
   }
 
   private drawMinimap(): void {

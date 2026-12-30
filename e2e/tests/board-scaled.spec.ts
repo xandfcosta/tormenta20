@@ -72,3 +72,20 @@ test('andar e aproximar o mapa com a mesa encolhida seguem o ponteiro', async ({
   await expect.poll(async () => (await measured(page)).square).toBeGreaterThan(panned.square)
   expect(under(await measured(page)), 'aproximar tirou a casa de debaixo do ponteiro').toBeCloseTo(under(panned), 1)
 })
+
+test('a mesa ampliada pede o mapa de fundo numa versão maior', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true })
+  await page.getByRole('button', { name: 'Mapa de fundo' }).click()
+  const map = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 })
+    return canvas.toDataURL('image/png')
+  })
+  await page
+    .locator('[data-map-file]')
+    .setInputFiles({ name: 'moinho.png', mimeType: 'image/png', buffer: Buffer.from(map.split(',')[1], 'base64') })
+  const chosen = () =>
+    page.locator('.board-map > img').first().evaluate((node) => new URL((node as HTMLImageElement).currentSrc).search)
+  await expect.poll(chosen, 'a 100%, o mapa de 704px').toBe('?largura=1024')
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Aproximar a mesa' }).click()
+  await expect.poll(chosen, 'a 173%, o mapa de 1217px').toBe('?largura=2048')
+})

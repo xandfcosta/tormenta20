@@ -11,7 +11,7 @@ import (
 
 // mapSignals nascem com a página, e a cena os reescreve com o encaixe gravado (`mapFitSignals`). O `map_card` é o cartão
 // aberto, e com um mapa posto é também o modo de encaixar.
-const mapSignals = "map_card: false, map_note: '', map_x: 0, map_y: 0, map_width: 1, map_lines: 0, map_hold: '', map_grab_x: 0, map_grab_y: 0"
+const mapSignals = "map_card: false, map_note: '', map_x: 0, map_y: 0, map_width: 1, map_lines: 0, map_hold: '', map_grab_x: 0, map_grab_y: 0, map_scale: 1"
 
 // mapFitSignals é o encaixe gravado. O Datastar o reaplica só quando ele muda: o remendo de outro gesto que chegue no meio
 // do arrasto traz o mesmo valor, e não puxa o mapa de volta.
@@ -86,3 +86,10 @@ func usesKeptMap(v BoardView, pictureID string) string {
 
 // opensMapCard abre e fecha o cartão. A ferramenta volta ao repouso: a moldura fica por cima do mapa e tomaria o clique dela.
 const opensMapCard = "$map_card = !$map_card; $map_note = ''; $command_error = ''; $tool = ''; $gm_terrain_open = false"
+
+// measuresTheScale guarda a escala da cena num sinal: a mesa infinita a muda sem passar pelos sinais, e avisa pelo
+// `desk-zoomed`.
+const measuresTheScale = "$map_scale = " + sceneScale
+
+// shownMapWidth é a largura do mapa na TELA, pela qual o navegador escolhe a versão da imagem.
+const shownMapWidth = "`${Math.ceil($map_width * $square * $map_scale)}px`"

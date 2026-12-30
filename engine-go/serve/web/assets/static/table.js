@@ -465,11 +465,12 @@ var me = class {
 	get resting() {
 		return this.destination ?? this.at;
 	}
+	told = 0;
 	draw() {
 		let { x: e, y: t, z: n } = this.at;
 		this.world.style.transform = `translate(${Math.round(e)}px, ${Math.round(t)}px) scale(${n})`, this.desk.style.setProperty("--desk-cell", `${44 * n}px`), this.desk.style.setProperty("--desk-x", `${e + 8 / 2 * n}px`), this.desk.style.setProperty("--desk-y", `${t + 8 / 2 * n}px`);
 		let r = this.desk.querySelector("[data-desk-do=\"reset\"]");
-		r && (r.textContent = `${Math.round(n * 100)}%`, r.setAttribute("aria-label", `Zoom da mesa: ${Math.round(n * 100)}%. Voltar a 100%`)), this.drawMinimap();
+		r && (r.textContent = `${Math.round(n * 100)}%`, r.setAttribute("aria-label", `Zoom da mesa: ${Math.round(n * 100)}%. Voltar a 100%`)), this.drawMinimap(), n !== this.told && (this.told = n, this.world.dispatchEvent(new CustomEvent("desk-zoomed", { bubbles: !0 })));
 	}
 	drawMinimap() {
 		let e = this.desk.querySelector("[data-desk-mini]");
