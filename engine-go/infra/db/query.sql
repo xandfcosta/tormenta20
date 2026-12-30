@@ -804,6 +804,10 @@ ORDER BY t.position;
 -- O id e o conteudo: a que ja existe e a mesma imagem.
 INSERT INTO pictures (id, mediaType, content) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING;
 
+-- name: DeletePicturesNobodyShows :exec
+-- A que esta numa ficha a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
+DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures);
+
 -- name: GetPicture :one
 SELECT * FROM pictures WHERE id = ? LIMIT 1;
 

@@ -839,6 +839,16 @@ func (q *Queries) DeletePendingCharacterMigration(ctx context.Context, character
 	return err
 }
 
+const deletePicturesNobodyShows = `-- name: DeletePicturesNobodyShows :exec
+DELETE FROM pictures WHERE id NOT IN (SELECT pictureId FROM character_pictures)
+`
+
+// A que esta numa ficha a chave estrangeira segura. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
+func (q *Queries) DeletePicturesNobodyShows(ctx context.Context) error {
+	_, err := q.exec(ctx, q.deletePicturesNobodyShowsStmt, deletePicturesNobodyShows)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE id = ?
 `

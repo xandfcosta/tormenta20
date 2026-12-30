@@ -23,6 +23,15 @@ func Keep(ctx context.Context, q *sqlcgen.Queries, kept picture.Picture) error {
 	return nil
 }
 
+// DropUnused apaga as imagens que nenhuma ficha mostra, na transação do comando que trocou uma. Os fatos antigos continuam
+// citando o id delas, e nada os lê para mostrar imagem.
+func DropUnused(ctx context.Context, q *sqlcgen.Queries) error {
+	if err := q.DeletePicturesNobodyShows(ctx); err != nil {
+		return fmt.Errorf("apagar as imagens que ninguém mostra: %w", err)
+	}
+	return nil
+}
+
 // Reads são as leituras das imagens.
 type Reads struct {
 	gestureTx journal.GestureTx
