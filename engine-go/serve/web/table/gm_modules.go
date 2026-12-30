@@ -42,6 +42,12 @@ var gmDockSides = []gmDockSide{dockLeft, dockTop, dockBottom, dockRight}
 // inboxModule é o módulo das notificações, o único cujo ícone, o sino, fica à vista mesmo com ele na mesa.
 const inboxModule = "inbox"
 
+const (
+	queueModule = "queue"
+	boardModule = "board"
+	sceneModule = "scene"
+)
+
 // Os módulos que também são página à parte: a página diz qual ela é, e a mesa a reconhece.
 const (
 	notesModule    = "notes"
@@ -56,15 +62,15 @@ const (
 // O corpo das notificações é vazio: o nó delas é um só, e a ilha o traz do pé da tela para o módulo.
 func gmModules(v View) []gmModule {
 	return []gmModule{
-		{ID: "queue", Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{8, 14}, Body: gmQueueModule(v), Attrs: surfaceShown(superficieDaMesa)},
-		{ID: "board", Label: "Tabuleiro", Icon: "LayoutGrid", Subject: "O Tabuleiro", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{18, 14}, Body: gmBoardRegion(v), Attrs: surfaceShown(superficieDoTabuleiro)},
+		{ID: queueModule, Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{8, 14}, Body: gmQueueModule(v), Attrs: surfaceShown(superficieDaMesa)},
+		{ID: boardModule, Label: "Tabuleiro", Icon: "LayoutGrid", Subject: "O Tabuleiro", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{18, 14}, Body: gmBoardRegion(v), Attrs: surfaceShown(superficieDoTabuleiro)},
 		{ID: inboxModule, Label: "Notificações", Icon: "Bell", Subject: "O módulo das notificações", Dock: dockBottom, Cells: gmModuleCells{9, 11}, Body: gmInboxModule()},
 		{ID: notesModule, Label: "Notas", Icon: "FileText", Subject: "O módulo das notas", Dock: dockLeft, Cells: gmModuleCells{9, 11}, Page: notesPath, Body: gmConsultModule("Notas da sessão", gmNotesBody(v))},
 		{ID: groupModule, Label: "Grupo", Icon: "Users2", Subject: "O Grupo", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageGroup), Body: gmConsultModule("Personagens do grupo", gmGroupBody(v))},
 		{ID: castModule, Label: "Elenco", Icon: "Theater", Subject: "O Elenco", Dock: dockRight, Cells: gmModuleCells{9, 11}, Page: string(pageCast), Body: gmConsultModule("NPCs da campanha", gmCastBody(v))},
 		{ID: bestiaryModule, Label: "Bestiário", Icon: "Skull", Subject: "O Bestiário", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageBestiary), Body: gmConsultModule("Criaturas do livro", gmBestiaryBody(v.Bestiary))},
 		{ID: hazardsModule, Label: "Perigos", Icon: "TriangleAlert", Subject: "O módulo dos perigos", Dock: dockRight, Cells: gmModuleCells{9, 13}, Page: string(pageHazards), Body: gmConsultModule("Perigos do livro", gmHazardsBody(v))},
-		{ID: "scene", Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Dock: dockRight, Cells: gmModuleCells{9, 6}, Body: gmScene(v)},
+		{ID: sceneModule, Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Dock: dockRight, Cells: gmModuleCells{9, 6}, Body: gmScene(v)},
 	}
 }
 

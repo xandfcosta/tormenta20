@@ -40,7 +40,7 @@ func (s Scene) keepsPreset(w http.ResponseWriter, r *http.Request) {
 		if signals.Taken {
 			write = s.accounts.ReplaceDeskPreset
 		}
-		_, err := write(r.Context(), userID, signals.Name, signals.Layout)
+		_, err := write(r.Context(), userID, account.DeskPreset{Name: signals.Name, Layout: signals.Layout}, builtinPresetNames())
 		return err
 	})
 }
@@ -81,7 +81,7 @@ func (s Scene) presetCommand(w http.ResponseWriter, r *http.Request, act func(us
 // presetsOf são os que vêm com o app e, depois deles, os da conta.
 func (s Scene) presetsOf(r *http.Request, userID int64) ([]account.DeskPreset, error) {
 	own, err := s.accountReads.DeskPresets(r.Context(), userID)
-	return slices.Concat(account.BuiltinDeskPresets, own), err
+	return slices.Concat(builtinPresets(), own), err
 }
 
 // keepPresetAttr leva à rota o arranjo que a ilha mede quando o formulário é enviado.

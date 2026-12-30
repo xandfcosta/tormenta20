@@ -61,30 +61,11 @@ const (
 
 var deskSides = []string{"left", "top", "bottom", "right"}
 
-// BuiltinDeskPresets são os que vêm com o app, um para cada momento da sessão.
-var BuiltinDeskPresets = []DeskPreset{
-	{Name: "Combate", Layout: DeskLayout{
-		Modules: []DeskModule{{"queue", 0, 0, 8, 16}, {"board", 8, 0, 17, 16}, {"inbox", 25, 0, 9, 16}},
-		Docks: map[string][]string{"left": {"queue", "board", "notes"}, "bottom": {"inbox"},
-			"right": {"group", "cast", "bestiary", "hazards", "scene"}}}},
-	{Name: "Exploração", Layout: DeskLayout{
-		Modules: []DeskModule{{"board", 0, 0, 16, 16}, {"group", 16, 0, 9, 16}, {"hazards", 25, 0, 9, 16}},
-		Docks: map[string][]string{"left": {"board", "notes"}, "bottom": {"inbox", "queue"},
-			"right": {"group", "cast", "bestiary", "hazards", "scene"}}}},
-	{Name: "Interpretação", Layout: DeskLayout{
-		Modules: []DeskModule{{"notes", 0, 0, 14, 16}, {"group", 14, 0, 9, 16}, {"cast", 23, 0, 9, 16}},
-		Docks: map[string][]string{"left": {"notes", "board"}, "bottom": {"inbox", "queue", "bestiary"},
-			"right": {"group", "cast", "hazards", "scene"}}}},
-	{Name: "Preparo", Layout: DeskLayout{
-		Modules: []DeskModule{{"bestiary", 0, 0, 9, 16}, {"hazards", 9, 0, 9, 16}, {"notes", 18, 0, 9, 16}, {"cast", 27, 0, 9, 16}},
-		Docks: map[string][]string{"left": {"notes", "board"}, "bottom": {"inbox", "queue"},
-			"right": {"group", "cast", "bestiary", "hazards", "scene"}}}},
-}
-
-// CheckDeskPreset devolve o nome como ele se guarda, ou a recusa que a pessoa lê.
+// CheckDeskPreset devolve o nome como ele se guarda, ou a recusa que a pessoa lê. `reserved` são os nomes dos que vêm
+// com o app, e quem os sabe é a tela.
 //
-//	name, err := account.CheckDeskPreset(" Emboscada ", layout) // "Emboscada"
-func CheckDeskPreset(name string, layout DeskLayout) (string, error) {
+//	name, err := account.CheckDeskPreset(" Emboscada ", layout, nil) // "Emboscada"
+func CheckDeskPreset(name string, layout DeskLayout, reserved []string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", fmt.Errorf("dê um nome ao preset")
@@ -92,9 +73,9 @@ func CheckDeskPreset(name string, layout DeskLayout) (string, error) {
 	if n := utf8.RuneCountInString(name); n > longestPresetName {
 		return "", fmt.Errorf("o nome do preset tem %d letras, e cabem %d", n, longestPresetName)
 	}
-	for _, builtin := range BuiltinDeskPresets {
-		if strings.EqualFold(builtin.Name, name) {
-			return "", fmt.Errorf("%s já vem com o app: escolha outro nome", builtin.Name)
+	for _, builtin := range reserved {
+		if strings.EqualFold(builtin, name) {
+			return "", fmt.Errorf("%s já vem com o app: escolha outro nome", builtin)
 		}
 	}
 	if len(layout.Modules) == 0 {
