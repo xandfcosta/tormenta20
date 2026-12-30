@@ -21,16 +21,24 @@ func (cmds Commands) SetPicture(ctx context.Context, who app.Caller, characterID
 	}
 	_, err = cmds.recordedWhenAllowed(ctx, characterID, "trocar a imagem do personagem", ownsTheSheet(who),
 		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
-			keeps := func(ctx context.Context) error { return pictures.Keep(ctx, cmds.gestureTx.Queries(ctx), chosen) }
-			return keeps, d.ShowPicture(chosen.ID)
+			swaps := func(ctx context.Context) error {
+				if err := pictures.Keep(ctx, cmds.gestureTx.Queries(ctx), chosen); err != nil {
+					return err
+				}
+				return pictures.DropUnused(ctx, cmds.gestureTx.Queries(ctx))
+			}
+			return swaps, d.ShowPicture(chosen.ID)
 		})
 	return err
 }
 
-// RemovePicture devolve o personagem ao monograma. Os bytes ficam: a linha do tempo da ficha e as cópias dela os citam.
+// RemovePicture devolve o personagem ao monograma. As cópias de campanha dele ficam com a imagem que tinham.
 func (cmds Commands) RemovePicture(ctx context.Context, who app.Caller, characterID int64) error {
 	_, err := cmds.recordedWhenAllowed(ctx, characterID, "tirar a imagem do personagem", ownsTheSheet(who),
-		onlyTheSheet(func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.RemovePicture() }))
+		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
+			drops := func(ctx context.Context) error { return pictures.DropUnused(ctx, cmds.gestureTx.Queries(ctx)) }
+			return drops, d.RemovePicture()
+		})
 	return err
 }
 

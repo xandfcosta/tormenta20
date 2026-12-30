@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/base64"
 	"fmt"
 	"net/http"
@@ -84,6 +85,43 @@ func TestWhatIsNotAPictureIsRefusedWithTheReason(t *testing.T) {
 		if !strings.Contains(sceneRefusal(answer), want) || pictureAddress.MatchString(answer) {
 			t.Errorf("os %d bytes deram a recusa %q, e ela devia dizer %q", len(content), sceneRefusal(answer), want)
 		}
+	}
+}
+
+// Cada ficha do personagem tem a sua imagem, e a cópia nasce com a do rascunho. A que ninguém mais mostra sai do banco, e a
+// que ainda está em outra ficha fica.
+func TestEachCopyKeepsItsPictureAndTheUnusedOneIsDropped(t *testing.T) {
+	f, draft := classCharacterWithMpSpent(t, "Bárbaro", 6, 0)
+	first := pictureAddress.FindString(setsThePicture(t, f, f.player, draft, jpegNamed("primeira")))
+	campaignID := seedCampaign(t, f.s, f.gm)
+	ctx := context.Background()
+	if err := f.s.campaignCommands().Seat(ctx, f.player, campaignID, draft, inviteOf(t, f.s, campaignID)); err != nil {
+		t.Fatalf("sentar na campanha: %v", err)
+	}
+	mine, err := f.s.gestureTx.Queries(ctx).ListCampaignCopiesOfOwner(ctx, f.player)
+	if err != nil || len(mine) == 0 {
+		t.Fatalf("a cópia da campanha não existe (%v)", err)
+	}
+	inCampaign := mine[len(mine)-1].ID
+	get := func(path string) (int, string) {
+		answer := f.requests(t, f.player, http.MethodGet, path, "")
+		return answer.Code, answer.Body.String()
+	}
+
+	second := pictureAddress.FindString(setsThePicture(t, f, f.player, draft, jpegNamed("segunda")))
+	if _, page := get(fmt.Sprintf("/personagens/%d", inCampaign)); first == "" || pictureAddress.FindString(page) != first {
+		t.Error("trocar a imagem no rascunho mexeu na da campanha")
+	}
+	if code, _ := get(first); code != http.StatusOK {
+		t.Errorf("a imagem que a campanha ainda mostra respondeu %d", code)
+	}
+	setsThePicture(t, f, f.player, inCampaign, jpegNamed("terceira"))
+	if code, _ := get(first); code != http.StatusNotFound {
+		t.Errorf("a imagem trocada em toda ficha ficou no banco: respondeu %d", code)
+	}
+	f.posts(t, f.player, fmt.Sprintf("/personagens/%d/imagem/tira", draft), "{}")
+	if code, _ := get(second); second == "" || code != http.StatusNotFound {
+		t.Errorf("a imagem tirada ficou no banco: respondeu %d", code)
 	}
 }
 

@@ -105,6 +105,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deletePendingCharacterMigrationStmt, err = db.PrepareContext(ctx, deletePendingCharacterMigration); err != nil {
 		return nil, fmt.Errorf("error preparing query DeletePendingCharacterMigration: %w", err)
 	}
+	if q.deletePicturesNobodyShowsStmt, err = db.PrepareContext(ctx, deletePicturesNobodyShows); err != nil {
+		return nil, fmt.Errorf("error preparing query DeletePicturesNobodyShows: %w", err)
+	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
 	}
@@ -588,6 +591,11 @@ func (q *Queries) Close() error {
 	if q.deletePendingCharacterMigrationStmt != nil {
 		if cerr := q.deletePendingCharacterMigrationStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deletePendingCharacterMigrationStmt: %w", cerr)
+		}
+	}
+	if q.deletePicturesNobodyShowsStmt != nil {
+		if cerr := q.deletePicturesNobodyShowsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deletePicturesNobodyShowsStmt: %w", cerr)
 		}
 	}
 	if q.deleteSessionStmt != nil {
@@ -1231,6 +1239,7 @@ type Queries struct {
 	deleteDeskPresetOfStmt                 *sql.Stmt
 	deleteOpenBoardStmt                    *sql.Stmt
 	deletePendingCharacterMigrationStmt    *sql.Stmt
+	deletePicturesNobodyShowsStmt          *sql.Stmt
 	deleteSessionStmt                      *sql.Stmt
 	deskPresetsOfStmt                      *sql.Stmt
 	dosesOfCharacterStmt                   *sql.Stmt
@@ -1379,6 +1388,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteDeskPresetOfStmt:                 q.deleteDeskPresetOfStmt,
 		deleteOpenBoardStmt:                    q.deleteOpenBoardStmt,
 		deletePendingCharacterMigrationStmt:    q.deletePendingCharacterMigrationStmt,
+		deletePicturesNobodyShowsStmt:          q.deletePicturesNobodyShowsStmt,
 		deleteSessionStmt:                      q.deleteSessionStmt,
 		deskPresetsOfStmt:                      q.deskPresetsOfStmt,
 		dosesOfCharacterStmt:                   q.dosesOfCharacterStmt,

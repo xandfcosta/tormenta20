@@ -222,7 +222,9 @@ pelos bytes e não pelo que o navegador declarou, é o `picture.Check`; o recort
 são da ilha `lib/picture-crop.ts`. O porquê está no
 [ADR 0020](../../adr/0020-a-imagem-enviada-mora-no-banco.md).
 
-O comando que usa uma imagem a guarda com `pictures.Keep`, na transação dele.
+O comando que usa uma imagem a guarda com `pictures.Keep`, na transação dele, e apaga com
+`pictures.DropUnused` as que ninguém mostra mais. Tabela nova que mostre imagem entra na
+consulta dessa limpeza.
 
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 

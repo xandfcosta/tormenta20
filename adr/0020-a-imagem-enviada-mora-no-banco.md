@@ -18,15 +18,19 @@ banco. A ficha é a projeção dos fatos dela
    enviada duas vezes é uma linha, e o endereço dela fica em cache para sempre.
 3. **Quem recorta e reduz é o navegador.** O servidor recebe um quadrado pequeno, confere
    o formato pelos bytes e recusa o que passa do teto.
-4. **Imagem não se apaga.** Tirá-la do personagem é um fato novo; os bytes ficam, porque os
-   fatos antigos e as cópias da ficha os citam.
+4. **Cada ficha tem a sua imagem.** A cópia de campanha nasce com a do rascunho, e trocar
+   numa não muda a outra, como o resto da ficha.
+5. **A imagem que nenhuma ficha mostra sai do banco** no gesto que a trocou. Os fatos
+   antigos continuam citando o id: eles dizem que houve uma imagem, e nenhuma tela a mostra.
 
 ## Consequências
 
 - O backup do banco leva as imagens sem ninguém lembrar delas.
 - A foto da câmera não sai do aparelho, nem o lugar onde foi tirada, que vai nos metadados.
 - O servidor não precisa de biblioteca de imagem.
-- O banco cresce com cada imagem nova, e nada o encolhe.
+- O banco guarda só as imagens em uso. A que saiu existe apenas nos backups anteriores.
+- Uma tabela nova que mostre imagem tem de entrar na limpeza. A que faltar é segurada pela
+  chave estrangeira: o gesto falha, em vez de sumir com a imagem.
 - A referência à imagem é adiada para o fim da transação: a projeção do fato se escreve
   antes dos bytes.
 - Quem tem o endereço de uma imagem e uma conta a abre. O endereço não se adivinha, e só
@@ -38,5 +42,8 @@ banco. A ficha é a projeção dos fatos dela
   comando que falha deixaria um arquivo órfão.
 - **Guardar o original e recortar no servidor**: pede uma biblioteca de imagem no processo
   e guarda a foto inteira para mostrar um quadrado dela.
+- **Trocar a imagem em todas as cópias do personagem**: o jogador pode querer uma cara em
+  cada campanha.
+- **Uma limpeza de tempos em tempos**: pede um agendador para o que o próprio gesto já sabe.
 - **Os bytes dentro do fato**: cada troca de imagem engordaria a linha do tempo, que se lê
   inteira para refazer a ficha.
