@@ -22,6 +22,7 @@
 import { attachControlTruth } from '@/lib/control-truth'
 import { copyText } from '@/lib/copy-text'
 import { attachFetchBusy } from '@/lib/fetch-busy'
+import { attachDraftDrop, attachMapDrag } from '@/lib/map-drop'
 import { attachPictureUpload } from '@/lib/picture-upload'
 import { attachPictureCrop, croppedPicture, framePicture } from '@/lib/picture-crop'
 import { attachSceneNav } from '@/lib/scene-nav'
@@ -175,6 +176,9 @@ attachFetchBusy(document)
 attachControlTruth(document)
 attachPictureCrop(document)
 attachPictureUpload(document)
+// Aqui, e não no `table.js`: o rascunho tem a Biblioteca e não carrega o que anima a mesa.
+attachMapDrag()
+attachDraftDrop()
 
 const cascaDaCena = () => document.querySelector<HTMLElement>('[data-slot="scene-shell"]')
 

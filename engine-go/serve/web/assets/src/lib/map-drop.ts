@@ -31,9 +31,10 @@ export function attachMapDrag(): void {
   })
 }
 
-/** O lado, em casas, do que este arrasto traz para o mapa. */
-function sideBeingDragged(event: DragEvent): number | null {
+/** O lado, em casas, do que este arrasto traz para o mapa, e nulo no que este mapa não recebe. */
+function sideBeingDragged(event: DragEvent, takesCreatures: boolean): number | null {
   if (bringsPiece(event)) return 1
+  if (!takesCreatures) return null
   const kind = event.dataTransfer?.types.find((type) => type.startsWith(CREATURE_KIND))
   return kind ? Number(kind.slice(CREATURE_KIND.length)) : null
 }
@@ -54,12 +55,14 @@ function squareUnder(event: DragEvent, scene: HTMLElement) {
 /**
  * Recebe no mapa da mesa o que se arrasta até ele e mostra, em `mark`, as casas em que cairia. `say` diz o que o gesto faz.
  *
- * @example receiveOnMap(mark, (text) => camera.hint(text))
+ * A criatura entra na FILA, e por isso só a mesa a recebe: o rascunho não tem fila.
+ *
+ * @example receiveOnMap(mark, { takesCreatures: true, say: (text) => camera.hint(text) })
  */
-export function receiveOnMap(mark: HTMLElement, say: (text: string) => void): void {
+export function receiveOnMap(mark: HTMLElement, { takesCreatures, say }: { takesCreatures: boolean; say: (text: string) => void }): void {
   const clear = () => (mark.hidden = true)
   document.addEventListener('dragover', (event) => {
-    const side = sideBeingDragged(event)
+    const side = sideBeingDragged(event, takesCreatures)
     if (side === null) return
     const scene = (event.target as Element).closest<HTMLElement>('.board-scene')
     say(scene ? (bringsPiece(event) ? 'Solte para pôr a peça nesta casa' : 'Solte para pôr na fila e nesta casa') : 'Leve até o mapa')
@@ -71,7 +74,7 @@ export function receiveOnMap(mark: HTMLElement, say: (text: string) => void): vo
     Object.assign(mark.style, { left: `${left}px`, top: `${top}px`, width: `${size * side}px`, height: `${size * side}px` })
   })
   document.addEventListener('drop', (event) => {
-    const side = sideBeingDragged(event)
+    const side = sideBeingDragged(event, takesCreatures)
     const scene = (event.target as Element).closest<HTMLElement>('.board-scene')
     clear()
     if (side === null || !scene) return
@@ -83,4 +86,10 @@ export function receiveOnMap(mark: HTMLElement, say: (text: string) => void): vo
   })
   document.addEventListener('dragend', clear)
   document.addEventListener('dragleave', (event) => event.relatedTarget === null && clear())
+}
+
+/** Liga o mapa do rascunho, que não tem a mesa infinita em volta. */
+export function attachDraftDrop(): void {
+  const mark = document.querySelector<HTMLElement>('#draft [data-creature-mark]')
+  if (mark) receiveOnMap(mark, { takesCreatures: false, say: () => {} })
 }

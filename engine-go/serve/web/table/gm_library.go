@@ -3,6 +3,7 @@ package table
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -23,56 +24,70 @@ import (
 // `map_background.go`); aqui ficam os da própria estante, que são enviar e apagar.
 
 // librarySignals nascem com a página. `piece_for` é a peça que espera uma imagem, e vazio é a Biblioteca de sempre;
-// `library_kept` é a imagem da conta escolhida em Minhas.
+// `library_kept` é a imagem da conta escolhida em Minhas, e `library_open`, o painel do rascunho.
 const librarySignals = "library_tab: 'creatures', library_query: '', library_note: '', library_problem: '', " +
 	"library_kept: '', library_kept_name: '', library_warning: '', " +
-	"piece_for: '', piece_for_name: '', piece_image: ''"
+	"piece_for: '', piece_for_name: '', piece_image: '', library_open: false"
 
-// LibraryRoutes são os gestos da estante; a página é do `SidePageRoutes`.
-func (s Scene) LibraryRoutes(r chi.Router) {
-	base := sessionPattern + "/" + string(pageLibrary) + "/imagens"
-	r.With(middleware.RequestSize(maxMapRequest)).Post(base, s.gmCommand(keepsPicture))
-	r.Post(base+"/{pictureId}/usos", s.gmCommand(warnsAboutErasing))
-	r.Post(base+"/{pictureId}/apagar", s.gmCommand(erasesPicture))
+// shelfGesture é um gesto da estante: mexe na conta de quem pede, e vale na mesa e no rascunho.
+type shelfGesture = func(st Scene, r *http.Request, userID int64, signals ui.SignalPatch) error
+
+// shelfRoutes são os gestos da estante numa superfície; `answer` é como ela responde.
+func shelfRoutes(r chi.Router, base string, answer func(shelfGesture) http.HandlerFunc) {
+	r.With(middleware.RequestSize(maxMapRequest)).Post(base, answer(keepsPicture))
+	r.Post(base+"/{pictureId}/usos", answer(warnsAboutErasing))
+	r.Post(base+"/{pictureId}/apagar", answer(erasesPicture))
 }
 
-func keepsPicture(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-	c.Signals.Text("library_note", "")
+// LibraryRoutes são os gestos da estante na mesa; a página é do `SidePageRoutes`, e os do rascunho, do `DraftRoutes`.
+func (s Scene) LibraryRoutes(r chi.Router) {
+	shelfRoutes(r, sessionPattern+shelfPath, func(gesture shelfGesture) http.HandlerFunc {
+		return s.gmCommand(func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
+			return nil, gesture(st, c.R, c.User, c.Signals)
+		})
+	})
+}
+
+// shelfPath é onde moram as imagens da conta, depois do endereço da sessão ou do lugar.
+const shelfPath = "/" + string(pageLibrary) + "/imagens"
+
+func keepsPicture(st Scene, r *http.Request, userID int64, signals ui.SignalPatch) error {
+	signals.Text("library_note", "")
 	var sent struct {
 		Name    string `json:"name"`
 		Picture string `json:"picture"`
 	}
-	if err := json.NewDecoder(c.R.Body).Decode(&sent); err != nil {
-		return nil, fmt.Errorf("a imagem não chegou inteira, envie de novo: %w", err)
+	if err := json.NewDecoder(r.Body).Decode(&sent); err != nil {
+		return fmt.Errorf("a imagem não chegou inteira, envie de novo: %w", err)
 	}
-	_, err := st.keepsSentPicture(c.R.Context(), c.User, sent.Name, sent.Picture)
-	return nil, err
+	_, err := st.keepsSentPicture(r.Context(), userID, sent.Name, sent.Picture)
+	return err
 }
 
 // warnsAboutErasing é o primeiro toque do Apagar: diz o que se perde, e o segundo toque é que apaga.
-func warnsAboutErasing(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-	where, err := st.shelf.WhereShown(c.R.Context(), c.User, chi.URLParam(c.R, "pictureId"))
+func warnsAboutErasing(st Scene, r *http.Request, userID int64, signals ui.SignalPatch) error {
+	where, err := st.shelf.WhereShown(r.Context(), userID, chi.URLParam(r, "pictureId"))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	warning := "Ela sai da sua conta, e não dá para desfazer."
 	if len(where) > 0 {
 		warning = "Em uso em: " + strings.Join(where, "; ") + ". Apagar a tira de lá também, e não dá para desfazer."
 	}
-	c.Signals.Text("library_warning", warning)
-	return nil, nil
+	signals.Text("library_warning", warning)
+	return nil
 }
 
-func erasesPicture(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-	id := chi.URLParam(c.R, "pictureId")
-	if err := st.refusesForeignPicture(c.R.Context(), c.User, id); err != nil {
-		return nil, err
+func erasesPicture(st Scene, r *http.Request, userID int64, signals ui.SignalPatch) error {
+	id := chi.URLParam(r, "pictureId")
+	if err := st.refusesForeignPicture(r.Context(), userID, id); err != nil {
+		return err
 	}
-	if err := st.shelf.Erase(c.R.Context(), app.Caller{ID: c.User}, id); err != nil {
-		return nil, err
+	if err := st.shelf.Erase(r.Context(), app.Caller{ID: userID}, id); err != nil {
+		return err
 	}
-	c.Signals.Text("library_warning", "").Text("library_kept", "")
-	return nil, nil
+	signals.Text("library_warning", "").Text("library_kept", "")
+	return nil
 }
 
 // libraryPiece é o que um item da Biblioteca carrega para o mapa, no clique e no arrasto.
@@ -82,10 +97,24 @@ type libraryPiece struct {
 	Image string `json:"image"`
 }
 
-// libraryView é o que a Biblioteca oferece; as imagens da conta estão no tabuleiro (`BoardView.KeptMaps`), com quem as divide.
+// libraryView é o que a Biblioteca oferece; as imagens da conta estão no tabuleiro (`BoardView.KeptPictures`), com quem as divide.
 type libraryView struct {
 	Shelves []libraryShelf
 	Grounds []libraryGround
+}
+
+// libraryPanel é a Biblioteca desenhada para um tabuleiro: o da mesa ou o do rascunho.
+type libraryPanel struct {
+	libraryView
+	Board BoardView
+	// Pictures é o endereço das imagens da conta nesta superfície.
+	Pictures string
+	// Apart é a página à parte, onde não há mapa.
+	Apart bool
+}
+
+func (v View) libraryPanel() libraryPanel {
+	return libraryPanel{libraryView: v.Library, Board: v.Board, Pictures: v.SessionBase() + shelfPath, Apart: v.Page == pageLibrary}
 }
 
 // libraryShelf é uma aba de silhuetas, e libraryItem, um item dela.
@@ -142,24 +171,26 @@ func onLibraryTab(tab string) string { return fmt.Sprintf("$library_tab === '%s'
 
 // armsThePiece liga a ferramenta de peça nova com o item escolhido: o clique seguinte no mapa diz a casa.
 const armsThePiece = "$new_token_name = piece.name; $new_token_look = piece.look; $new_token_image = piece.image; " +
-	"$new_token_image_name = piece.name; $new_token_hp = 0; $map_card = false; $tool = '" + NewPieceTool + "'"
+	"$new_token_image_name = piece.name; $new_token_hp = 0; $map_card = false; $tool = '" + NewPieceTool + "'; " + uncoversTheMap
+
+// uncoversTheMap fecha o painel do rascunho na tela estreita, onde ele cobre o mapa em que o próximo toque tem de cair.
+const uncoversTheMap = "window.matchMedia('(min-width: 64rem)').matches || ($library_open = false)"
 
 // picksFromLibrary é o clique num item, ouvido na grade inteira. Com uma peça à espera, a imagem é dela.
-func picksFromLibrary(v View, otherwise string) string {
+func picksFromLibrary(l libraryPanel, otherwise string) string {
 	return fmt.Sprintf("const item = evt.target.closest('[data-library-piece]'); if (item) { "+
 		"const piece = JSON.parse(item.dataset.libraryPiece); "+
-		"if ($piece_for !== '') { %s } else { %s } }", givesTheImage(v, "piece.image"), otherwise)
+		"if ($piece_for !== '') { %s } else { %s } }", givesTheImage(l, "piece.image"), otherwise)
 }
 
 // givesTheImage manda a imagem à peça que a espera e encerra a escolha.
-func givesTheImage(v View, image string) string {
-	return fmt.Sprintf("@post('%s/pecas/' + $piece_for + '/imagem', {payload: {image: %s}}); $piece_for = ''",
-		tableBoardBase(v.CampaignID, v.SessionID), image)
+func givesTheImage(l libraryPanel, image string) string {
+	return fmt.Sprintf("@post('%s' + $piece_for + '/imagem', {payload: {image: %s}}); $piece_for = ''", l.Board.gesture("pecas/"), image)
 }
 
 // takesFromShelf é o que o clique faz sem peça à espera: na mesa, liga a ferramenta; na página à parte não há mapa.
-func takesFromShelf(v View) string {
-	if v.Page == pageLibrary {
+func takesFromShelf(l libraryPanel) string {
+	if l.Apart {
 		return "$library_note = 'Arraste até o mapa da mesa, que está na outra janela.'"
 	}
 	return armsThePiece
@@ -170,34 +201,28 @@ const choosesKept = "$library_kept = piece.image.replace('" + pictureMark + "', 
 // keptAsPiece é a imagem da conta escolhida, na forma que o `armsThePiece` lê.
 const keptAsPiece = "const piece = {name: $library_kept_name, look: 'npc', image: '" + pictureMark + "' + $library_kept}; "
 
-func (v View) libraryPictures() string {
-	return v.SessionBase() + "/" + string(pageLibrary) + "/imagens"
-}
-
-func overTheKept(v View, verb string) string {
-	return fmt.Sprintf("@post('%s/' + $library_kept + '/%s', {payload: {}})", v.libraryPictures(), verb)
+func overTheKept(l libraryPanel, verb string) string {
+	return fmt.Sprintf("@post('%s/' + $library_kept + '/%s', {payload: {}})", l.Pictures, verb)
 }
 
 // sendsToLibrary manda cada arquivo que a ilha leu, ou junta a razão de ele não servir. Os pedidos não se cancelam: são vários
 // arquivos do mesmo campo.
-func sendsToLibrary(v View) string {
+func sendsToLibrary(l libraryPanel) string {
 	return fmt.Sprintf("const read = evt.detail; if (read.starts) { $library_problem = '' } "+
 		"if (read.refused) { $library_problem = ($library_problem + ' ' + read.note).trim(); $library_note = '' } else { $library_note = read.note } "+
-		"read.picture && @post('%s', {requestCancellation: 'disabled', payload: {name: read.name, picture: read.picture}})", v.libraryPictures())
+		"read.picture && @post('%s', {requestCancellation: 'disabled', payload: {name: read.name, picture: read.picture}})", l.Pictures)
 }
 
 // putsKeptAsMap põe a imagem escolhida debaixo da grade e abre o cartão de encaixar.
-func putsKeptAsMap(v View) string {
-	return fmt.Sprintf("@post('%s/fundo', {payload: {kept: $library_kept, from: %s}}); $map_card = true; $tool = ''",
-		tableBoardBase(v.CampaignID, v.SessionID), mapCorner)
+func putsKeptAsMap(l libraryPanel) string {
+	return fmt.Sprintf("@post('%s', {payload: {kept: $library_kept, from: %s}}); $map_card = true; $tool = ''; %s", l.Board.gesture("fundo"), mapCorner, uncoversTheMap)
 }
 
 // dropsPieceAttr leva à rota o item que a ilha recebeu no mapa, como o `creatureDropAttr`. O item solto é Médio e sem PV: quem
 // quer outros números usa a ferramenta de peça nova.
-func dropsPieceAttr(v View) string {
-	return fmt.Sprintf("@post('%s/pecas/nova', {payload: {from: evt.detail.square, new_token_name: evt.detail.piece.name, "+
-		"new_token_size: 'Médio', new_token_look: evt.detail.piece.look, new_token_image: evt.detail.piece.image}})",
-		tableBoardBase(v.CampaignID, v.SessionID))
+func dropsPieceAttr(v BoardView) string {
+	return fmt.Sprintf("@post('%s', {payload: {from: evt.detail.square, new_token_name: evt.detail.piece.name, "+
+		"new_token_size: 'Médio', new_token_look: evt.detail.piece.look, new_token_image: evt.detail.piece.image}})", v.gesture("pecas/nova"))
 }
 
 // chosenImage é a imagem que o mestre escolheu para a peça, escrita como os gestos a mandam.
@@ -244,8 +269,8 @@ func textureStyle(address string) string {
 }
 
 // changesTheGround troca o chão do tabuleiro que o mestre está olhando.
-func changesTheGround(v View, ground string) string {
-	return fmt.Sprintf("@post('%s/chao', {payload: {ground: '%s'}})", tableBoardBase(v.CampaignID, v.SessionID), ground)
+func changesTheGround(l libraryPanel, ground string) string {
+	return fmt.Sprintf("@post('%s', {payload: {ground: '%s'}})", l.Board.gesture("chao"), ground)
 }
 
 func keptPiece(kept account.KeptPicture) libraryPiece {

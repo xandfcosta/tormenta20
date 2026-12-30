@@ -55,31 +55,43 @@ func TestThePieceShowsTheSilhouetteOfItsName(t *testing.T) {
 
 func TestTheGmChangesThePieceImageAndTheGround(t *testing.T) {
 	f := newSceneFixture(t)
-	on := f.mapSurfaces(t)["mesa"]
-	f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Ogro", "npc", ""))
-	change := on.page + "/tabuleiro/pecas/" + pieceNamed(t, on.board(), "Ogro").ID + "/imagem"
+	for name, on := range f.mapSurfaces(t) {
+		t.Run(name, func(t *testing.T) {
+			f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Ogro", "npc", ""))
+			change := on.page + "/tabuleiro/pecas/" + pieceNamed(t, on.board(), "Ogro").ID + "/imagem"
 
-	f.posts(t, f.gm, change, `{"image":"silhouette:troll"}`)
-	if image := pieceNamed(t, on.board(), "Ogro").Image; image == nil || image.SilhouetteID != "troll" {
-		t.Errorf("a peça ficou com %+v", image)
-	}
-	foreign := "picture:" + strings.Repeat("a", 64)
-	if refused := f.posts(t, f.gm, change, `{"image":"`+foreign+`"}`); !strings.Contains(refused, "não está na sua conta") {
-		t.Errorf("a imagem de outra conta foi aceita: %.300s", refused)
-	}
-	f.posts(t, f.gm, change, `{"image":""}`)
-	if image := pieceNamed(t, on.board(), "Ogro").Image; image != nil {
-		t.Errorf("a imagem tirada continua: %+v", image)
-	}
+			f.posts(t, f.gm, change, `{"image":"silhouette:troll"}`)
+			if image := pieceNamed(t, on.board(), "Ogro").Image; image == nil || image.SilhouetteID != "troll" {
+				t.Errorf("a peça ficou com %+v", image)
+			}
+			foreign := "picture:" + strings.Repeat("a", 64)
+			if refused := f.posts(t, f.gm, change, `{"image":"`+foreign+`"}`); !strings.Contains(refused, "não está na sua conta") {
+				t.Errorf("a imagem de outra conta foi aceita: %.300s", refused)
+			}
+			f.posts(t, f.gm, change, `{"image":""}`)
+			if image := pieceNamed(t, on.board(), "Ogro").Image; image != nil {
+				t.Errorf("a imagem tirada continua: %+v", image)
+			}
 
-	f.posts(t, f.gm, on.page+"/tabuleiro/chao", `{"ground":"grass"}`)
-	if page := f.requests(t, f.player, http.MethodGet, on.page, "").Body.String(); on.board().Terrain != "grass" || !strings.Contains(page, "/static/grounds/grass.webp?v=") {
-		t.Errorf("o chão ficou %q, e o jogador tem de ver a textura", on.board().Terrain)
-	}
+			f.posts(t, f.gm, on.page+"/tabuleiro/chao", `{"ground":"grass"}`)
+			page := f.requests(t, f.gm, http.MethodGet, on.page, "").Body.String()
+			if on.board().Terrain != "grass" || !strings.Contains(page, `class="board-texture" style="background-image: url(/static/grounds/grass.webp?v=`) {
+				t.Errorf("o chão ficou %q, e a página tem de mostrar a textura", on.board().Terrain)
+			}
 
-	for _, path := range []string{change, on.page + "/tabuleiro/chao"} {
-		if answer := f.requests(t, f.player, http.MethodPost, path, `{}`); answer.Code != http.StatusForbidden {
-			t.Errorf("o jogador mexeu em %s: %d", path, answer.Code)
-		}
+			for _, path := range []string{change, on.page + "/tabuleiro/chao"} {
+				if answer := f.requests(t, f.player, http.MethodPost, path, `{}`); answer.Code != http.StatusForbidden {
+					t.Errorf("o jogador mexeu em %s: %d", path, answer.Code)
+				}
+			}
+		})
+	}
+}
+
+func TestThePlayerSeesTheTexturedGround(t *testing.T) {
+	f := newSceneFixture(t)
+	f.seedOpenBoard(t, "grass")
+	if page := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(page, "background-image: url(/static/grounds/grass.webp?v=") {
+		t.Error("o jogador não vê a textura do chão")
 	}
 }

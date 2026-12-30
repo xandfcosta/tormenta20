@@ -142,3 +142,29 @@ func TestErasingAPictureSparesTheCampaignOfAnotherGm(t *testing.T) {
 		t.Errorf("os bytes que o tabuleiro de outro mestre mostra sumiram: %d", code)
 	}
 }
+
+// O rascunho tem a mesma estante. A resposta dele já traz o que mudou, porque ali não há fluxo.
+func TestTheDraftHasTheSameLibrary(t *testing.T) {
+	f := newSceneFixture(t)
+	on := f.mapSurfaces(t)["rascunho"]
+	if page := f.requests(t, f.gm, http.MethodGet, on.page, "").Body.String(); !strings.Contains(page, "/static/library/goblin.svg") {
+		t.Error("a página do rascunho não traz a Biblioteca")
+	}
+	id := f.keptIn(t, "moinho")
+	if answer := f.posts(t, f.gm, on.page+"/biblioteca/imagens", mapUpload(t, "ponte.png", pictureNamed(t, "ponte"))); !strings.Contains(answer, `id="table-library-kept"`) || !strings.Contains(answer, "ponte") {
+		t.Errorf("a resposta não traz a imagem enviada em Minhas: %.300s", answer)
+	}
+	if answer := f.posts(t, f.gm, on.page+"/tabuleiro/chao", `{"ground":"sand"}`); !strings.Contains(answer, `id="table-library-grounds"`) {
+		t.Error("a resposta não marca o chão novo")
+	}
+	f.posts(t, f.gm, on.gesture(""), `{"kept":"`+id+`","from":{"x":0,"y":0}}`)
+	if warned := f.posts(t, f.gm, on.page+"/biblioteca/imagens/"+id+"/usos", "{}"); !strings.Contains(warned, "Cripta de Thwor (lugar") {
+		t.Errorf("o aviso não cita o lugar: %.300s", warned)
+	}
+	if f.posts(t, f.gm, on.page+"/biblioteca/imagens/"+id+"/apagar", "{}"); on.board().Background != nil {
+		t.Error("apagar pela Biblioteca do rascunho deixou o mapa no lugar")
+	}
+	if code := f.requests(t, f.player, http.MethodPost, on.page+"/biblioteca/imagens", "{}").Code; code != http.StatusForbidden {
+		t.Errorf("o jogador enviou imagem pelo rascunho: %d", code)
+	}
+}

@@ -81,7 +81,7 @@ export class GmDesk {
     this.windows.listen()
     listenForPresets(this)
     const mark = document.querySelector<HTMLElement>('[data-creature-mark]')
-    if (mark) receiveOnMap(mark, (text) => this.camera.hint(text))
+    if (mark) receiveOnMap(mark, { takesCreatures: true, say: (text) => this.camera.hint(text) })
     this.fitToView()
     this.greetWindows()
   }

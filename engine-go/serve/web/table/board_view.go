@@ -40,11 +40,11 @@ type BoardView struct {
 	// Chao é a APARÊNCIA do lugar (pedra, taverna, cripta…), e não o terreno
 	// difícil, que é regra de movimento e vive no `Dificil`. Ver GLOSSARY.md.
 	Chao string
-	// Map é o mapa de fundo, ou nil; KeptMaps são as imagens da conta, e só o mestre as recebe.
+	// Map é o mapa de fundo, ou nil; KeptPictures são as imagens da conta, e só o mestre as recebe.
 	Map *mapView
 	// Texture é o endereço da textura do chão, vazio no que é só tinta (`showTexture`).
-	Texture  string
-	KeptMaps []account.KeptPicture
+	Texture      string
+	KeptPictures []account.KeptPicture
 	// O servidor manda o que EXISTE; quem decide o que APARECE é a janela, que
 	// mora no navegador ao lado do zoom. O tabuleiro é infinito para quem usa.
 	Tokens  []boardToken

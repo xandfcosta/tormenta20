@@ -95,3 +95,29 @@ test('enviar várias imagens de uma vez, usar uma de fundo e apagá-la com aviso
     }
   }
 })
+
+test('no rascunho, a Biblioteca arrasta no desktop e põe a peça com dois toques no celular', async ({ page }) => {
+  const created = await page.request.post('/api/campanhas', { data: { name: `E2E biblioteca ${Date.now()}`, description: '' } })
+  const campaign = (await created.json()).id as number
+  try {
+    const place = await page.request.post(`/campanhas/${campaign}/lugares/novo`, { form: { name: 'Clareira do E2E', ground: 'stone' }, maxRedirects: 0 })
+    await page.goto(place.headers().location)
+    await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
+    const library = page.getByRole('complementary', { name: 'Biblioteca' })
+    await library.getByRole('button', { name: 'Goblin', exact: true }).dragTo(page.locator('.board-scene'), { targetPosition: { x: 300, y: 250 } })
+    await expect(imageOf(page, 'Goblin')).toHaveAttribute('src', /library\/goblin\.svg/)
+
+    await page.locator('.board-token[aria-label^="Goblin"]').click({ button: 'right' })
+    await page.getByRole('button', { name: 'Trocar a imagem de Goblin' }).click()
+    await library.getByRole('button', { name: 'Orc', exact: true }).click()
+    await expect(imageOf(page, 'Goblin')).toHaveAttribute('src', /library\/orc\.svg/)
+
+    await page.setViewportSize({ width: 390, height: 800 })
+    await library.getByRole('button', { name: 'Troll', exact: true }).click()
+    await expect(library, 'o painel ficou por cima do mapa').toBeHidden()
+    await page.locator('.board-scene').click({ position: { x: 200, y: 200 } })
+    await expect(imageOf(page, 'Troll')).toBeVisible()
+  } finally {
+    await page.request.delete(`/api/campanhas/${campaign}`)
+  }
+})

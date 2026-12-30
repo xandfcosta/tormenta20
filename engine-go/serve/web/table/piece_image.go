@@ -14,8 +14,7 @@ import (
 	"t20engine/domain/library"
 )
 
-// A IMAGEM DE UMA PEÇA e o CHÃO do lugar, escolhidos na Biblioteca. O rascunho põe peça com imagem pela rota dele de peça nova
-// (`tokenFromLooseDraft`).
+// A IMAGEM DE UMA PEÇA e o CHÃO do lugar, escolhidos na Biblioteca, na mesa e no rascunho.
 
 // A imagem viaja num texto só, com a origem na frente: a silhueta do app ou a imagem da conta.
 const (
@@ -54,27 +53,55 @@ func (s Scene) refusesForeignPicture(ctx context.Context, userID int64, pictureI
 }
 
 func choosesTokenImage(st Scene, c commandCtx) (*board.BoardState, error) {
-	c.R.Body = http.MaxBytesReader(nil, c.R.Body, 1<<20)
-	var asked struct {
-		Image string `json:"image"`
-	}
-	if err := datastar.ReadSignals(c.R, &asked); err != nil {
-		return nil, fmt.Errorf("não entendi a imagem da peça: %w", err)
-	}
-	image, err := st.askedTokenImage(c.R.Context(), c.User, asked.Image)
+	image, err := st.imageInRequest(c.R, c.User)
 	if err != nil {
 		return nil, err
 	}
 	return st.deps.Boards().ChooseTokenImage(c.R.Context(), c.SessionID, c.BoardID, chi.URLParam(c.R, "tokenId"), image)
 }
 
+func draftChoosesTokenImage(st Scene, c draftCtx, b *board.BoardState) error {
+	image, err := st.imageInRequest(c.R, c.Who.ID)
+	if err != nil {
+		return err
+	}
+	return board.ChooseTokenImage(b, chi.URLParam(c.R, "id"), image)
+}
+
+func (s Scene) imageInRequest(r *http.Request, userID int64) (*board.TokenImage, error) {
+	r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
+	var asked struct {
+		Image string `json:"image"`
+	}
+	if err := datastar.ReadSignals(r, &asked); err != nil {
+		return nil, fmt.Errorf("não entendi a imagem da peça: %w", err)
+	}
+	return s.askedTokenImage(r.Context(), userID, asked.Image)
+}
+
 func changesGround(st Scene, c commandCtx) (*board.BoardState, error) {
-	c.R.Body = http.MaxBytesReader(nil, c.R.Body, 1<<20)
+	ground, err := groundInRequest(c.R)
+	if err != nil {
+		return nil, err
+	}
+	return st.deps.Boards().ChangeGround(c.R.Context(), c.SessionID, c.BoardID, ground)
+}
+
+func draftChangesGround(_ Scene, c draftCtx, b *board.BoardState) error {
+	ground, err := groundInRequest(c.R)
+	if err != nil {
+		return err
+	}
+	return board.ChangeGround(b, ground)
+}
+
+func groundInRequest(r *http.Request) (string, error) {
+	r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
 	var asked struct {
 		Ground string `json:"ground"`
 	}
-	if err := datastar.ReadSignals(c.R, &asked); err != nil {
-		return nil, fmt.Errorf("não entendi o chão: %w", err)
+	if err := datastar.ReadSignals(r, &asked); err != nil {
+		return "", fmt.Errorf("não entendi o chão: %w", err)
 	}
-	return st.deps.Boards().ChangeGround(c.R.Context(), c.SessionID, c.BoardID, asked.Ground)
+	return asked.Ground, nil
 }

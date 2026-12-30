@@ -84,9 +84,9 @@ templ mapChoice(v BoardView) {
 		data-on:picture-read={ sendsTheMap(v) }
 	/>
 	<p class="ds-alert" role="status" { ui.ShownWhen("$command_error + $map_note !== ''", ui.StartsHidden)... } data-text="$command_error || $map_note"></p>
-	if len(v.KeptMaps) > 0 {
+	if len(v.KeptPictures) > 0 {
 		<div class="ds-map-kept" role="group" aria-label="Suas imagens">
-			for _, kept := range v.KeptMaps {
+			for _, kept := range v.KeptPictures {
 				<button type="button" title={ kept.Name } aria-label={ "Usar " + kept.Name } data-on:click={ usesKeptMap(v, kept.ID) }>
 					<img src={ routes.PictureVersion(kept.ID, picture.ThumbnailWidth) } alt="" loading="lazy"/>
 					<span>{ kept.Name }</span>

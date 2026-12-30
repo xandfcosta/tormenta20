@@ -15,18 +15,18 @@ templ gmLibraryPage(v View, awaiting string) {
 	<main class="ds-gm-page" data-signals={ awaiting }>
 		@gmPageHead(libraryModule, sidePageTitle(v, "Biblioteca"))
 		@gmPageRefusal()
-		@gmLibraryBody(v)
+		@gmLibraryBody(v.libraryPanel())
 	</main>
 }
 
 // gmLibraryBody é o corpo da Biblioteca, na página dela e no módulo da mesa. As duas partes que mudam com a sessão aberta — o
 // chão marcado e as imagens da conta — são regiões do fluxo.
-templ gmLibraryBody(v View) {
+templ gmLibraryBody(l libraryPanel) {
 	<div class="ds-gm-consult ds-library">
 		<div class="ds-library-choosing" role="status" { ui.ShownWhen("$piece_for !== ''", ui.StartsHidden)... }>
 			<p>Escolhendo a imagem de <b data-text="$piece_for_name"></b></p>
 			<span { ui.ShownWhen("$piece_image !== ''", ui.StartsHidden)... }>
-				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": givesTheImage(v, "''")}) {
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": givesTheImage(l, "''")}) {
 					Tirar a atual
 				}
 			</span>
@@ -35,7 +35,7 @@ templ gmLibraryBody(v View) {
 			}
 		</div>
 		@ds.Segmented("Seções da biblioteca") {
-			for _, shelf := range v.Library.Shelves {
+			for _, shelf := range l.Shelves {
 				@libraryTab(shelf.Tab, shelf.Label)
 			}
 			@libraryTab("grounds", "Chãos")
@@ -43,8 +43,8 @@ templ gmLibraryBody(v View) {
 		}
 		@ds.SearchField("library-search", "Buscar imagem", templ.Attributes{"data-on:input": writesLibraryQuery})
 		<p class="ds-help" role="status" { ui.ShownWhen("$library_note !== ''", ui.StartsHidden)... } data-text="$library_note"></p>
-		for _, shelf := range v.Library.Shelves {
-			<div class="ds-library-grid" role="group" aria-label={ shelf.Label } { ui.ShownWhen(onLibraryTab(shelf.Tab), startsOnFirstShelf(shelf.Tab))... } data-on:click={ picksFromLibrary(v, takesFromShelf(v)) }>
+		for _, shelf := range l.Shelves {
+			<div class="ds-library-grid" role="group" aria-label={ shelf.Label } { ui.ShownWhen(onLibraryTab(shelf.Tab), startsOnFirstShelf(shelf.Tab))... } data-on:click={ picksFromLibrary(l, takesFromShelf(l)) }>
 				for _, item := range shelf.Items {
 					<button
 						type="button"
@@ -61,12 +61,12 @@ templ gmLibraryBody(v View) {
 			</div>
 		}
 		<div { ui.ShownWhen(onLibraryTab("grounds"), ui.StartsHidden)... }>
-			@gmLibraryGrounds(v)
+			@gmLibraryGrounds(l)
 		</div>
 		<div class="ds-library-mine" { ui.ShownWhen(onLibraryTab("mine"), ui.StartsHidden)... }>
-			@libraryUpload(v)
-			@libraryChosenKept(v)
-			@gmLibraryKept(v)
+			@libraryUpload(l)
+			@libraryChosenKept(l)
+			@gmLibraryKept(l)
 		</div>
 		@libraryCredits()
 	</div>
@@ -84,13 +84,13 @@ templ libraryNothingFound() {
 }
 
 // gmLibraryGrounds são os chãos do lugar, com o de agora marcado.
-templ gmLibraryGrounds(v View) {
+templ gmLibraryGrounds(l libraryPanel) {
 	<div id="table-library-grounds" class="ds-library-grid" role="group" aria-label="Chãos">
-		for _, ground := range v.Library.Grounds {
+		for _, ground := range l.Grounds {
 			<button
 				type="button"
-				aria-pressed={ ui.AriaBool(v.Board.Open && v.Board.Chao == ground.ID) }
-				data-on:click={ changesTheGround(v, ground.ID) }
+				aria-pressed={ ui.AriaBool(l.Board.Open && l.Board.Chao == ground.ID) }
+				data-on:click={ changesTheGround(l, ground.ID) }
 				{ ui.ShownWhen(libraryFinds(ground.Label), ui.StartsShown)... }
 			>
 				<span class={ "ds-library-ground", "ground-" + ground.ID } style={ textureStyle(ground.Address) }></span>
@@ -101,7 +101,7 @@ templ gmLibraryGrounds(v View) {
 	</div>
 }
 
-templ libraryUpload(v View) {
+templ libraryUpload(l libraryPanel) {
 	<div class="ds-library-drop" data-upload-drop>
 		<b>Arraste imagens para cá</b>
 		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('library-file').click()"}) {
@@ -118,7 +118,7 @@ templ libraryUpload(v View) {
 			accept="image/*"
 			multiple
 			hidden
-			data-on:picture-read={ sendsToLibrary(v) }
+			data-on:picture-read={ sendsToLibrary(l) }
 		/>
 	</div>
 	<p class="ds-help ds-reg-error" role="alert" { ui.ShownWhen("$library_problem !== ''", ui.StartsHidden)... } data-text="$library_problem"></p>
@@ -126,26 +126,26 @@ templ libraryUpload(v View) {
 
 // libraryChosenKept é o que se faz com a imagem da conta escolhida. O Apagar pede um segundo toque, que diz onde ela está em
 // uso.
-templ libraryChosenKept(v View) {
+templ libraryChosenKept(l libraryPanel) {
 	<div class="ds-library-chosen" role="group" aria-label="Imagem escolhida" { ui.ShownWhen("$library_kept !== '' && $piece_for === ''", ui.StartsHidden)... }>
 		<b data-text="$library_kept_name"></b>
 		<span class="ds-library-verbs" { ui.ShownWhen("$library_warning === ''", ui.StartsShown)... }>
-			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": putsKeptAsMap(v)}) {
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": putsKeptAsMap(l)}) {
 				Pôr de fundo
 			}
-			if v.Page != pageLibrary {
+			if !l.Apart {
 				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": keptAsPiece + armsThePiece}) {
 					Pôr como peça
 				}
 			}
-			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": overTheKept(v, "usos")}) {
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": overTheKept(l, "usos")}) {
 				Apagar
 			}
 		</span>
 		<div role="alert" { ui.ShownWhen("$library_warning !== ''", ui.StartsHidden)... }>
 			<p class="ds-help" data-text="$library_warning"></p>
 			<span class="ds-library-verbs">
-				@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-on:click": overTheKept(v, "apagar")}) {
+				@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-on:click": overTheKept(l, "apagar")}) {
 					Apagar mesmo assim
 				}
 				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$library_warning = ''"}) {
@@ -157,13 +157,13 @@ templ libraryChosenKept(v View) {
 }
 
 // gmLibraryKept são as imagens da conta.
-templ gmLibraryKept(v View) {
+templ gmLibraryKept(l libraryPanel) {
 	<div id="table-library-kept">
-		if len(v.Board.KeptMaps) == 0 {
+		if len(l.Board.KeptPictures) == 0 {
 			@ds.Empty("Nenhuma imagem sua ainda", "As que você enviar ficam na sua conta e valem em todas as suas campanhas.")
 		} else {
-			<div class="ds-library-grid" role="group" aria-label="Minhas" data-on:click={ picksFromLibrary(v, choosesKept) }>
-				for _, kept := range v.Board.KeptMaps {
+			<div class="ds-library-grid" role="group" aria-label="Minhas" data-on:click={ picksFromLibrary(l, choosesKept) }>
+				for _, kept := range l.Board.KeptPictures {
 					<button
 						type="button"
 						draggable="true"
@@ -199,9 +199,14 @@ templ libraryCredits() {
 	</details>
 }
 
-// tokenImageVerb leva o mestre à Biblioteca à espera da imagem desta peça: o módulo na mesa, a página onde não há módulos.
+// tokenImageVerb leva o mestre à Biblioteca à espera da imagem desta peça: o painel no rascunho, o módulo na mesa, a página onde não há
+// módulos.
 templ tokenImageVerb(v BoardView, p boardToken) {
-	if p.TakesImage && !v.Draft {
+	if p.TakesImage && v.Draft {
+		<button type="button" aria-label={ "Trocar a imagem de " + p.Label } title="Trocar a imagem" data-on:click={ awaitsImage(p) + "; $library_open = true; " + closeMenuToken } class="board-token-verb">
+			@ui.Icon("Image", "size-4")
+		</button>
+	} else if p.TakesImage {
 		<a
 			href={ templ.SafeURL(libraryAddressFor(v, p.ID)) }
 			target={ fmt.Sprintf("t20-%s-%d", pageLibrary, v.SessionID) }

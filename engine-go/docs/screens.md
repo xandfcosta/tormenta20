@@ -278,6 +278,10 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
 - **A Biblioteca não pede nada ao servidor para buscar ou escolher**: a página já traz todos
   os itens, e a busca os esconde no navegador, comparando com o nome dobrado pelo
   `search.Fold`. Regiões do fluxo são só o chão marcado e as imagens da conta.
+- **O rascunho desenha a mesma Biblioteca** (`libraryPanel`), ao lado do mapa e fora da região
+  que os gestos redesenham. Sem fluxo, o gesto que muda uma daquelas regiões a devolve na
+  resposta (`draftPart`). O arrasto dela é do `scene.js`, porque o rascunho não carrega o
+  `table.js`.
 - **`url()` num `style` do templ vai sem aspas.** Ele as escapa duas vezes, e o navegador
   descarta a imagem sem erro.
 - **O preset é da CONTA, e o arranjo de agora é do aparelho.** O servidor guarda e desenha a

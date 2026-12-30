@@ -322,7 +322,7 @@ func TableRegions(v View) []tableRegion {
 	case pageBestiary:
 		return nil
 	case pageLibrary:
-		return []tableRegion{{"table-library-grounds", gmLibraryGrounds(v)}, {"table-library-kept", gmLibraryKept(v)}}
+		return []tableRegion{{"table-library-grounds", gmLibraryGrounds(v.libraryPanel())}, {"table-library-kept", gmLibraryKept(v.libraryPanel())}}
 	case pageHazards:
 		// A LISTA não muda; a faixa do disparo, sim.
 		return []tableRegion{{informedRollRegions[hazardRoll].id, informedRoll(hazardRoll, v.Rolls[hazardRoll])}}
@@ -335,8 +335,8 @@ func TableRegions(v View) []tableRegion {
 			{"table-session-panel", gmSessionPanel(v)},
 			{"table-group", gmGroup(v)},
 			{"table-npcs", gmCastList(v)},
-			{"table-library-grounds", gmLibraryGrounds(v)},
-			{"table-library-kept", gmLibraryKept(v)},
+			{"table-library-grounds", gmLibraryGrounds(v.libraryPanel())},
+			{"table-library-kept", gmLibraryKept(v.libraryPanel())},
 		}
 		// OS PEDIDOS das notificações mudam cada um por conta própria: o ataque nasce e morre várias vezes por turno.
 		for _, request := range gmRequests(v) {

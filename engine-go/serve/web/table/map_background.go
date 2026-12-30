@@ -149,9 +149,9 @@ func draftRemovesTheMap(_ Scene, _ draftCtx, b *board.BoardState) error {
 	return nil
 }
 
-// keptMaps são as imagens da conta do mestre, para o cartão oferecê-las. A leitura que falha deixa o cartão só com o envio,
+// keptPictures são as imagens da conta do mestre, para o cartão oferecê-las. A leitura que falha deixa o cartão só com o envio,
 // em vez de derrubar a Mesa.
-func (s Scene) keptMaps(ctx context.Context, userID int64) []account.KeptPicture {
+func (s Scene) keptPictures(ctx context.Context, userID int64) []account.KeptPicture {
 	kept, err := s.accountReads.Pictures(ctx, userID)
 	if err != nil {
 		log.Printf("mesa: ler as imagens da conta %d falhou (%v)", userID, err)

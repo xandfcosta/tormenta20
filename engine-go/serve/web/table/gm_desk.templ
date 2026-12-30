@@ -14,7 +14,7 @@ import (
 //
 // No celular ela não existe: a Fila e o Tabuleiro são as superfícies da barra de baixo.
 templ gmDesk(v View) {
-	<div class="ds-gm-stage" { creatureDropAttr(v)... } data-on:piece-dropped={ dropsPieceAttr(v) }>
+	<div class="ds-gm-stage" { creatureDropAttr(v)... } data-on:piece-dropped={ dropsPieceAttr(v.Board) }>
 		@gmDock(v, dockLeft)
 		<div class="ds-gm-grid" data-desk>
 			<div class="ds-desk-world" data-desk-world>

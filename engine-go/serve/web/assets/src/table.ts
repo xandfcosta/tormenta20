@@ -1,4 +1,3 @@
-import { attachMapDrag } from '@/lib/map-drop'
 import { attachFloatCard } from '@/lib/float-card'
 import { attachApartPage } from '@/lib/desk-windows'
 import { attachGmDesk } from '@/lib/gm-desk'
@@ -302,4 +301,3 @@ attachFloatCard()
 attachGmInbox()
 attachGmDesk()
 attachApartPage()
-attachMapDrag()

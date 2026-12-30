@@ -468,7 +468,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	// O ACERVO é do mestre, pela mesma razão do rastreador: a mesa não escolhe
 	// onde joga. A trava é a view não ter o que desenhar, e não a tela esconder.
 	if role == "gm" {
-		view.Board.KeptMaps = s.keptMaps(ctx, userID)
+		view.Board.KeptPictures = s.keptPictures(ctx, userID)
 		view.Library = libraryViewOf(s.deps.Asset)
 		view.Board.Collection = campaignCollection(s.campaignReads.Places(ctx, campaignID), open)
 	}
