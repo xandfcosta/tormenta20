@@ -1,0 +1,67 @@
+package table
+
+import (
+	"t20engine/domain/live"
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
+
+// gmSurfaceBar é a barra de baixo do celular: o que o mestre mais usa, e o Mais com o resto.
+templ gmSurfaceBar(v View) {
+	<nav class="ds-session-nav ds-gm-nav" aria-label="Superfícies do mestre">
+		for _, m := range gmSurfacesAt(v, spotBar) {
+			<button type="button" { surfaceMark(m.Surface)... } data-on:click={ picksGmSurface(m) }>
+				@ui.Icon(m.Icon, "ds-icon")
+				{ m.Label }
+			</button>
+		}
+		<button type="button" popovertarget={ moreSurfaces } aria-current="false" data-attr:aria-current={ moreMark(v) }>
+			@ui.Icon("Ellipsis", "ds-icon")
+			Mais
+		</button>
+	</nav>
+	<section id={ moreSurfaces } popover data-sheet class="ds-gm-more" aria-label="Mais superfícies">
+		for _, m := range gmSurfacesAt(v, spotMore) {
+			<button type="button" data-on:click={ picksGmSurface(m) }>
+				@ui.Icon(m.Icon, "ds-icon")
+				{ m.Label }
+			</button>
+		}
+		// A TELA DA MESA é de outro aparelho, o display grande: ela segue em aba própria.
+		<a href={ templ.SafeURL(sidePageAddress(v, displayPath)) } target={ sidePageTarget(v, displayPath) }>
+			@ui.Icon("Monitor", "ds-icon")
+			Tela da mesa
+		</a>
+	</section>
+}
+
+// gmSurfaceHead é a cabeça de uma superfície do Mais, que a barra não nomeia: o nome, e o X que volta.
+templ gmSurfaceHead(m gmModule) {
+	<header class="ds-gm-surface-head" data-gm-narrow>
+		<h2>{ m.Label }</h2>
+		@ds.IconButton(ds.ButtonGhost, "X", "Fechar "+m.Label, templ.Attributes{"type": "button", "data-on:click": "$surface = $gm_bar_surface"})
+	</header>
+}
+
+templ startSceneButton(v View, kind live.SceneKind, weight ds.ButtonVariant) {
+	@ds.Button(weight, templ.Attributes{"type": "button", "aria-label": "Iniciar uma cena de " + kind.Name(), "data-on:click": tableCommand(v, "POST", "cena/iniciar/"+string(kind))}) {
+		{ kind.Name() }
+	}
+}
+
+// gmTurnNow é o começo da linha do turno no celular: a faixa de quem vem depois ou, fora de cena, as três cenas do
+// livro no lugar em que o Próximo vai aparecer.
+templ gmTurnNow(v View) {
+	if v.SceneActive {
+		<div class="ds-gm-turn-strip" data-gm-narrow>
+			@endlessStrip(v)
+		</div>
+	} else {
+		<div class="ds-gm-starts" data-gm-narrow>
+			<span class="ds-row-meta">Fora de cena. Começar uma de:</span>
+			for _, k := range sceneKinds {
+				@startSceneButton(v, k, startsSceneWith(k))
+			}
+		</div>
+	}
+}

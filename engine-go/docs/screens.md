@@ -232,15 +232,16 @@ gerado.**
 
 ## A mesa infinita do mestre
 
-Ver GLOSSARY, **mesa infinita** e **módulo**. Só no desktop: no celular a Fila e o
-Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
+Ver GLOSSARY, **mesa infinita** e **módulo**. Só no desktop: no celular cada
+módulo é uma **superfície do mestre** (`gm_surfaces.templ`), e a ilha fica quieta.
 
 - **O arranjo é do APARELHO.** O `lib/gm-desk.ts` o guarda no `localStorage` e o
   escreve nas caixas dos módulos (`gm_desk.templ`), que NÃO são região do fluxo: o
   remendo do servidor, que reescreve atributos, só alcança o miolo delas.
 - **Módulo novo é uma linha em `gmModules`** (`gm_modules.go`), com a região no
   `Body`. A marcação leva o nome, o tamanho, a borda onde o ícone nasce e se a mesa
-  abre com ele; a ilha e o CSS leem dela.
+  abre com ele; a ilha e o CSS leem dela. O `Surface` e o `Spot` dizem onde ele fica no
+  celular: na barra de baixo ou no Mais. Sem eles, ele não existe lá.
 - **As bordas e barras são `data-ignore-morph`** (`gmDock`): a ilha muda os ícones de
   lugar, e o remendo da região em volta os devolveria. Nada dentro delas recebe
   remendo, então o que muda num ícone vem por SINAL. A conta do sino é um
@@ -272,6 +273,8 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
   ponteiro para na borda da janela. Durante o arrasto o navegador só mostra os
   TIPOS, então o que o destino precisa saber antes de soltar vai no tipo
   (`lib/map-drop.ts` leva ali o lado da criatura).
+- **Elo para uma página à parte leva o `linksToGmSurface`**: no celular ele mostra a superfície
+  em vez de abrir a aba. Na página à parte, que divide o corpo com o módulo, ele segue elo.
 - **O ícone do módulo abre e fecha; um elo `data-desk-do="open"` só abre.** O elo leva
   também o `href` da página à parte, que vale onde não há módulos. Com um pedido na query (a
   peça que espera imagem) e a página já noutra janela, ele vai até ela.

@@ -4,22 +4,19 @@ import (
 	"fmt"
 	"strconv"
 
-	"t20engine/domain/live"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
-// A MESA DO MESTRE NO TEMPESTADE (ALE-522), enxuta pela ALE-608. No celular,
-// duas superfícies na barra de baixo — Fila e Tabuleiro — e a linha do turno
-// fixa acima dela, com as páginas à parte no cabeçalho (`gmSidePages`); no
-// desktop, tudo é módulo da mesa infinita (`gmModules`).
+// A MESA DO MESTRE NO TEMPESTADE. Tudo que ela mostra é um módulo (`gmModules`): no desktop eles se encaixam na mesa
+// infinita; no celular cada um é uma superfície, com a barra e a linha do turno embaixo, onde o polegar alcança.
 templ gmTempestadeScene(v View) {
 	<main
 		id="table"
 		class="ds-session"
 		data-attr:style={ dragOffsetStyle }
-		data-signals="{gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false}"
+		data-signals="{gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false, gm_bar_surface: 'mesa'}"
 	>
 		@newVersionNotice()
 		@gmHeader(v)
@@ -27,14 +24,7 @@ templ gmTempestadeScene(v View) {
 			@informedRoll(kind, v.Rolls[kind])
 		}
 		@extendedBand(v)
-		<nav class="ds-session-nav ds-gm-nav" aria-label="Superfícies do mestre">
-			for _, s := range gmSurfaces {
-				<button type="button" { surfaceMark(s.ID)... } data-on:click={ pickSurface(s.ID) }>
-					@ui.Icon(s.Icon, "ds-icon")
-					{ s.Label }
-				</button>
-			}
-		</nav>
+		@gmSurfaceBar(v)
 		@gmDesk(v)
 		<div class="ds-gm-foot">
 			@gmTurnBar(v)
@@ -44,31 +34,28 @@ templ gmTempestadeScene(v View) {
 		@gmPresets(v)
 		@gmNpcEditor(v)
 		@gmSessionPanel(v)
-		@gmMenu(v)
+		@gmExtendedDialog(v)
 		@gmAddDialog(v)
 		@gmConditionPicker(v)
 		@gmPopulate(v)
 		@gmArchive(v)
-		@tableConfigSession(v)
+		@confirmDeleteSession(v)
 	</main>
 }
 
-// gmHeader é o cabeçalho da sessão do jogador com o selo "Mestre" e as páginas à
-// parte. No desktop o indicador abre a sessão e ao lado dele está o menu de
-// módulos; no celular os dois saem, e o que era deles está no ⋯. A faixa é a
-// mesma, sem "você".
+// gmHeader é o cabeçalho: o indicador, que abre o painel da sessão, e a busca do livro. O resto é só do desktop, a
+// faixa também — no celular ela desce para a linha do turno (`gmTurnNow`).
 templ gmHeader(v View) {
 	<header id="table-header" class="ds-session-head">
 		<div class="ds-session-line" aria-live="polite">
 			@gmSessionIndicator(v)
-			<span class="ds-gm-seal">Mestre</span>
+			<span class="ds-gm-seal" data-gm-wide>Mestre</span>
 			@ds.IconButton(ds.ButtonGhost, "Grid2x2Plus", "Módulos", templ.Attributes{"type": "button", "popovertarget": "gm-modules", "data-gm-wide": true})
 			@ds.IconButton(ds.ButtonGhost, "LayoutDashboard", "Presets", templ.Attributes{"type": "button", "popovertarget": "gm-presets", "data-gm-wide": true})
 			@gmDock(v, dockTop)
 			<span class="ds-session-spacer"></span>
 			@ui.BookSearchButton()
-			@gmSidePages(v)
-			@ds.IconButton(ds.ButtonGhost, "Ellipsis", "Cena, descanso e sessão", templ.Attributes{"type": "button", "commandfor": "gm-menu", "command": "show-modal", "data-gm-narrow": true})
+			@gmDisplayLink(v)
 		</div>
 		@endlessStrip(v)
 	</header>
@@ -86,6 +73,7 @@ templ gmTurnBar(v View) {
 			<span hidden data-signals={ bellSignals(requestsWaiting(v)) }></span>
 			@gmDock(v, dockBottom)
 			<span class="ds-row-meta ds-gm-turn-what" aria-live="polite">{ v.GM.Counter }</span>
+			@gmTurnNow(v)
 			<p class="ds-help ds-reg-error" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {
 				@ds.IconButton(ds.ButtonSecondary, "ChevronLeft", "Turno anterior", gmTurnAttrs(v, "iniciativa/vez-anterior"))
@@ -113,10 +101,8 @@ templ gmQueue(v View) {
 				<span class="ds-empty-title">Fora de cena</span>
 				Comece uma cena para a fila andar.
 				<div class="ds-gm-scenes">
-					for _, k := range []live.SceneKind{live.SceneAction, live.SceneExploration, live.SceneRoleplay} {
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Iniciar uma cena de " + k.Name(), "data-on:click": tableCommand(v, "POST", "cena/iniciar/"+string(k))}) {
-							{ k.Name() }
-						}
+					for _, k := range sceneKinds {
+						@startSceneButton(v, k, ds.ButtonSecondary)
 					}
 				</div>
 			</div>
@@ -308,52 +294,6 @@ templ gmPoolEditor(v View, row tableRow, pool, label, kind string, b *tableBar) 
 	}
 }
 
-// gmMenu é o ⋯ do CELULAR: a cena, os descansos e a sessão — o que acontece poucas vezes
-// por noite. É REGIÃO (`table-gm-menu`) porque muda com a cena: sem o remendo,
-// o "Encerrar a cena" só apareceria depois de recarregar a página.
-templ gmMenu(v View) {
-	<div id="table-gm-menu">
-		@ds.Dialog("gm-menu", "Cena, descanso e sessão", nil) {
-			<div class="ds-gm-menu">
-				if v.SceneActive {
-					<span class="ds-field-label">Cena</span>
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('gm-menu').close(); " + tableCommand(v, "POST", "cena/encerrar")}) {
-						Encerrar a cena
-					}
-				}
-				<span class="ds-field-label">Descanso</span>
-				<div class="ds-gm-two">
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('gm-menu').close(); " + tableCommand(v, "POST", "descanso/cena")}) {
-						Expirar efeitos · cena
-					}
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": "gm-day-rest", "command": "show-modal"}) {
-						Recuperar · dia
-					}
-				</div>
-				<span class="ds-field-label">Teste estendido</span>
-				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": "gm-extended", "command": "show-modal"}) {
-					Abrir teste estendido
-				}
-				<span class="ds-field-label">Sessão</span>
-				<div class="ds-gm-two">
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('gm-menu').close(); " + openConfigSession(v)}) {
-						@ui.Icon("Settings", "ds-icon")
-						Configurações
-					}
-					@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(campaignChronicle(v)), nil) {
-						@ui.Icon("LogOut", "ds-icon")
-						Sair da sessão
-					}
-				</div>
-			</div>
-		}
-		@gmExtendedDialog(v)
-		@ds.Dialog("gm-day-rest", "Descanso de dia", nil) {
-			@dayRestChoice(v, "document.getElementById('gm-day-rest').close(); document.getElementById('gm-menu').close(); ")
-		}
-	</div>
-}
-
 // gmAddDialog é o Adicionar único: o grupo da campanha, um combatente, ou o
 // Bestiário, que abre a página dele.
 templ gmAddDialog(v View) {
@@ -367,7 +307,7 @@ templ gmAddDialog(v View) {
 			}
 			// O BESTIÁRIO é a página dele: a criatura aberta já tem o ajuste e o
 			// "Pôr na fila", e um segundo lugar para ele divergiria do primeiro.
-			@ds.SegmentedOption(false, templ.Attributes{"data-on:click": "document.getElementById('gm-add').close(); " + opensSidePage(v, pageBestiary)}) {
+			@ds.SegmentedOption(false, templ.Attributes{"data-on:click": "document.getElementById('gm-add').close(); " + opensBestiary(v)}) {
 				Bestiário
 			}
 		}

@@ -206,7 +206,7 @@ templ gmExtendedDialog(v View) {
 				}
 			}
 			<p class="ds-help">Três falhas antes dos sucessos são a falha total. Quem rola é cada jogador, sem CD; quem marca é você.</p>
-			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-attr:disabled": "$ext_name.trim() === ''", "data-on:click": "document.getElementById('gm-extended').close(); document.getElementById('gm-menu').close(); " + tableCommand(v, "POST", "teste-estendido/abrir")}) {
+			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-attr:disabled": "$ext_name.trim() === ''", "data-on:click": "document.getElementById('gm-extended').close(); " + tableCommand(v, "POST", "teste-estendido/abrir")}) {
 				Abrir
 			}
 		</div>

@@ -619,15 +619,6 @@ func portugueseCycle(status string) string {
 	}
 }
 
-// openConfigSession semeia o título de AGORA e abre o diálogo.
-//
-// Quem abre é quem semeia: o campo é ligado a um SINAL e nunca recebe `value`
-// do servidor, senão o remendo da próxima troca de turno apagaria o que o
-// mestre está digitando.
-func openConfigSession(v View) string {
-	return fmt.Sprintf("$session_title = %q; document.getElementById('session-config').showModal()", v.Title)
-}
-
 // upkeepOf lê o extrato da manutenção da cena em curso, se houver cena.
 func upkeepOf(st *live.SessionRuntimeState) *live.TurnUpkeep {
 	if st == nil || st.Scene == nil {

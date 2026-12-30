@@ -12,7 +12,7 @@ import (
 // aparelho e quem os escreve é o `lib/gm-desk.ts`, no estilo das caixas: por isso NENHUMA CAIXA DAQUI É REGIÃO do
 // fluxo. O servidor remenda só o miolo delas.
 //
-// No celular ela não existe: a Fila e o Tabuleiro são as superfícies da barra de baixo.
+// No celular ela não existe: cada módulo é uma superfície da tela inteira (`gmSurfaceBar`).
 templ gmDesk(v View) {
 	<div class="ds-gm-stage" { creatureDropAttr(v)... } data-on:piece-dropped={ dropsPieceAttr(v.Board) }>
 		@gmDock(v, dockLeft)
@@ -76,8 +76,13 @@ templ gmDeskModule(v View, m gmModule) {
 			data-module-window={ sidePageTarget(v, m.Page) }
 		}
 		aria-label={ m.Label }
-		{ m.Attrs... }
+		if m.Surface != "" {
+			{ surfaceShown(m.Surface)... }
+		}
 	>
+		if m.Spot == spotMore {
+			@gmSurfaceHead(m)
+		}
 		<div class="ds-desk-head">
 			<button type="button" data-desk-grip aria-label={ "Mover " + m.Label + ": as setas movem, Shift com as setas muda o tamanho" }>
 				@ui.Icon("GripVertical", "ds-icon")

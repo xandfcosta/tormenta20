@@ -11,13 +11,6 @@ import (
 	"github.com/a-h/templ"
 )
 
-// gmSurfaces são as superfícies do mestre, na ordem da barra. A Fila usa o
-// valor da Mesa do jogador porque é ela que abre, e o sinal nasce nele.
-var gmSurfaces = []playerSurface{
-	{superficieDaMesa, "Fila", "ListOrdered"},
-	{superficieDoTabuleiro, "Tabuleiro", "LayoutGrid"},
-}
-
 // gmWhere é a linha de onde a mesa está: "Sessão 1 · Rodada 2".
 func gmWhere(v View) string {
 	if v.Turn.Kind == "idle" {

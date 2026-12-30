@@ -16,31 +16,12 @@ import (
 // de cada uma. O corpo é o do módulo da mesa; muda o
 // documento em que ele mora. Ver `gm_side_pages.go`.
 
-// gmSidePages são os elos do cabeçalho. A partir de 64rem, que é onde a mesa do
-// mestre troca de leiaute, as páginas são módulos e sobra a Tela da mesa; abaixo
-// disso são todos, num menu "Ferramentas". O ícone de nova aba fica em cada elo, e não no gatilho do menu:
-// é o elo que abre outra aba, e o gatilho só abre o menu.
-templ gmSidePages(v View) {
-	<span class="ds-gm-side">
-		<span class="ds-gm-side-wide">
-			@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, displayPath)), templ.Attributes{"data-icon": true, "target": sidePageTarget(v, displayPath), "aria-label": "Tela da mesa", "title": "Abrir Tela da mesa em outra aba"}) {
-				@ui.Icon("Monitor", "ds-icon")
-			}
-		</span>
-		<span class="ds-gm-side-narrow">
-			<button type="button" class="ds-button" data-variant="secondary" popovertarget="gm-side-menu" aria-haspopup="menu">Ferramentas</button>
-			<div id="gm-side-menu" popover class="ds-gm-menu-pop ds-gm-side-menu" role="menu">
-				for _, l := range sidePageLinks {
-					<a role="menuitem" class="ds-gm-menu-row ds-gm-side-row" href={ templ.SafeURL(sidePageAddress(v, l.Path)) } target={ sidePageTarget(v, l.Path) } data-on:click="document.getElementById('gm-side-menu').hidePopover()">
-						<span>
-							<b>{ l.Label }</b>
-							<span class="ds-row-meta">{ l.Hint }</span>
-						</span>
-						@ui.Icon("ExternalLink", "ds-icon")
-					</a>
-				}
-			</div>
-		</span>
+// gmDisplayLink é a Tela da mesa solta no cabeçalho do desktop. As outras páginas à parte são módulos.
+templ gmDisplayLink(v View) {
+	<span data-gm-wide>
+		@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, displayPath)), templ.Attributes{"data-icon": true, "target": sidePageTarget(v, displayPath), "aria-label": "Tela da mesa", "title": "Abrir Tela da mesa em outra aba"}) {
+			@ui.Icon("Monitor", "ds-icon")
+		}
 	</span>
 }
 
@@ -201,7 +182,7 @@ templ gmCastList(v View) {
 					@ui.Icon("UserPlus", "ds-icon")
 					Novo
 				}
-				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, string(pageBestiary))), templ.Attributes{"target": sidePageTarget(v, string(pageBestiary)), "data-desk-do": "open", "data-desk-module": bestiaryModule}) {
+				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, string(pageBestiary))), templ.Attributes{"target": sidePageTarget(v, string(pageBestiary)), "data-desk-do": "open", "data-desk-module": bestiaryModule, "data-on:click": linksToGmSurface(bestiaryModule)}) {
 					@ui.Icon("BookOpen", "ds-icon")
 					Do bestiário
 				}

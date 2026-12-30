@@ -330,7 +330,6 @@ func TableRegions(v View) []tableRegion {
 	if v.GM != nil {
 		regions := []tableRegion{
 			{"table-header", gmHeader(v)},
-			{"table-gm-menu", gmMenu(v)},
 			{"table-scene", gmScene(v)},
 			{"table-session-panel", gmSessionPanel(v)},
 			{"table-group", gmGroup(v)},
@@ -356,9 +355,6 @@ func TableRegions(v View) []tableRegion {
 			// O ACERVO pela mesma razão: a lista de lugares guardados muda duas
 			// vezes por sessão, e o mapa a cada peça que anda.
 			tableRegion{"table-archive", gmArchive(v)},
-			// As CONFIGURAÇÕES mudam com o CICLO da sessão, que não é o ritmo
-			// de nenhuma das outras.
-			tableRegion{"table-session-config", tableConfigSession(v)},
 		)
 	}
 	// A SESSÃO DO JOGADOR tem as regiões das superfícies que ela desenha; a Ficha

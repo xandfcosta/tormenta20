@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"t20engine/domain/live"
 	"t20engine/serve/web/ds"
 )
 
@@ -25,7 +24,7 @@ templ gmScene(v View) {
 			}
 		</p>
 		@ds.Segmented("Espécie da cena") {
-			for _, kind := range []live.SceneKind{live.SceneAction, live.SceneExploration, live.SceneRoleplay} {
+			for _, kind := range sceneKinds {
 				if v.Scene != nil && v.Scene.Kind == kind {
 					@ds.SegmentedOption(true, nil) {
 						{ kind.Name() }

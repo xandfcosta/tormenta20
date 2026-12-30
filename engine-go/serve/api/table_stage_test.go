@@ -13,7 +13,6 @@ import (
 // dos dois lados e o guarda ficaria verde sobre nada.
 var gmRegionNames = []string{
 	"table-header",
-	"table-gm-menu",
 	"table-attack",
 	"table-move",
 	"table-bleeding",
@@ -35,7 +34,6 @@ var gmRegionNames = []string{
 	"table-board",
 	"table-populate",
 	"table-archive",
-	"table-session-config",
 }
 
 // QUE REGIÕES existem no documento do mestre, e cada uma UMA VEZ SÓ.
@@ -94,10 +92,10 @@ func TestTheStreamOnlySendsTheRegionTheDocumentHas(t *testing.T) {
 			}
 		}
 	}
-	// E o que é do mestre não vai ao jogador: o elenco e as configurações da
+	// E o que é do mestre não vai ao jogador: o elenco, a cena e o painel da
 	// sessão são dele.
 	forPlayer := idsDasRegioes(t, f, f.player)
-	for _, id := range []string{"table-npcs", "table-library-grounds", "table-library-kept", "table-session-config", "table-gm-menu"} {
+	for _, id := range []string{"table-npcs", "table-library-grounds", "table-library-kept", "table-session-panel", "table-scene"} {
 		if forPlayer[id] {
 			t.Errorf("o stream manda ao jogador a região %q, do mestre", id)
 		}

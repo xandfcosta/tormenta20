@@ -36,25 +36,6 @@ const (
 // pageParam é o nome da marca na query.
 const pageParam = "pagina"
 
-// sidePageLink é um botão do cabeçalho: o rótulo, o caminho depois da sessão e
-// a linha de baixo que o menu das telas estreitas escreve.
-type sidePageLink struct {
-	Label, Path, Hint string
-}
-
-// sidePageLinks são as páginas na ordem do cabeçalho. As NOTAS e a TELA DA
-// MESA não são `sidePage`: cada uma tem a cena dela (`notesPage`,
-// `handleDisplayPage`), com uma view mínima, e não precisa da mesa inteira.
-var sidePageLinks = []sidePageLink{
-	{"Notas", notesPath, "o texto da sessão"},
-	{"Grupo", string(pageGroup), "quem está na mesa, PV e PM"},
-	{"Elenco", string(pageCast), "os NPCs da campanha"},
-	{"Bestiário", string(pageBestiary), "as criaturas do livro"},
-	{"Perigos", string(pageHazards), "disparar armadilha, expor ao ácido e à lava"},
-	{"Biblioteca", string(pageLibrary), "silhuetas, chãos e as suas imagens"},
-	{"Tela da mesa", displayPath, "o tabuleiro para o display grande"},
-}
-
 // SidePageFor traduz o nome da marca na página, e devolve a mesa para o que
 // não é página. É exportada porque a BANCADA do hospedeiro pergunta ao mesmo
 // `TableRegions` da produção o que o fluxo de cada página manda.
@@ -92,12 +73,12 @@ func sidePageTarget(v View, path string) string {
 	return fmt.Sprintf("t20-%s-%d", path, v.SessionID)
 }
 
-// opensSidePage é o mesmo elo escrito como gesto, para quem não é `<a>`. O
-// `window.open` devolve nulo quando o navegador barra a aba, e essa é a única
-// pista: sem a frase, o clique não faria nada e não diria nada.
-func opensSidePage(v View, page sidePage) string {
-	return fmt.Sprintf("window.open('%s', '%s') || ($command_error = 'O navegador bloqueou a aba nova. Libere os pop-ups deste endereço.')",
-		sidePageAddress(v, string(page)), sidePageTarget(v, string(page)))
+// opensBestiary leva ao Bestiário: no celular é uma superfície da mesa; no desktop, a página dele. O `window.open`
+// devolve nulo quando o navegador barra a aba, e essa é a única pista: sem a frase, o clique não faria nada e não diria
+// nada.
+func opensBestiary(v View) string {
+	return fmt.Sprintf("%s ? %s : window.open('%s', '%s') || ($command_error = 'O navegador bloqueou a aba nova. Libere os pop-ups deste endereço.')",
+		onThePhone, showsBarSurface(bestiaryModule), sidePageAddress(v, string(pageBestiary)), sidePageTarget(v, string(pageBestiary)))
 }
 
 // sidePageTitle é o "Grupo · Sessão 4" do topo e da aba do navegador.

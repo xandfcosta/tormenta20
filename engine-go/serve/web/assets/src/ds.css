@@ -3545,27 +3545,6 @@
     height: 1rem;
     color: var(--ds-ink-2);
   }
-  /* AS PÁGINAS À PARTE (ALE-608): soltas no cabeçalho a partir de 64rem, que é
-   * onde a mesa do mestre troca de leiaute, e num menu "Ferramentas" abaixo. */
-  .ds-gm-side,
-  .ds-gm-side-wide {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .ds-gm-side-wide {
-    display: none;
-  }
-  .ds-gm-side .ds-button > .ds-icon {
-    width: 1rem;
-    height: 1rem;
-  }
-  a.ds-gm-menu-row {
-    text-decoration: none;
-  }
-  a.ds-gm-menu-row:hover {
-    background: var(--ds-sunk);
-  }
   /* O menu do cabeçalho não está sobre o mapa, e não herda a superfície do
    * cromo do tabuleiro (`.ds-board-float`): ela é escrita aqui. */
   .ds-gm-side-menu {
@@ -3574,23 +3553,6 @@
     background: var(--ds-surface);
     color: var(--ds-ink);
     box-shadow: 0 8px 24px #0002;
-  }
-  .ds-gm-side-row {
-    grid-template-columns: minmax(0, 1fr) 1rem;
-    min-width: 17rem;
-    padding: 0.25rem 0.75rem;
-  }
-  .ds-gm-side-row b {
-    display: block;
-    font-weight: 600;
-  }
-  @media (min-width: 64rem) {
-    .ds-gm-side-wide {
-      display: inline-flex;
-    }
-    .ds-gm-side-narrow {
-      display: none;
-    }
   }
   /* O MENU DE MÓDULOS e o painel da SESSÃO nascem debaixo do botão deles, no cabeçalho do desktop. */
   .ds-gm-modules,
@@ -3708,7 +3670,7 @@
   }
   .ds-gm-session {
     position: fixed;
-    width: 24rem;
+    width: min(24rem, calc(100vw - 1.5rem));
     margin: 0;
     padding: 0.75rem 1rem;
     border: 1px solid var(--ds-line);
@@ -3756,26 +3718,127 @@
     padding-top: 0.5rem;
     border-top: 1px solid var(--ds-line);
   }
-  .ds-gm-indicator-narrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-  }
   .ds-live[data-cycle]:not([data-cycle='active']) {
     background: var(--ds-ink-3);
   }
-  [data-gm-wide],
-  .ds-gm-indicator {
+  /* AS SUPERFÍCIES DO MESTRE NO CELULAR: a folha do Mais, a cabeça do que ela abre e o começo da linha do turno. */
+  .ds-gm-nav > button > .ds-icon,
+  .ds-gm-more .ds-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .ds-gm-more {
+    position: fixed;
+    inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom)) 0;
+    width: auto;
+    margin: 0;
+    padding: 0.75rem;
+    border: 0;
+    border-radius: var(--ds-r-surface) var(--ds-r-surface) 0 0;
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+  }
+  .ds-gm-more:popover-open {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .ds-gm-more::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  .ds-gm-more > :is(button, a) {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.375rem;
+    height: 4.75rem;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-control);
+    background: none;
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: var(--ds-t-sm);
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ds-gm-surface-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.25rem 0 0.75rem;
+    border-bottom: 1px solid var(--ds-line);
+  }
+  .ds-gm-surface-head > h2 {
+    font-size: var(--ds-t-md);
+    font-weight: 700;
+  }
+  .ds-gm-turn-strip {
+    flex: 1;
+    min-width: 0;
+  }
+  .ds-gm-turn-strip > .ds-turns {
+    padding-top: 0.25rem;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+  }
+  .ds-gm-turn-strip .ds-turn[data-now] > .ds-turn-name {
+    max-width: 5.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* A virada da rodada é só um traço: por extenso, ela tomaria o lugar de quem vem depois. A fila diz a rodada. */
+  .ds-gm-turn-strip .ds-round-mark {
+    width: 1px;
+    height: 1.75rem;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+  }
+  .ds-gm-turn-strip .ds-turn[data-next]:not([data-mine]) {
+    grid-template-columns: auto;
+  }
+  .ds-gm-turn-strip .ds-turn[data-next] > .ds-turn-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ds-gm-starts {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr 1.2fr 1.3fr;
+    gap: 0.375rem 0.5rem;
+  }
+  .ds-gm-starts > span {
+    grid-column: 1 / -1;
+  }
+  .ds-gm-starts > .ds-button {
+    justify-self: stretch;
+    padding-inline: 0.25rem;
+  }
+  [data-gm-wide] {
     display: none;
   }
+  @media (max-width: 63.99rem) {
+    #table-header:has(~ .ds-gm-foot) > :not(.ds-session-line),
+    .ds-gm-turn-what,
+    .ds-gm-queue > .ds-empty {
+      display: none;
+    }
+    .ds-gm-turn > .ds-button:last-of-type {
+      min-width: 4rem;
+    }
+    #table-header [popovertarget='gm-session'] {
+      margin-left: -0.75rem;
+    }
+  }
   @media (min-width: 64rem) {
-    [data-gm-wide],
-    .ds-gm-indicator {
+    [data-gm-wide] {
       display: inline-flex;
     }
-    [data-gm-narrow],
-    .ds-gm-indicator-narrow {
+    [data-gm-narrow] {
       display: none;
     }
   }
@@ -3850,6 +3913,12 @@
     --ds-filter-above: 0.75rem;
     --ds-filter-bg: var(--ds-surface);
     padding: 0.75rem;
+  }
+  /* No celular o módulo é a tela, e o fundo dela não é o da caixa. */
+  @media (max-width: 63.99rem) {
+    .ds-session-scroll > .ds-gm-consult {
+      --ds-filter-bg: var(--ds-bg);
+    }
   }
   .ds-notes-module {
     display: flex;
@@ -4237,16 +4306,10 @@
   .ds-desk-world {
     display: contents;
   }
-  .ds-gm-col:not([data-module-on-desk]),
+  .ds-gm-col:not([data-show]),
   .ds-dock,
   :is(.ds-desk-drawer, .ds-desk-head, .ds-desk-size, .ds-desk-ghost, .ds-desk-hand, .ds-desk-hud, .ds-desk-toast, .ds-desk-map) {
     display: none;
-  }
-  .ds-gm-where {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .ds-gm-seal {
     padding: 0.0625rem 0.5rem;
@@ -4615,8 +4678,7 @@
     gap: 0.25rem;
   }
   .ds-gm-edit,
-  .ds-gm-add,
-  .ds-gm-menu {
+  .ds-gm-add {
     display: grid;
     gap: 0.5rem;
   }
@@ -4680,9 +4742,6 @@
   }
   /* AS CONFIGURAÇÕES DA SESSÃO: uma decisão por linha, a frase à esquerda e
    * o botão à direita. */
-  .ds-session-config {
-    display: grid;
-  }
   .ds-session-config-title {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -6125,7 +6184,8 @@
   }
 
   @media (min-width: 64rem) {
-    .ds-session-nav.ds-gm-nav {
+    .ds-session-nav.ds-gm-nav,
+    .ds-gm-col:not([data-module-on-desk]) {
       display: none;
     }
     /* AS DUAS COLUNAS, e a fila recolhe. */
