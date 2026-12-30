@@ -73,7 +73,7 @@ templ gmPresetCard(v View, preset account.DeskPreset, number int) {
 }
 
 templ gmPresetThumb(thumb presetThumb) {
-	<svg class="ds-gm-preset-thumb" viewBox={ thumb.ViewBox } aria-hidden="true">
+	<svg class="ds-desk-sketch ds-gm-preset-thumb" viewBox={ thumb.ViewBox } aria-hidden="true">
 		for _, r := range thumb.Rects {
 			<rect x={ fmt.Sprintf("%g", r.X) } y={ fmt.Sprintf("%g", r.Y) } width={ fmt.Sprintf("%g", r.W) } height={ fmt.Sprintf("%g", r.H) } rx="0.6" data-kind={ r.Kind }></rect>
 			if r.Icon != "" {
