@@ -87,3 +87,16 @@ test('o nome da sessão abre o painel dela, que põe no ar e tira', async ({ pag
   const box = await panel.boundingBox()
   expect(box && box.x >= 0 && box.x + box.width <= 390, `o painel passa da tela: ${JSON.stringify(box)}`).toBeTruthy()
 })
+
+test('os elos de dentro da mesa levam à superfície, e não a outra aba', async ({ page, context, table }) => {
+  await onThePhone(page, table)
+  await page.getByRole('button', { name: 'Adicionar à fila' }).first().click()
+  await page.locator('#gm-add').getByRole('button', { name: 'Bestiário' }).click()
+  await expect(surface(page, 'Bestiário'), 'o Adicionar não levou ao Bestiário').toBeVisible()
+
+  await page.locator('#table-header').getByRole('button', { name: /Sessão 1/ }).click()
+  await surface(page, 'Sessão 1').getByRole('link', { name: 'ver o grupo' }).click()
+  await expect(surface(page, 'Grupo'), 'o painel da sessão não levou ao Grupo').toBeVisible()
+  await expect(surface(page, 'Sessão 1'), 'o painel ficou por cima do Grupo').toBeHidden()
+  expect(context.pages()).toHaveLength(1)
+})
