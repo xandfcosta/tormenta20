@@ -13,7 +13,7 @@ import (
 )
 
 // DeskPresets são os presets que a conta guardou, na ordem em que nasceram. Os que vêm com o app não estão aqui
-// (`account.BuiltinDeskPresets`).
+// (`builtinPresets`, na cena da Mesa).
 func (r Reads) DeskPresets(ctx context.Context, userID int64) ([]account.DeskPreset, error) {
 	rows, err := r.gestureTx.Queries(ctx).DeskPresetsOf(ctx, userID)
 	if err != nil {
@@ -33,9 +33,10 @@ func (r Reads) DeskPresets(ctx context.Context, userID int64) ([]account.DeskPre
 // ErrPresetNameTaken é o nome que a conta já usa: trocar o arranjo dele não tem volta, e quem confirma é a pessoa.
 var ErrPresetNameTaken = errors.New("já existe um preset com este nome")
 
-// KeepDeskPreset guarda o arranjo com nome e devolve o id. O nome que a conta já usa recusa com `ErrPresetNameTaken`.
-func (c Commands) KeepDeskPreset(ctx context.Context, userID int64, name string, layout account.DeskLayout) (int64, error) {
-	return c.writeDeskPreset(ctx, name, layout, func(ctx context.Context, name, stored string) (int64, error) {
+// KeepDeskPreset guarda o arranjo com nome e devolve o id. `reserved` são os nomes que não
+// se usam, e o que a conta já usa recusa com `ErrPresetNameTaken`.
+func (c Commands) KeepDeskPreset(ctx context.Context, userID int64, preset account.DeskPreset, reserved []string) (int64, error) {
+	return c.writeDeskPreset(ctx, preset, reserved, func(ctx context.Context, name, stored string) (int64, error) {
 		id, err := c.gestureTx.Queries(ctx).InsertDeskPreset(ctx, sqlcgen.InsertDeskPresetParams{Userid: userID, Name: name, Layout: stored})
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, fmt.Errorf("%w: %s", ErrPresetNameTaken, name)
@@ -46,18 +47,18 @@ func (c Commands) KeepDeskPreset(ctx context.Context, userID int64, name string,
 
 // ReplaceDeskPreset guarda o arranjo no preset que já tem o nome, depois de a pessoa confirmar. Se ele sumiu no meio
 // do caminho, nasce de novo.
-func (c Commands) ReplaceDeskPreset(ctx context.Context, userID int64, name string, layout account.DeskLayout) (int64, error) {
-	return c.writeDeskPreset(ctx, name, layout, func(ctx context.Context, name, stored string) (int64, error) {
+func (c Commands) ReplaceDeskPreset(ctx context.Context, userID int64, preset account.DeskPreset, reserved []string) (int64, error) {
+	return c.writeDeskPreset(ctx, preset, reserved, func(ctx context.Context, name, stored string) (int64, error) {
 		return c.gestureTx.Queries(ctx).UpsertDeskPreset(ctx, sqlcgen.UpsertDeskPresetParams{Userid: userID, Name: name, Layout: stored})
 	})
 }
 
-func (c Commands) writeDeskPreset(ctx context.Context, name string, layout account.DeskLayout, write func(ctx context.Context, name, stored string) (int64, error)) (int64, error) {
-	name, err := account.CheckDeskPreset(name, layout)
+func (c Commands) writeDeskPreset(ctx context.Context, preset account.DeskPreset, reserved []string, write func(ctx context.Context, name, stored string) (int64, error)) (int64, error) {
+	name, err := account.CheckDeskPreset(preset.Name, preset.Layout, reserved)
 	if err != nil {
 		return 0, err
 	}
-	stored, err := json.Marshal(layout)
+	stored, err := json.Marshal(preset.Layout)
 	if err != nil {
 		return 0, fmt.Errorf("escrever o preset %q: %w", name, err)
 	}

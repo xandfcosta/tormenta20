@@ -57,6 +57,10 @@ func TestThePresetRefusalIsSaidAndKeepsNothing(t *testing.T) {
 	if !strings.Contains(body, "preset_error") || len(presetsOf(t, f, f.gm)) != 0 {
 		t.Errorf("sem nome, a resposta foi %s", body)
 	}
+	body = f.posts(t, f.gm, f.tableUrl()+"/presets", `{"preset_name":"combate",`+ambushDesk+`}`)
+	if !strings.Contains(body, "Combate já vem com o app") || len(presetsOf(t, f, f.gm)) != 0 {
+		t.Errorf("com o nome de um que vem com o app, a resposta foi %s", body)
+	}
 }
 
 // Só o mestre tem a mesa que se arruma, e ninguém apaga o preset de outra conta.
@@ -65,7 +69,7 @@ func TestThePresetOfAnotherAccountIsOutOfReach(t *testing.T) {
 	if rec := f.requests(t, f.player, "POST", f.tableUrl()+"/presets", `{"preset_name":"Emboscada",`+ambushDesk+`}`); rec.Code != 403 {
 		t.Errorf("o jogador guardou um preset pela mesa: %d", rec.Code)
 	}
-	theirs, err := f.s.accountCommands().KeepDeskPreset(t.Context(), f.player, "Do outro", account.BuiltinDeskPresets[0].Layout)
+	theirs, err := f.s.accountCommands().KeepDeskPreset(t.Context(), f.player, account.DeskPreset{Name: "Do outro", Layout: account.DeskLayout{Modules: []account.DeskModule{{ID: "board", W: 18, H: 14}}}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

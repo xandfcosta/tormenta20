@@ -273,9 +273,9 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
   TIPOS, então o que o destino precisa saber antes de soltar vai no tipo
   (`lib/creature-drop.ts` leva ali o lado da criatura).
 - **O preset é da CONTA, e o arranjo de agora é do aparelho.** O servidor guarda e desenha a
-  lista (`gm_presets.go`); quem mede a mesa ao guardar e a troca ao carregar é a ilha. Módulo
-  novo entra também em `account.BuiltinDeskPresets`: o
-  `TestEveryBuiltinPresetPlacesEachModuleOnce` cobra.
+  lista (`gm_presets.go`); quem mede a mesa ao guardar e a troca ao carregar é a ilha. Os
+  presets que vêm com o app (`gm_builtin_presets.go`) dizem só o que põem na mesa e quem muda
+  de borda; o resto sai do `Dock` do módulo.
 - **De quem é o gesto** decide quem está debaixo do ponteiro quando ele começa: o
   mapa, a lista que rola ou a mesa. Espaço e o botão do meio dão a mesa em
   qualquer lugar.

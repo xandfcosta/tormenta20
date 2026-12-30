@@ -650,7 +650,7 @@ func gmDeskMap() templ.Component {
 			templ_7745c5c3_Var26 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div class=\"ds-desk-map\" role=\"group\" aria-label=\"Vista da mesa\"><svg data-desk-mini aria-hidden=\"true\"></svg><div class=\"ds-desk-zoom\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div class=\"ds-desk-map\" role=\"group\" aria-label=\"Vista da mesa\"><svg class=\"ds-desk-sketch\" data-desk-mini aria-hidden=\"true\"></svg><div class=\"ds-desk-zoom\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

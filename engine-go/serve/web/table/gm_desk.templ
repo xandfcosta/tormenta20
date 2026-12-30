@@ -117,7 +117,7 @@ templ gmInboxModule() {
 // ou o ponteiro chega perto.
 templ gmDeskMap() {
 	<div class="ds-desk-map" role="group" aria-label="Vista da mesa">
-		<svg data-desk-mini aria-hidden="true"></svg>
+		<svg class="ds-desk-sketch" data-desk-mini aria-hidden="true"></svg>
 		<div class="ds-desk-zoom">
 			@ds.IconButton(ds.ButtonGhost, "Minus", "Afastar a mesa", templ.Attributes{"type": "button", "data-desk-do": "out"})
 			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-desk-do": "reset", "aria-label": "Zoom da mesa: 100%. Voltar a 100%"}) {
