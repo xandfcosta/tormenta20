@@ -71,7 +71,9 @@ func Picture(id string) string {
 // original.
 //
 //	routes.PictureVersion("9f86d0…", 256)  // "/imagens/9f86d0…?largura=256"
-func PictureVersion(id string, width int) string { return fmt.Sprintf("%s?largura=%d", Picture(id), width) }
+func PictureVersion(id string, width int) string {
+	return fmt.Sprintf("%s?largura=%d", Picture(id), width)
+}
 
 // Book é a cena que abre o PDF do livro.
 //
