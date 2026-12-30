@@ -26,11 +26,10 @@ var builtinPresetPlans = []builtinPreset{
 }
 
 func builtinPresets() []account.DeskPreset {
-	modules := gmModules(View{})
 	presets := make([]account.DeskPreset, 0, len(builtinPresetPlans))
 	for _, plan := range builtinPresetPlans {
 		docks := map[string][]string{}
-		for _, module := range modules {
+		for _, module := range gmModules {
 			if !slices.Contains(plan.toBottomBar, module.ID) {
 				docks[module.Dock.ID] = append(docks[module.Dock.ID], module.ID)
 			}

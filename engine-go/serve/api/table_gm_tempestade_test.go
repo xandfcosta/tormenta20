@@ -9,27 +9,18 @@ import (
 	"golang.org/x/net/html"
 )
 
-// As Configurações da sessão moram no ⋯ da Mesa do mestre.
-func TestTheGmMenuOpensTheSessionSettings(t *testing.T) {
+// EXCLUIR a sessão é o único verbo dela que pede confirmação, e o painel que o oferece fica longe do diálogo que confirma:
+// um id trocado deixaria o botão mudo.
+func TestTheSessionPanelReachesTheDeleteConfirmation(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
-	page := gmRequest(t, f, f.tableUrl()).Body.String()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatal(err)
+	doc := gmTableDoc(t, f)
+	panel := findNode(doc, "id", "gm-session")
+	if panel == nil {
+		t.Fatal("a mesa do mestre não tem o painel da sessão")
 	}
-	config := findNode(doc, "id", "session-config")
-	if config == nil {
-		t.Fatal("a mesa do mestre não tem as Configurações da sessão")
-	}
-	for _, want := range []string{"Título", "Reiniciar o combate", "Excluir sessão"} {
-		if !strings.Contains(textOf(config), want) {
-			t.Errorf("as Configurações não têm %q: %q", want, textOf(config))
-		}
-	}
-	menu := findNode(doc, "id", "gm-menu")
-	if menu == nil || !strings.Contains(renderNode(t, menu), "session-config") {
-		t.Error("o ⋯ do mestre não abre as Configurações")
+	if findNode(panel, "commandfor", "delete-session") == nil || findNode(doc, "id", "delete-session") == nil {
+		t.Error("o painel da sessão não abre a confirmação de excluir")
 	}
 }
 

@@ -70,7 +70,7 @@ func TurnCounter(scene *Scene, round, turn int, inQueue int) string {
 	// O QUE SOBROU DO TURNO entra aqui e não numa segunda tira: a economia de
 	// ação (p233) é sobre o turno, e o turno já é o que esta frase conta. Quem
 	// vai clicar precisa saber ANTES — a recusa sozinha chega depois do gesto.
-	return fmt.Sprintf("Rodada %d · Turno %d/%d · %s", round, turn+1, inQueue, scene.actionsLeft())
+	return fmt.Sprintf("Rodada %d · Turno %d/%d · %s", round, turn+1, inQueue, scene.ActionsLeft())
 }
 
 // ── presença ────────────────────────────────────────────────────────────────

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"t20engine/domain/live"
 	"t20engine/serve/web/ds"
 )
 
@@ -25,7 +24,7 @@ templ gmScene(v View) {
 			}
 		</p>
 		@ds.Segmented("Espécie da cena") {
-			for _, kind := range []live.SceneKind{live.SceneAction, live.SceneExploration, live.SceneRoleplay} {
+			for _, kind := range sceneKinds {
 				if v.Scene != nil && v.Scene.Kind == kind {
 					@ds.SegmentedOption(true, nil) {
 						{ kind.Name() }
@@ -44,7 +43,7 @@ templ gmScene(v View) {
 			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "title": "Tira do grupo o que dura uma cena", "data-on:click": tableCommand(v, "POST", "descanso/cena")}) {
 				Expirar efeitos
 			}
-			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "title": "Esvazia a fila e os turnos. A partida continua no ar.", "data-on:click": restartCombatCommand(v)}) {
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "commandfor": "restart-combat", "command": "show-modal"}) {
 				Reiniciar o combate
 			}
 			if v.Scene != nil {

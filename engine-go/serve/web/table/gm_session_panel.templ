@@ -7,16 +7,14 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// gmSessionIndicator é onde a sessão está. No desktop ele é o botão que abre o painel dela; no celular é só a frase,
-// e o que é da sessão continua no ⋯.
+// gmSessionIndicator é onde a sessão está, e o botão que abre o painel dela. No desktop ele diz a rodada; no celular,
+// que a tem na fila, diz quantos estão na mesa.
 templ gmSessionIndicator(v View) {
-	<span class="ds-gm-indicator-narrow">
+	<button type="button" class="ds-button" data-variant="ghost" popovertarget="gm-session" data-on:click={ fmt.Sprintf("$session_title = %q", v.Title) }>
 		@liveDot(v)
-		<span class="ds-row-meta ds-gm-where">{ gmWhere(v) }</span>
-	</span>
-	<button type="button" class="ds-button ds-gm-indicator" data-variant="ghost" popovertarget="gm-session" data-on:click={ fmt.Sprintf("$session_title = %q", v.Title) }>
-		@liveDot(v)
-		{ gmWhere(v) }
+		<span data-gm-wide>{ gmWhere(v) }</span>
+		<span data-gm-narrow>{ fmt.Sprintf("Sessão %d", v.SessionNum) }</span>
+		<span class="ds-row-meta" data-gm-narrow>{ groupAtTable(v.Group) }</span>
 		@ui.Icon("ChevronDown", "ds-icon")
 	</button>
 }
@@ -26,8 +24,8 @@ templ liveDot(v View) {
 }
 
 // gmSessionPanel é o que é da NOITE INTEIRA: o título, desde quando ela está no ar, quem está na mesa e a saída. É a
-// REGIÃO `table-session-panel`, com o popover por dentro, e o campo do título não recebe `value` do servidor pela
-// mesma razão do diálogo do celular: quem o semeia é o indicador, ao abrir.
+// REGIÃO `table-session-panel`, com o popover por dentro, e o campo do título não recebe `value` do servidor porque o
+// remendo apagaria o que o mestre está escrevendo: quem o semeia é o indicador, ao abrir.
 templ gmSessionPanel(v View) {
 	<div id="table-session-panel">
 		<section id="gm-session" popover class="ds-gm-session" aria-label={ fmt.Sprintf("Sessão %d", v.SessionNum) }>
@@ -51,7 +49,7 @@ templ gmSessionPanel(v View) {
 					<dt>Grupo</dt>
 					<dd>
 						{ groupAtTable(v.Group) }
-						<a href={ templ.SafeURL(sidePageAddress(v, string(pageGroup))) } target={ sidePageTarget(v, string(pageGroup)) }>ver o grupo</a>
+						<a href={ templ.SafeURL(sidePageAddress(v, string(pageGroup))) } target={ sidePageTarget(v, string(pageGroup)) } data-on:click={ "document.getElementById('gm-session').hidePopover(); " + linksToGmSurface(groupModule) }>ver o grupo</a>
 					</dd>
 				</div>
 			</dl>
@@ -73,7 +71,7 @@ templ gmSessionPanel(v View) {
 templ sessionCycleRow(v View) {
 	if v.Status == "active" {
 		@adjustRow("Encerrar sessão", "A partida sai do ar para a mesa. A campanha e as fichas ficam como estão.") {
-			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('session-config').close(); " + sessionStatusPatch(v, "ended")}) {
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": sessionStatusPatch(v, "ended")}) {
 				Encerrar
 			}
 		}

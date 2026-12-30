@@ -1,19 +1,16 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { setTheTable, test } from './support/table'
 
 /**
  * Onde moram, no desktop, a cena, a sessão e o descanso: o módulo Cena, o painel que o indicador da sessão abre e o
- * pé da página do Grupo. No celular os três continuam atrás do ⋯.
+ * pé da página do Grupo. Os três no celular são do `gm-phone.spec.ts`.
  *
- * E2E porque quem liga o menu ao módulo é a ilha, e quem troca o ⋯ pelo indicador é a largura.
+ * E2E porque quem liga o menu ao módulo é a ilha.
  */
 test.use({ storageState: '.auth/user.json', viewport: { width: 1440, height: 900 } })
 
-const more = (page: Page) => page.getByRole('button', { name: 'Cena, descanso e sessão' })
-
 test('o módulo Cena entra pelo menu de módulos, começa, troca e encerra a cena', async ({ page, table }) => {
   await setTheTable(page, table, { combatants: { 'Ogro do E2E': 30 } })
-  await expect(more(page), 'o ⋯ continua no desktop').toBeHidden()
 
   await page.getByRole('button', { name: 'Módulos' }).click()
   await page.getByRole('button', { name: 'Pôr Cena na mesa' }).click()
@@ -64,12 +61,4 @@ test('o descanso de dia mora no pé da página do Grupo', async ({ page, table }
   await page.getByRole('button', { name: 'Descansar' }).click()
   expect((await rested).postDataJSON().rest_quality).toBe('confortavel')
   await expect(page.getByRole('button', { name: 'Descansar' }), 'a escolha não se recolheu').toBeHidden()
-})
-
-test('no celular o ⋯ continua com a cena, o descanso e a sessão', async ({ page, table }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(table)
-  await expect(page.getByRole('button', { name: 'Módulos' })).toBeHidden()
-  await more(page).click()
-  await expect(page.getByRole('button', { name: 'Recuperar · dia' })).toBeVisible()
 })

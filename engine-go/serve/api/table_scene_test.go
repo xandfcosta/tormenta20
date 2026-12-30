@@ -364,22 +364,25 @@ func TestTheTurnStripReachesBothScreens(t *testing.T) {
 	} {
 		page := parsedPage(t, f.requests(t, c.who, http.MethodGet, f.tableUrl(), ""))
 		strips := nodesWithClassToken(page, "ds-turns")
-		if len(strips) != 1 {
-			t.Fatalf("a página do %s tem %d faixas de turno, esperada uma", c.name, len(strips))
+		if len(strips) == 0 {
+			t.Fatalf("a página do %s não tem a faixa de turno", c.name)
 		}
-		var turns []string
-		for _, item := range elementsWhere(strips[0], func(node *html.Node) bool { return node.Data == "li" }) {
-			// O nome, e não o monograma da peça, que é desenho: um turno sem nome escrito deixaria a faixa muda para o
-			// leitor de tela.
-			for _, name := range nodesWithClassToken(item, "ds-turn-name") {
-				turns = append(turns, spacedText(name))
+		// TODAS as que a página traz: a do mestre tem uma por largura, em cima no desktop e embaixo no celular.
+		for _, strip := range strips {
+			var turns []string
+			for _, item := range elementsWhere(strip, func(node *html.Node) bool { return node.Data == "li" }) {
+				// O nome, e não o monograma da peça, que é desenho: um turno sem nome escrito deixaria a faixa muda para o
+				// leitor de tela.
+				for _, name := range nodesWithClassToken(item, "ds-turn-name") {
+					turns = append(turns, spacedText(name))
+				}
+				if attr(item, "class") == "ds-round-mark" {
+					turns = append(turns, spacedText(item))
+				}
 			}
-			if attr(item, "class") == "ds-round-mark" {
-				turns = append(turns, spacedText(item))
+			if len(turns) < len(c.want) || !slices.Equal(turns[:len(c.want)], c.want) {
+				t.Errorf("a faixa do %s diz %q, e devia começar por %q", c.name, turns, c.want)
 			}
-		}
-		if len(turns) < len(c.want) || !slices.Equal(turns[:len(c.want)], c.want) {
-			t.Errorf("a faixa do %s diz %q, e devia começar por %q", c.name, turns, c.want)
 		}
 	}
 }
@@ -400,8 +403,8 @@ func TestTheTurnStripShowsHitPointsOnlyToTheGm(t *testing.T) {
 	stripOf := func(who int64) (rendered string, pieces []string) {
 		page := parsedPage(t, f.requests(t, who, http.MethodGet, f.tableUrl(), ""))
 		strips := nodesWithClassToken(page, "ds-turns")
-		if len(strips) != 1 {
-			t.Fatalf("a página tem %d faixas de turno, esperada uma", len(strips))
+		if len(strips) == 0 {
+			t.Fatal("a página não tem a faixa de turno")
 		}
 		for _, piece := range nodesWithClassToken(strips[0], "ds-turn-piece") {
 			pieces = append(pieces, spacedText(piece))

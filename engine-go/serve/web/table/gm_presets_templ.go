@@ -229,7 +229,7 @@ func gmPresetCard(v View, preset account.DeskPreset, number int) templ.Component
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = gmPresetThumb(thumbOf(v, preset.Layout)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = gmPresetThumb(thumbOf(preset.Layout)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

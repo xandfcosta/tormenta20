@@ -25,8 +25,8 @@ func TestTheMasterFiresTheTrapAndOnlyHeSeesTheBand(t *testing.T) {
 			t.Errorf("a página Perigos do mestre não tem %s", want)
 		}
 	}
-	if table := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(table, `href="`+page+`"`) {
-		t.Error("o cabeçalho da mesa do mestre não leva à página Perigos")
+	if table := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(table, `data-module-page="`+page+`"`) {
+		t.Error("a mesa do mestre não leva à página Perigos")
 	}
 
 	fire := page + "/fosso-camuflado/disparar"

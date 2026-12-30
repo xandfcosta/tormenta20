@@ -16,8 +16,7 @@ import (
 //
 // Mapa por `entryId` como a saúde, e pela mesma razão: não é do tabuleiro, é da
 // FILA, e o tabuleiro só mostra. Ele decide se o menu da peça OFERECE o
-// "com bloco próprio" — oferecer o que o servidor vai recusar é desenhar um erro,
-// que é o que o `sessionConfig` já escreve com todas as letras.
+// "com bloco próprio" — oferecer o que o servidor vai recusar é desenhar um erro.
 func blocosDaFila(st *live.SessionRuntimeState) map[string]bool {
 	withBlock := map[string]bool{}
 	if st == nil {

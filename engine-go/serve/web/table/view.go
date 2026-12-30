@@ -433,6 +433,9 @@ func tableViewOf(
 type viewGm struct {
 	// Counter é a frase que diz ONDE a sessão está.
 	Counter string
+	// TurnLeft é o que a vez ainda tem, "padrão e movimento"; vazio fora de um turno. No celular a linha de quem age o
+	// diz, porque lá a faixa de peças toma o lugar do Counter.
+	TurnLeft string
 	// Upkeep é o que sustentar cobrou de quem entrou na vez (p227). Vazia
 	// quando não há sustentada, e aí a linha não é desenhada.
 	Upkeep string
@@ -453,7 +456,12 @@ type viewGm struct {
 }
 
 func ofViewGm(st *live.SessionRuntimeState) viewGm {
+	left := ""
+	if st.CountsRounds() && st.TurnIndex >= 0 {
+		left = st.Scene.ActionsLeft()
+	}
 	return viewGm{
+		TurnLeft:   left,
 		Counter:    live.TurnCounter(st.Scene, st.Round, st.TurnIndex, len(st.Initiative)),
 		Upkeep:     live.UpkeepLine(upkeepOf(st)),
 		Advance:    live.NextTurnButton(st.Initiative, st.TurnIndex),
@@ -617,15 +625,6 @@ func portugueseCycle(status string) string {
 	default:
 		return "Planejada"
 	}
-}
-
-// openConfigSession semeia o título de AGORA e abre o diálogo.
-//
-// Quem abre é quem semeia: o campo é ligado a um SINAL e nunca recebe `value`
-// do servidor, senão o remendo da próxima troca de turno apagaria o que o
-// mestre está digitando.
-func openConfigSession(v View) string {
-	return fmt.Sprintf("$session_title = %q; document.getElementById('session-config').showModal()", v.Title)
 }
 
 // upkeepOf lê o extrato da manutenção da cena em curso, se houver cena.

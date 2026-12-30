@@ -35,41 +35,37 @@ func gmTableDoc(t *testing.T, f sceneFixture) *html.Node {
 	return doc
 }
 
-// Cada página se abre por dois caminhos: o menu "Ferramentas" das telas estreitas, e o módulo dela na mesa do desktop —
-// menos a Tela da mesa, que não é módulo e fica solta no cabeçalho. O ALVO tem nome nos dois: clicar de novo traz a
-// aba que já está aberta em vez de abrir outra.
-func TestTheGmHeaderOpensEverySidePageInATabOfItsOwn(t *testing.T) {
+// Cada página à parte é um módulo na mesa do desktop e uma superfície no celular — menos a Tela da mesa, que é de outro
+// aparelho e segue sendo elo nos dois. O ALVO tem nome: clicar de novo traz a aba que já está aberta em vez de abrir outra.
+func TestEverySidePageIsReachedFromTheGmTable(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
 	doc := gmTableDoc(t, f)
-	header := findNode(doc, "id", "table-header")
-	if header == nil {
-		t.Fatal("a mesa do mestre não tem o cabeçalho")
-	}
-	menu := findNode(header, "id", "gm-side-menu")
-	if menu == nil {
-		t.Fatal("o cabeçalho não tem o menu das telas estreitas")
-	}
-	if !strings.Contains(textOf(header), "Ferramentas") {
-		t.Error("o menu das telas estreitas não diz Ferramentas")
+	bar, more := findNode(doc, "aria-label", "Superfícies do mestre"), findNode(doc, "id", "gm-more")
+	if bar == nil || more == nil {
+		t.Fatal("a mesa do mestre não tem a barra das superfícies ou o Mais")
 	}
 	for _, p := range sidePages {
 		address := f.tableUrl() + "/" + p.Path
 		window := fmt.Sprintf("t20-%s-%d", p.Path, f.sessionID)
-		for _, a := range findAll(header, "href", address) {
-			if target := attr(a, "target"); target != window {
-				t.Errorf("o elo de %s abre em %q: sem um nome por sessão, cada clique abre outra aba", p.Label, target)
-			}
-		}
 		if p.Path == "tela" {
-			if len(findAll(header, "href", address)) != 2 {
-				t.Error("a Tela da mesa não está solta no cabeçalho do desktop")
+			links := findAll(doc, "href", address)
+			if len(links) != 2 || findNode(more, "href", address) == nil {
+				t.Errorf("a Tela da mesa tem %d elos; quero um no cabeçalho do desktop e um no Mais", len(links))
 			}
-		} else if module := findNode(doc, "data-module-page", address); module == nil || attr(module, "data-module-window") != window {
-			t.Errorf("%s não é um módulo da mesa que abre em %q", p.Label, window)
-		}
-		if findNode(menu, "href", address) == nil {
-			t.Errorf("o menu Ferramentas não tem %s", p.Label)
+			for _, link := range links {
+				if attr(link, "target") != window {
+					t.Errorf("a Tela da mesa abre em %q: sem um nome por sessão, cada clique abre outra aba", attr(link, "target"))
+				}
+			}
+		} else {
+			module := findNode(doc, "data-module-page", address)
+			if module == nil || attr(module, "data-module-window") != window {
+				t.Errorf("%s não é um módulo da mesa que abre em %q", p.Label, window)
+			}
+			if !strings.Contains(textOf(bar), p.Label) && !strings.Contains(textOf(more), p.Label) {
+				t.Errorf("no celular não há caminho até %s", p.Label)
+			}
 		}
 		if rec := gmRequest(t, f, address); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "scene-ds") {
 			t.Errorf("a página de %s respondeu %d sem a cena", p.Label, rec.Code)
