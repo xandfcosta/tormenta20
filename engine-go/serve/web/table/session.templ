@@ -16,19 +16,28 @@ import (
 // só faz `GET` e `POST` (ALE-344). O preço é que o botão não funciona com o
 // JavaScript desligado.
 templ confirmDeleteSession(v View) {
-	@ds.Dialog("delete-session", fmt.Sprintf("Excluir a sessão %d?", v.SessionNum), deleteSessionFoot(v)) {
+	@ds.Dialog("delete-session", fmt.Sprintf("Excluir a sessão %d?", v.SessionNum), confirmFoot("delete-session", deleteSessionCommand(v), "Excluir a sessão")) {
 		<p class="ds-help">A fila, o tabuleiro e o histórico desta noite vão junto. As fichas e a campanha ficam como estão. Não dá para desfazer.</p>
 	}
 }
 
-templ deleteSessionFoot(v View) {
+// confirmRestartCombat pergunta antes de esvaziar a fila: o gesto mora ao lado do Encerrar a cena, e a iniciativa que
+// se rolou não volta.
+templ confirmRestartCombat(v View) {
+	@ds.Dialog("restart-combat", "Reiniciar o combate?", confirmFoot("restart-combat", restartCombatCommand(v), "Reiniciar o combate")) {
+		<p class="ds-help">A fila e os turnos se esvaziam, e a iniciativa se rola de novo. O tabuleiro fica como está, com as peças, e a partida continua no ar.</p>
+	}
+}
+
+// confirmFoot é o pé de uma confirmação sem volta: desistir, e o verbo em vermelho.
+templ confirmFoot(dialog, command, verb string) {
 	<form method="dialog">
 		@ds.Button(ds.ButtonSecondary, nil) {
 			Cancelar
 		}
 	</form>
-	@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('delete-session').close(); " + deleteSessionCommand(v)}) {
-		Excluir a sessão
+	@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-on:click": fmt.Sprintf("document.getElementById('%s').close(); %s", dialog, command)}) {
+		{ verb }
 	}
 }
 
