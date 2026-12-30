@@ -46,7 +46,7 @@ func removesPicture(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) 
 
 // opensPicture põe no recorte a imagem que a ficha mostra agora; quem abre o diálogo é o `command` do botão.
 func opensPicture(v View) string {
-	return fmt.Sprintf("window.cena.framePicture('%s')", v.Picture)
+	return fmt.Sprintf("window.cena.framePicture('%s')", v.Face.Picture)
 }
 
 // keepsPicture manda o recorte. O sinal só carrega a imagem durante este pedido: ele vai junto de todo gesto da ficha.
@@ -56,7 +56,7 @@ func keepsPicture(v View) string {
 
 // pictureLabel é o nome do botão do rosto.
 func pictureLabel(v View) string {
-	if v.Picture == "" {
+	if v.Face.Picture == "" {
 		return "Pôr uma imagem em " + v.Name
 	}
 	return "Trocar a imagem de " + v.Name

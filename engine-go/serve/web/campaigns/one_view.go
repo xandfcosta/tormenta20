@@ -102,11 +102,8 @@ type heroAtTable struct {
 	// Booleano e não a string do papel: a tela desenha uma COROA ou não desenha
 	// nada, e um campo de texto convidaria a inventar um terceiro estado que a
 	// autorização não tem. Ela conhece dois — dono e o resto.
-	IsGM     bool
-	Initials string
-	Gradient string
-	// Picture é o endereço da imagem dele, vazio com o monograma.
-	Picture string
+	IsGM bool
+	Face ui.CharacterFace
 	// Meta é a linha de baixo: as classes com nível e de quem é o herói.
 	Meta string
 	// Sheet é o endereço da ficha, só para o MESTRE: é por ela que ele encanta entre sessões (p333). Vazio
@@ -284,7 +281,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		name := memberName(m.Charname, m.Characterid)
 		v.Heroes = append(v.Heroes, heroAtTable{
 			Name: name, IsGM: isGMs(m),
-			Initials: ui.Monogram(name), Gradient: ui.NameGradient(name), Picture: routes.Picture(m.Picture),
+			Face: ui.FaceOf(name, m.Picture),
 			Meta: memberMeta(classes[m.Characterid], m.Charlevel, m.Playername),
 		})
 		if v.IsGM {

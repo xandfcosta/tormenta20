@@ -179,8 +179,8 @@ templ seeAll(campaignID int64, aba, text string) {
 // "mestre": o crachá de texto competia com o nome pela mesma largura.
 templ heroRow(h heroAtTable) {
 	<div class="ds-row ds-camp-row">
-		<span class="ds-camp-hero-mark" aria-hidden="true" style={ "background: " + h.Gradient }>
-			@ds.Face(h.Picture, h.Initials)
+		<span class="ds-camp-hero-mark" aria-hidden="true" style={ h.Face.Backdrop() }>
+			@ds.Face(h.Face)
 		</span>
 		<span class="ds-camp-text">
 			<span class="ds-row-title">{ h.Name }</span>

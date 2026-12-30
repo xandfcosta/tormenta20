@@ -43,13 +43,9 @@ type View struct {
 	Embedded bool
 	// ColorMode é o modo de cor em vigor, para o seletor do ⋯ marcar o certo.
 	ColorMode ui.ColorMode
-	// Picture é o endereço da imagem do personagem, vazio sem ela: aí o rosto é o monograma, com as
-	// iniciais e o gradiente derivados do nome.
-	Picture string
+	Face      ui.CharacterFace
 	// OwnsSheet diz que quem olha é o dono da ficha, e não o mestre: só ele troca a imagem.
 	OwnsSheet bool
-	Initials  string
-	Gradient  string
 	// Role é "Guerreiro 10 · Anão" — a mesma linha do cartão do elenco.
 	Role    string
 	Summary string
@@ -244,10 +240,8 @@ func (s Scene) LoadFrom(
 		Table:           table,
 		Name:            dto.Name,
 		Version:         row.Updatedat,
-		Picture:         card.Picture,
+		Face:            card.Face,
 		OwnsSheet:       dto.OwnerID == userID,
-		Initials:        card.Monogram,
-		Gradient:        card.Gradient,
 		Role:            card.Role,
 		Summary:         card.Summary,
 		Level:           dto.Level,

@@ -358,8 +358,8 @@ func attributeWrittenCommand(v View, key string) string {
 templ sheetMenuDialog(v View) {
 	@sheetDialog(v, "sheet-menu", v.Name, nil) {
 		<div class="ds-sheet-identity">
-			<div class="ds-avatar" data-large aria-hidden="true" style={ "background: " + v.Gradient }>
-				@ds.Face(v.Picture, v.Initials)
+			<div class="ds-avatar" data-large aria-hidden="true" style={ v.Face.Backdrop() }>
+				@ds.Face(v.Face)
 			</div>
 			@ds.List("", "") {
 				for _, line := range v.Identity {

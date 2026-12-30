@@ -7,7 +7,6 @@ import (
 	"t20engine/app/boards"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
-	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
 
 	"fmt"
@@ -531,8 +530,7 @@ func (s Scene) tableRoster(
 		group = append(group, Member{
 			CharacterID: m.Characterid,
 			Name:        m.Charname,
-			Initials:    ui.Monogram(m.Charname),
-			Picture:     routes.Picture(m.Picture),
+			Face:        ui.FaceOf(m.Charname, m.Picture),
 			Defense:     sheets.memberDefense(m.Characterid),
 			Level:       m.Charlevel,
 			Classes:     s.tableClasses(ctx, m.Characterid),

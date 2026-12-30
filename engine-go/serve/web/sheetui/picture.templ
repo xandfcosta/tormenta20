@@ -14,18 +14,18 @@ templ sheetFace(v View) {
 		<button
 			type="button"
 			class="ds-avatar"
-			style={ "background: " + v.Gradient }
+			style={ v.Face.Backdrop() }
 			aria-label={ pictureLabel(v) }
 			title={ pictureLabel(v) }
 			commandfor={ pictureDialogID }
 			command="show-modal"
 			data-on:click={ opensPicture(v) }
 		>
-			@ds.Face(v.Picture, v.Initials)
+			@ds.Face(v.Face)
 		</button>
 	} else {
-		<div class="ds-avatar" aria-hidden="true" style={ "background: " + v.Gradient }>
-			@ds.Face(v.Picture, v.Initials)
+		<div class="ds-avatar" aria-hidden="true" style={ v.Face.Backdrop() }>
+			@ds.Face(v.Face)
 		</div>
 	}
 }
@@ -67,13 +67,13 @@ templ pictureDialog(v View) {
 }
 
 templ pictureFoot(v View) {
-	if v.Picture != "" {
+	if v.Face.Picture != "" {
 		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-slot": ds.FootAside, "commandfor": pictureDialogID, "command": "close", "data-on:click": sheetPost(v, "/imagem/tira")}) {
 			Tirar imagem
 		}
 	}
 	@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('picture-file').click()"}) {
-		if v.Picture == "" {
+		if v.Face.Picture == "" {
 			Escolher arquivo
 		} else {
 			Trocar arquivo
