@@ -489,16 +489,6 @@ html {
     height: calc(var(--pegada) * var(--quadrado));
   }
 
-  /* A FOLGA: a peça de gente não encosta na da casa vizinha. É a mesma em pontos do mapa para todo tamanho, e o objeto não a
-     tem, porque uma porta tem de encostar na parede. */
-  .board-token:not(.board-token-object) {
-    --folga: 0.06;
-    left: calc((var(--col) + var(--folga)) * var(--quadrado));
-    top: calc((var(--lin) + var(--folga)) * var(--quadrado));
-    width: calc((var(--pegada) - 2 * var(--folga)) * var(--quadrado));
-    height: calc((var(--pegada) - 2 * var(--folga)) * var(--quadrado));
-  }
-
   /* AS QUATRO ESPÉCIES DE TERRENO (T20 p238), redesenhadas na ALE-203 por
      escolha do dono.
      
@@ -600,8 +590,17 @@ html {
   .board-token {
     border-radius: 9999px;
     outline: none;
-    transition: box-shadow 120ms ease;
   }
+  /* O CORPO é o que se vê, e a peça é a casa inteira: é ela que se toca, e a folga no botão o deixaria menor que o alvo de 44px.
+     A folga é a mesma em pontos do mapa para todo tamanho, e o objeto não a tem, porque uma porta encosta na parede. */
+  .board-body {
+    position: absolute;
+    inset: calc(var(--quadrado) * 0.06);
+    border-radius: inherit;
+    transition: box-shadow 120ms ease;
+    pointer-events: none;
+  }
+  .board-token-object .board-body { inset: 0; }
   /* O DISCO é o que se deita, rasga e parte. O anel, o selo e as marcas são da peça e ficam por fora: recortar a peça levaria
      junto o anel da vez e o número do zumbi. */
   .board-disc {
@@ -614,13 +613,11 @@ html {
     border: 1px solid oklch(0.8 0.11 85 / 0.35);
     pointer-events: none;
   }
-  .board-token:focus-visible { outline: 2px solid var(--ds-map-gold); outline-offset: 2px; }
 
   /* O anel da vez é o MESMO dourado da linha da fila e da faixa: duas cores para
    * "a vez" fariam a mesa procurar duas coisas (ALE-200). */
-  .board-token-on-turn {
+  .board-token-on-turn .board-body {
     box-shadow: 0 0 0 3px var(--ds-map-gold), 0 0 12px 2px oklch(0.8 0.11 85 / 0.45);
-    z-index: 2;
   }
   /* Escondida da mesa: meia tinta e traço cortado, e só o MESTRE a recebe — para
    * o jogador ela não vem no HTML (`BoardForRole`). */
@@ -729,7 +726,7 @@ html {
     pointer-events: none;
     z-index: 1;
   }
-  .board-signs { right: calc(var(--quadrado) * -0.08); bottom: calc(var(--quadrado) * -0.06); }
+  .board-signs { right: 0; bottom: calc(var(--quadrado) * -0.06); }
   .board-tags { left: calc(var(--quadrado) * -0.07); top: calc(var(--quadrado) * -0.07); flex-direction: column; }
   .board-sign,
   .board-tag {
@@ -939,9 +936,8 @@ html {
    * dentro: as duas coisas convivem — o zumbi da vez pode estar no grupo — e
    * duas marcas no mesmo lugar seriam uma só. Aqui o de dentro continua dizendo
    * de quem é o turno, e o de fora diz que o dedo vai levar esta junto. */
-  .board-token-marked {
-    outline: 2px dashed var(--ds-map-gold);
-    outline-offset: 2px;
+  .board-token-marked .board-body {
+    outline-style: dashed;
   }
 
   /* A MÃO que arrasta a vista (ALE-203). Mesma geometria da camada de casas — a
@@ -965,28 +961,16 @@ html {
 
   /* A PEÇA ALVEJADA enquanto há ataque pendurado contra ela. O anel é
    * PONTILHADO para não se confundir com o da vez, que é contínuo e dourado:
-   * são duas coisas diferentes, e a mesa não pode ter de olhar duas vezes.
-   *
-   * ELA MORA AQUI e não junto das regras da faixa do ataque, e a razão não é
-   * arrumação: a `.board-token` declara `outline: none` para matar o anel de
-   * foco do botão, e no Tailwind v4 a CAMADA decide antes da especificidade.
-   * Escrita no `index.css`, que é `base`, esta regra perdia para o
-   * `components` daqui mesmo com duas classes contra uma — e o realce
-   * simplesmente não desenhava: a classe no elemento, o `outline` computado em
-   * `none`, sem erro e sem aviso. Foi olhar a tela que pegou (ALE-364). */
-  .board-token.board-token-targeted {
-    outline: 2px dashed var(--ds-map-danger);
-    outline-offset: 2px;
+   * são duas coisas diferentes, e a mesa não pode ter de olhar duas vezes. */
+  .board-token-targeted .board-body {
+    outline-style: dashed;
   }
   /* O ALVO DA VEZ que o jogador escolheu tocando na peça (ALE-660). A cor de AÇÃO
    * e um traço cheio: o dourado é a vez, e o tracejado vermelho é o ataque já
-   * pendurado — três estados, três desenhos. Mora aqui pela razão da regra de
-   * cima: a camada decide antes da especificidade. */
-  .board-token.board-token-chosen {
-    outline: 3px solid color-mix(in oklch, var(--ds-action) 55%, white);
-    outline-offset: 2px;
+   * pendurado — três estados, três desenhos. */
+  .board-token-chosen .board-body {
+    outline-style: solid;
     box-shadow: 0 0 14px 3px color-mix(in oklch, var(--ds-action) 70%, transparent);
-    z-index: 2;
   }
 
   /* O MENU DE CONTEXTO DA PEÇA (ALE-206).

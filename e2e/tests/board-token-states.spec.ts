@@ -6,7 +6,7 @@ test('peças vizinhas de gente têm folga entre elas, e o objeto enche a casa', 
   await setTheTable(page, table, { combatants: { Ogro: 30, Goblin: 10 }, onTheMap: true })
   await putsObject(page, table, 'Porta', 0)
   await putsObject(page, table, 'Baú', 1)
-  const box = async (name: string) => (await page.locator(`.board-token[aria-label^="${name} em"]`).boundingBox())!
+  const box = async (name: string) => (await page.locator(`.board-token[aria-label^="${name} em"] .board-body`).boundingBox())!
   const [ogre, goblin, door, chest] = [await box('Ogro'), await box('Goblin'), await box('Porta'), await box('Baú')]
   const [left, right] = ogre.x < goblin.x ? [ogre, goblin] : [goblin, ogre]
   expect(right.x - (left.x + left.width), 'as duas peças se encostam').toBeGreaterThan(3)
@@ -30,3 +30,15 @@ async function putsObject(page: Parameters<typeof setTheTable>[0], table: string
   await page.reload()
   await expect(page.locator(`.board-token[aria-label^="${name} em"]`)).toBeVisible()
 }
+
+test('o alvo do golpe tem o anel vermelho, e não o roxo do foco', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { Ogro: 30 }, onTheMap: true })
+  // A classe à mão: o que se mede é a cor que vence na folha, e não o golpe que a acende.
+  const color = await page.locator('.board-token').evaluate((token) => {
+    token.classList.add('board-token-targeted')
+    const probe = token.appendChild(document.createElement('i'))
+    probe.style.color = 'var(--ds-map-danger-ink)'
+    return { ring: getComputedStyle(token.querySelector('.board-body')!).outlineColor, red: getComputedStyle(probe).color }
+  })
+  expect(color.ring).toBe(color.red)
+})

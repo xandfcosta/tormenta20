@@ -49,18 +49,20 @@ templ planToken(v BoardView, p boardToken) {
 			templ.KV("board-token-hidden", p.Hidden) }
 		{ stateMarks(p)... }
 	>
-		@tokenFace(p)
-		@tokenSigns(p)
-		if p.Instance != "" {
-			// O selo é TEXTO e não só cor: "eu ataco o Zumbi 3" precisa de
-			// resposta num relance inclusive para quem não distingue matiz.
-			<span class="board-seal">{ p.Instance }</span>
-		}
-		if p.PV != nil {
-			<span aria-hidden="true" class="board-vitals">
-				<span class={ "board-vitals-full", ui.HpFillTone(*p.PV) } style={ fmt.Sprintf("width:%d%%", *p.PV) }></span>
-			</span>
-		}
+		<span class="board-body">
+			@tokenFace(p)
+			@tokenSigns(p)
+			if p.Instance != "" {
+				// O selo é TEXTO e não só cor: "eu ataco o Zumbi 3" precisa de
+				// resposta num relance inclusive para quem não distingue matiz.
+				<span class="board-seal">{ p.Instance }</span>
+			}
+			if p.PV != nil {
+				<span aria-hidden="true" class="board-vitals">
+					<span class={ "board-vitals-full", ui.HpFillTone(*p.PV) } style={ fmt.Sprintf("width:%d%%", *p.PV) }></span>
+				</span>
+			}
+		</span>
 	</button>
 }
 
@@ -88,10 +90,12 @@ templ originGhost(p boardToken) {
 		class="board-token board-token-ghost"
 		{ stateMarks(p)... }
 	>
-		@tokenFace(p)
-		if p.Instance != "" {
-			<span class="board-seal">{ p.Instance }</span>
-		}
+		<span class="board-body">
+			@tokenFace(p)
+			if p.Instance != "" {
+				<span class="board-seal">{ p.Instance }</span>
+			}
+		</span>
 	</div>
 }
 
