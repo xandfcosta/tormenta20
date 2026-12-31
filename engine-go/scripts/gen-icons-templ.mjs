@@ -179,6 +179,7 @@ const QUERIDOS = [
   'Gem',
   'Biohazard',
   'Ghost',
+  'PackageOpen',
 ]
 
 const indice = readFileSync(resolve(LUCIDE, 'iconsAndAliases.mjs'), 'utf8')

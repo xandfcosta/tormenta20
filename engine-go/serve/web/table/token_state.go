@@ -1,6 +1,7 @@
 package table
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -181,6 +182,17 @@ func stateMarks(p boardToken) templ.Attributes {
 	return templ.Attributes{"data-lying": p.State.Lying, "data-hurt": p.State.Hurt, "data-broken": p.State.Broken, "data-moving": p.Moving}
 }
 
+func swingVerb(p boardToken) string {
+	if p.Face.Open {
+		return "Fechar"
+	}
+	return "Abrir"
+}
+
+func swingsTo(v BoardView, tokenID, silhouetteID string) string {
+	return fmt.Sprintf("@post('%s', {payload: {image: '%s'}}); %s", v.gesture("pecas/"+tokenID+"/imagem"), silhouetteMark+silhouetteID, closeMenuToken)
+}
+
 // words são o estado por extenso.
 func (s tokenState) words(isObject bool) []string {
 	words := []string{}
@@ -214,6 +226,9 @@ func tokenName(p boardToken) string {
 	}
 	if words := p.State.words(p.IsObject); len(words) > 0 {
 		name += " — " + strings.Join(words, ", ")
+	}
+	if p.Face.Open {
+		name += " — aberto"
 	}
 	if p.Moving {
 		name += " — em movimento"

@@ -369,6 +369,7 @@ templ tokenMenu(v BoardView, p boardToken) {
 			@ui.Icon("Pencil", "size-4")
 		</button>
 		@tokenImageVerb(v, p)
+		@tokenSwingVerb(v, p)
 		// VOLTAR só existe quando há para onde, e a frase diz a casa: "voltar" sem
 		// destino é um botão que promete desfazer algo que ninguém lembra.
 		if p.CameFrom != nil {

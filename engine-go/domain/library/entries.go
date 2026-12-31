@@ -72,7 +72,7 @@ var Entries = []Entry{
 	{ID: "cultista", Name: "Cultista", Kind: Creature, Author: "Skoll", Monsters: []string{"cultista-de-sszzaas", "sacerdote-de-aharadak"}},
 	{ID: "anao", Name: "Anão", Kind: Creature, Author: "Delapouite"},
 	{ID: "elfo", Name: "Elfo", Kind: Creature, Author: "Kier Heyl"},
-	{ID: "bau", Name: "Baú", Kind: Object, Author: "Delapouite"},
+	{ID: "bau", Name: "Baú", Kind: Object, Author: "Delapouite", OpensInto: "bau-aberto"},
 	{ID: "bau-aberto", Name: "Baú aberto", Kind: Object, Author: "Skoll"},
 	{ID: "barril", Name: "Barril", Kind: Object, Author: "Delapouite"},
 	{ID: "caixote", Name: "Caixote", Kind: Object, Author: "Delapouite"},

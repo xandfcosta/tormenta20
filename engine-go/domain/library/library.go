@@ -24,12 +24,29 @@ type Entry struct {
 	Author   string
 	// Monsters são os verbetes do bestiário que a usam sem ninguém escolher.
 	Monsters []string
+	// OpensInto é a silhueta dela aberta, vazio em quem não abre.
+	OpensInto string
 }
 
 // File é o arquivo dela entre os estáticos.
 //
 //	library.Find("goblin").File() // "library/goblin.svg"
 func (e Entry) File() string { return "library/" + e.ID + ".svg" }
+
+// OtherSide é a mesma coisa do outro lado: a aberta de uma fechada e a fechada de uma aberta. É nil em quem não abre.
+//
+//	library.Find("bau").OtherSide().ID // "bau-aberto"
+func (e Entry) OtherSide() *Entry {
+	if e.OpensInto != "" {
+		return Find(e.OpensInto)
+	}
+	for i := range Entries {
+		if Entries[i].OpensInto == e.ID {
+			return &Entries[i]
+		}
+	}
+	return nil
+}
 
 // Find é a silhueta pelo id, ou nil.
 func Find(id string) *Entry {

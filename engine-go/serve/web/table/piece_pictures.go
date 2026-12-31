@@ -20,6 +20,9 @@ import (
 type pieceFace struct {
 	Address string
 	Glyph   bool
+	// OtherSide é a silhueta do que abre e fecha, vista do outro lado, e nil em quem não abre; Open diz de que lado ela está.
+	OtherSide *library.Entry
+	Open      bool
 }
 
 // pieceImageWidth é a versão da imagem da conta que a peça mostra: a de uma criatura Colossal, com a mesa ampliada.
@@ -75,18 +78,23 @@ func (f pieceFaces) ofCreature(label string, chosen *board.TokenImage) pieceFace
 	if chosen != nil && chosen.PictureID != "" {
 		return pieceFace{Address: routes.PictureVersion(chosen.PictureID, pieceImageWidth)}
 	}
-	var silhouette *library.Entry
-	if chosen != nil {
-		silhouette = library.Find(chosen.SilhouetteID)
-	}
-	if silhouette == nil {
-		species, _ := live.Species(label)
-		silhouette = library.Named(species)
-	}
+	silhouette := silhouetteOf(label, chosen)
 	if silhouette == nil {
 		return pieceFace{}
 	}
-	return pieceFace{Address: f.asset(silhouette.File()), Glyph: true}
+	other := silhouette.OtherSide()
+	return pieceFace{Address: f.asset(silhouette.File()), Glyph: true, OtherSide: other, Open: other != nil && silhouette.OpensInto == ""}
+}
+
+// silhouetteOf é a silhueta escolhida para a peça, ou a de quem tem o nome dela; nil quando nenhuma serve.
+func silhouetteOf(label string, chosen *board.TokenImage) *library.Entry {
+	if chosen != nil {
+		if entry := library.Find(chosen.SilhouetteID); entry != nil {
+			return entry
+		}
+	}
+	species, _ := live.Species(label)
+	return library.Named(species)
 }
 
 // showOn põe a cara em cada peça do tabuleiro e no fantasma da que anda.

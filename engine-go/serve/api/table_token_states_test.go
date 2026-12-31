@@ -148,3 +148,34 @@ func TestTheObjectTellsItsDamage(t *testing.T) {
 		}
 	}
 }
+
+// ABRIR E FECHAR: o verbo troca a imagem, e só existe em quem tem as duas.
+func TestTheChestOpensAndCloses(t *testing.T) {
+	f := newSceneFixture(t)
+	f.scene(t)
+	onTheMap(t, f,
+		board.BoardToken{Label: "Baú", Kind: "object", Footprint: 1, X: 5, Y: 5},
+		board.BoardToken{Label: "Barril", Kind: "object", Footprint: 1, X: 6, Y: 5})
+	page := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	if !strings.Contains(page, `aria-label="Abrir Baú"`) {
+		t.Error("o menu do baú não oferece Abrir")
+	}
+	if strings.Contains(page, `aria-label="Abrir Barril"`) {
+		t.Error("o menu do barril oferece Abrir, e não há barril aberto para mostrar")
+	}
+	b, err := f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab)
+	if err != nil {
+		t.Fatalf("ler o tabuleiro: %v", err)
+	}
+	for _, token := range b.Tokens {
+		if token.Label == "Baú" {
+			f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas/"+token.ID+"/imagem", `{"image":"silhouette:bau-aberto"}`)
+		}
+	}
+	if name := spokenPiece(t, f, f.player, f.tableUrl(), "Baú"); !strings.Contains(name, "aberto") {
+		t.Errorf("o jogador lê o baú aberto como %q", name)
+	}
+	if page := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(page, `aria-label="Fechar Baú"`) {
+		t.Error("aberto, o menu do baú não oferece Fechar")
+	}
+}

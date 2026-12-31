@@ -13,6 +13,17 @@ test('peças vizinhas de gente têm folga entre elas, e o objeto enche a casa', 
   expect(Math.abs(chest.x - (door.x + door.width)), 'o objeto deixou um vão na casa').toBeLessThan(1)
 })
 
+test('o mestre abre e fecha o baú pelo menu da peça', async ({ page, table }) => {
+  await setTheTable(page, table)
+  await putsObject(page, table, 'Baú', 1)
+  const chest = page.locator('.board-token[aria-label^="Baú em"]')
+  for (const [verb, picture] of [['Abrir', /bau-aberto\./], ['Fechar', /bau\./]] as const) {
+    await chest.click({ button: 'right' })
+    await page.getByRole('button', { name: `${verb} Baú` }).click()
+    await expect(chest.locator('img')).toHaveAttribute('src', picture)
+  }
+})
+
 async function putsObject(page: Parameters<typeof setTheTable>[0], table: string, name: string, x: number) {
   const piece = { from: { x, y: 4 }, new_token_name: name, new_token_size: 'Médio', new_token_look: 'object' }
   expect(await sendGesture(page, `${table}/tabuleiro/pecas/nova`, piece), `${name} não entrou`).toBe('')

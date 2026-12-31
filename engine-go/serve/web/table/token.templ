@@ -131,3 +131,22 @@ templ tokenSigns(p boardToken) {
 		</span>
 	}
 }
+
+// tokenSwingVerb abre e fecha o que tem as duas silhuetas. O gesto é o de trocar a imagem, com a do outro lado já escolhida.
+templ tokenSwingVerb(v BoardView, p boardToken) {
+	if other := p.Face.OtherSide; other != nil && p.TakesImage {
+		<button
+			type="button"
+			aria-label={ swingVerb(p) + " " + p.Label }
+			title={ swingVerb(p) }
+			data-on:click={ swingsTo(v, p.ID, other.ID) }
+			class="board-token-verb"
+		>
+			if p.Face.Open {
+				@ui.Icon("Package", "size-4")
+			} else {
+				@ui.Icon("PackageOpen", "size-4")
+			}
+		</button>
+	}
+}
