@@ -30,7 +30,7 @@ templ gmLibraryBody(l libraryPanel) {
 					Tirar a atual
 				}
 			</span>
-			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$piece_for = ''"}) {
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$piece_for = ''; " + uncoversTheMap(l)}) {
 				Cancelar
 			}
 		</div>
@@ -134,7 +134,7 @@ templ libraryChosenKept(l libraryPanel) {
 				Pôr de fundo
 			}
 			if !l.Apart {
-				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": keptAsPiece + armsThePiece}) {
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": keptAsPiece + armsThePiece(l)}) {
 					Pôr como peça
 				}
 			}
@@ -182,6 +182,17 @@ templ gmLibraryKept(l libraryPanel) {
 	</div>
 }
 
+// heldPieceBar é a imagem à espera da casa, no pé do mapa: o que falta fazer, e a desistência.
+templ heldPieceBar() {
+	<div class="ds-held-piece" role="status" { ui.ShownWhen(onIsTool(HeldPieceTool), ui.StartsHidden)... }>
+		<span class="ds-library-disc" data-attr:data-photo="$held_hue === ''" data-attr:style="`--matiz:${$held_hue || 0}`"><img alt="" data-attr:src="$held_face || false"/></span>
+		<p>Toque na casa onde entra: <b data-text="$new_token_name"></b></p>
+		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$tool = ''"}) {
+			Cancelar
+		}
+	</div>
+}
+
 // libraryCredits são os autores: a licença das silhuetas pede o nome à vista, e que se diga o que mudou nelas.
 templ libraryCredits() {
 	<details class="ds-library-credits">
@@ -214,7 +225,7 @@ templ tokenImageVerb(v BoardView, p boardToken) {
 			title="Trocar a imagem"
 			data-desk-do="open"
 			data-desk-module={ libraryModule }
-			data-on:click={ awaitsImage(p) + "; " + closeMenuToken }
+			data-on:click={ awaitsImage(p) + "; " + linksToGmSurface(libraryModule) + "; " + closeMenuToken }
 			class="board-token-verb"
 		>
 			@ui.Icon("Image", "size-4")

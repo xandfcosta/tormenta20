@@ -24,10 +24,11 @@ import (
 // `map_background.go`); aqui ficam os da própria estante, que são enviar e apagar.
 
 // librarySignals nascem com a página. `piece_for` é a peça que espera uma imagem, e vazio é a Biblioteca de sempre;
-// `library_kept` é a imagem da conta escolhida em Minhas, e `library_open`, o painel do rascunho.
+// `library_kept` é a imagem da conta escolhida em Minhas, e `library_open`, o painel do rascunho. `held_face` e `held_hue`
+// desenham, na faixa do celular, a imagem que espera a casa.
 const librarySignals = "library_tab: 'creatures', library_query: '', library_note: '', library_problem: '', " +
 	"library_kept: '', library_kept_name: '', library_warning: '', " +
-	"piece_for: '', piece_for_name: '', piece_image: '', library_open: false"
+	"piece_for: '', piece_for_name: '', piece_image: '', library_open: false, held_face: '', held_hue: ''"
 
 // shelfGesture é um gesto da estante: mexe na conta de quem pede, e vale na mesa e no rascunho.
 type shelfGesture = func(st Scene, r *http.Request, userID int64, signals ui.SignalPatch) error
@@ -169,23 +170,40 @@ const writesLibraryQuery = `$library_query = evt.target.value.normalize('NFD').r
 // onLibraryTab é a condição de uma aba.
 func onLibraryTab(tab string) string { return fmt.Sprintf("$library_tab === '%s'", tab) }
 
-// armsThePiece liga a ferramenta de peça nova com o item escolhido: o clique seguinte no mapa diz a casa.
-const armsThePiece = "$new_token_name = piece.name; $new_token_look = piece.look; $new_token_image = piece.image; " +
-	"$new_token_image_name = piece.name; $new_token_hp = 0; $map_card = false; $tool = '" + NewPieceTool + "'; " + uncoversTheMap
+// armsThePiece deixa o item escolhido à espera da casa, que o clique seguinte no mapa diz. No desktop é a ferramenta de peça
+// nova, com o cartão dela; no celular o cartão cobriria o mapa, e quem espera é o `HeldPieceTool`.
+func armsThePiece(l libraryPanel) string {
+	return fmt.Sprintf("$new_token_name = piece.name; $new_token_look = piece.look; $new_token_image = piece.image; "+
+		"$new_token_image_name = piece.name; $new_token_hp = 0; $map_card = false; $tool = %s ? %q : %q; %s",
+		onWideScreen, NewPieceTool, HeldPieceTool, uncoversTheMap(l))
+}
 
-// uncoversTheMap fecha o painel do rascunho na tela estreita, onde ele cobre o mapa em que o próximo toque tem de cair.
-const uncoversTheMap = "window.matchMedia('(min-width: 64rem)').matches || ($library_open = false)"
+const onWideScreen = "window.matchMedia('(min-width: 64rem)').matches"
+
+// uncoversTheMap mostra, na tela estreita, o mapa que a Biblioteca cobre: fecha o painel do rascunho, e na mesa passa ao
+// Tabuleiro. A página à parte não tem mapa.
+func uncoversTheMap(l libraryPanel) string {
+	switch {
+	case l.Apart:
+		return ""
+	case l.Board.Draft:
+		return onWideScreen + " || ($library_open = false)"
+	default:
+		return onThePhone + " && " + showsBarSurface(superficieDoTabuleiro)
+	}
+}
 
 // picksFromLibrary é o clique num item, ouvido na grade inteira. Com uma peça à espera, a imagem é dela.
 func picksFromLibrary(l libraryPanel, otherwise string) string {
 	return fmt.Sprintf("const item = evt.target.closest('[data-library-piece]'); if (item) { "+
 		"const piece = JSON.parse(item.dataset.libraryPiece); "+
+		"$held_face = item.querySelector('img').src; $held_hue = item.querySelector('span').style.getPropertyValue('--matiz'); "+
 		"if ($piece_for !== '') { %s } else { %s } }", givesTheImage(l, "piece.image"), otherwise)
 }
 
-// givesTheImage manda a imagem à peça que a espera e encerra a escolha.
+// givesTheImage manda a imagem à peça que a espera, encerra a escolha e volta ao mapa.
 func givesTheImage(l libraryPanel, image string) string {
-	return fmt.Sprintf("@post('%s' + $piece_for + '/imagem', {payload: {image: %s}}); $piece_for = ''", l.Board.gesture("pecas/"), image)
+	return fmt.Sprintf("@post('%s' + $piece_for + '/imagem', {payload: {image: %s}}); $piece_for = ''; %s", l.Board.gesture("pecas/"), image, uncoversTheMap(l))
 }
 
 // takesFromShelf é o que o clique faz sem peça à espera: na mesa, liga a ferramenta; na página à parte não há mapa.
@@ -193,7 +211,7 @@ func takesFromShelf(l libraryPanel) string {
 	if l.Apart {
 		return "$library_note = 'Arraste até o mapa da mesa, que está na outra janela.'"
 	}
-	return armsThePiece
+	return armsThePiece(l)
 }
 
 const choosesKept = "$library_kept = piece.image.replace('" + pictureMark + "', ''); $library_kept_name = piece.name; $library_warning = ''"
@@ -215,7 +233,15 @@ func sendsToLibrary(l libraryPanel) string {
 
 // putsKeptAsMap põe a imagem escolhida debaixo da grade e abre o cartão de encaixar.
 func putsKeptAsMap(l libraryPanel) string {
-	return fmt.Sprintf("@post('%s', {payload: {kept: $library_kept, from: %s}}); $map_card = true; $tool = ''; %s", l.Board.gesture("fundo"), mapCorner, uncoversTheMap)
+	return fmt.Sprintf("@post('%s', {payload: {kept: $library_kept, from: %s}}); $map_card = true; $tool = ''; %s", l.Board.gesture("fundo"), mapCorner, uncoversTheMap(l))
+}
+
+// putsHeldPiece põe na casa tocada o item que esperava, e a espera acaba: o toque seguinte volta a ser o do mapa. Como o
+// item solto (`dropsPieceAttr`), ele é Médio e sem PV.
+func putsHeldPiece(v BoardView) string {
+	return fmt.Sprintf("@post('%s', {payload: {from: {x: %s, y: %s}, new_token_name: $new_token_name, "+
+		"new_token_size: 'Médio', new_token_look: $new_token_look, new_token_image: $new_token_image}}); $tool = ''",
+		v.gesture("pecas/nova"), clicouEmX, clicouEmY)
 }
 
 // dropsPieceAttr leva à rota o item que a ilha recebeu no mapa, como o `creatureDropAttr`. O item solto é Médio e sem PV: quem

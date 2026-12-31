@@ -44,7 +44,11 @@ func showsBarSurface(which string) string {
 //
 //	<a href=… data-on:click={ linksToGmSurface(bestiaryModule) }>
 func linksToGmSurface(which string) string {
-	return fmt.Sprintf("%s && (evt.preventDefault(), %s)", onThePhone, showsBarSurface(which))
+	shows := fmt.Sprintf("$surface = %q", which)
+	if slices.Contains(barSurfaces, which) {
+		shows = showsBarSurface(which)
+	}
+	return fmt.Sprintf("%s && (evt.preventDefault(), %s)", onThePhone, shows)
 }
 
 // moreMark acende o Mais enquanto a superfície aberta é uma das dele.

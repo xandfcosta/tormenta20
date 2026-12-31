@@ -35,11 +35,12 @@ templ gmSurfaceBar(v View) {
 	</section>
 }
 
-// gmSurfaceHead é a cabeça de uma superfície do Mais, que a barra não nomeia: o nome, e o X que volta.
+// gmSurfaceHead é a cabeça de uma superfície do Mais, que a barra não nomeia: o nome, e o X que volta e desiste de escolher
+// a imagem de uma peça.
 templ gmSurfaceHead(m gmModule) {
 	<header class="ds-gm-surface-head" data-gm-narrow>
 		<h2>{ m.Label }</h2>
-		@ds.IconButton(ds.ButtonGhost, "X", "Fechar "+m.Label, templ.Attributes{"type": "button", "data-on:click": "$surface = $gm_bar_surface"})
+		@ds.IconButton(ds.ButtonGhost, "X", "Fechar "+m.Label, templ.Attributes{"type": "button", "data-on:click": "$surface = $gm_bar_surface; $piece_for = ''"})
 	</header>
 }
 

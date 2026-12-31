@@ -732,6 +732,13 @@ templ clickLayers(v BoardView) {
 			data-on:click={ clickedSquareNewPiece(v) }
 			class="board-squares"
 		></button>
+		<button
+			type="button"
+			{ ui.ShownWhen(onIsTool(HeldPieceTool), ui.StartsHidden)... }
+			aria-label="Pôr a imagem escolhida — escolha a casa onde ela entra"
+			data-on:click={ putsHeldPiece(v) }
+			class="board-squares"
+		></button>
 	}
 	// A camada de MEDIR é dos dois papéis, e por isso ela sai do bloco do
 	// mestre. O `data-show` do movimento vale para todo mundo pelo mesmo

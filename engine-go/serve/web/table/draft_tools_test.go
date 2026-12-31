@@ -40,6 +40,7 @@ func TestEveryDraftToolHasARoute(t *testing.T) {
 		MarkTool:             base + "/marcadores/novo",
 		EraserTool:           base + "/terreno/limpar",
 		NewPieceTool:         base + "/pecas/nova",
+		HeldPieceTool:        base + "/pecas/nova",
 	}
 
 	measured := 0
@@ -63,11 +64,13 @@ func TestEveryDraftToolHasARoute(t *testing.T) {
 				f.Label, f.ID, path)
 		}
 	}
-	// A peça avulsa fica FORA da fileira numerada (ver `gmTools`), então o
-	// `rail` não a devolve — e ela é desenhada no rascunho do mesmo jeito.
-	measured++
-	if !rotaExiste(router, placed[NewPieceTool]) {
-		t.Errorf("a peça avulsa é desenhada no rascunho e posta em %s, que não existe lá", placed[NewPieceTool])
+	// A peça avulsa e a que a Biblioteca deixou à espera ficam FORA da fileira numerada (ver `gmTools`), então o
+	// `rail` não as devolve — e elas são desenhadas no rascunho do mesmo jeito.
+	for _, tool := range []string{NewPieceTool, HeldPieceTool} {
+		measured++
+		if !rotaExiste(router, placed[tool]) {
+			t.Errorf("a ferramenta %q é desenhada no rascunho e posta em %s, que não existe lá", tool, placed[tool])
+		}
 	}
 
 	// O DENOMINADOR. Uma lista de reprovados vazia e um trilho que não devolveu

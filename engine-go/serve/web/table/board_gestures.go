@@ -407,6 +407,9 @@ const MarkTool = "marcador"
 // de teclado.
 const NewPieceTool = "peca-nova"
 
+// HeldPieceTool é o mesmo clique para a imagem que a Biblioteca deixou à espera no celular: vale um toque só.
+const HeldPieceTool = "peca-a-espera"
+
 // clickedSquareNewPiece cria a peça avulsa NA CASA CLICADA.
 //
 // ELE NOMEIA OS TRÊS SINAIS porque o `payload` do Datastar SUBSTITUI os sinais
