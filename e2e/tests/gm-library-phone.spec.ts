@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { sendGesture } from './support/gesture'
 import { setTheTable, test } from './support/table'
 
 /**
@@ -63,4 +64,22 @@ test('trocar a imagem de uma peça abre a Biblioteca aqui e volta ao mapa', asyn
   await expect(mapPiece(page, 'Troll').locator('img')).toHaveAttribute('src', /library\/orc\.svg/)
   await expect(mapPiece(page, 'Troll'), 'a troca não voltou ao mapa').toBeVisible()
   expect(page.context().pages(), 'a troca abriu outra aba').toHaveLength(1)
+})
+
+test('sem tabuleiro aberto, a imagem escolhida espera e diz o que falta', async ({ page, table }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const stream = page.waitForResponse((answer) => answer.url().includes('/fluxo'))
+  await page.goto(table)
+  await stream
+  await openLibrary(page)
+  await page.getByRole('button', { name: 'Minhas', exact: true }).click()
+  await expect(page.getByText('Envie imagens suas')).toBeVisible()
+  await expect(page.getByText('Arraste imagens para cá'), 'no celular não há o que arrastar').toBeHidden()
+
+  await page.getByRole('button', { name: 'Criaturas', exact: true }).click()
+  await page.getByRole('button', { name: 'Troll', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Abra um tabuleiro para pôr' })).toContainText('Troll')
+
+  expect(await sendGesture(page, `${table}/tabuleiro/abrir`, { new_place: 'Taverna do E2E', new_ground: 'stone' })).toBe('')
+  await expect(placing(page), 'o tabuleiro abriu e a imagem deixou de esperar').toContainText('Troll')
 })

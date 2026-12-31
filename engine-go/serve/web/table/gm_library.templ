@@ -103,7 +103,8 @@ templ gmLibraryGrounds(l libraryPanel) {
 
 templ libraryUpload(l libraryPanel) {
 	<div class="ds-library-drop" data-upload-drop>
-		<b>Arraste imagens para cá</b>
+		<b data-gm-wide>Arraste imagens para cá</b>
+		<b data-gm-narrow>Envie imagens suas</b>
 		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('library-file').click()"}) {
 			Escolher arquivos
 		}
@@ -182,11 +183,11 @@ templ gmLibraryKept(l libraryPanel) {
 	</div>
 }
 
-// heldPieceBar é a imagem à espera da casa, no pé do mapa: o que falta fazer, e a desistência.
-templ heldPieceBar() {
+// heldPieceBar é a imagem à espera da casa, no pé do mapa: o que falta fazer (`asks`), e a desistência.
+templ heldPieceBar(asks string) {
 	<div class="ds-held-piece" role="status" { ui.ShownWhen(onIsTool(HeldPieceTool), ui.StartsHidden)... }>
 		<span class="ds-library-disc" data-attr:data-photo="$held_hue === ''" data-attr:style="`--matiz:${$held_hue || 0}`"><img alt="" data-attr:src="$held_face || false"/></span>
-		<p>Toque na casa onde entra: <b data-text="$new_token_name"></b></p>
+		<p>{ asks }: <b data-text="$new_token_name"></b></p>
 		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$tool = ''"}) {
 			Cancelar
 		}

@@ -43,6 +43,7 @@ templ gmBoard(b BoardView, v View) {
 				</div>
 			}
 		</div>
+		@heldPieceBar("Abra um tabuleiro para pôr")
 	} else {
 		<section class="ds-board" aria-label={ "Tabuleiro · " + b.Place }>
 			@boardScene(b, "ds-board-scene") {
@@ -59,7 +60,7 @@ templ gmBoard(b BoardView, v View) {
 				</div>
 				@gmTools(b)
 			}
-			@heldPieceBar()
+			@heldPieceBar(asksForTheSquare)
 		</section>
 		@gmTokenEdit(b)
 		@gmCloseBoard(b)

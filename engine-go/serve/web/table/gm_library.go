@@ -236,6 +236,9 @@ func putsKeptAsMap(l libraryPanel) string {
 	return fmt.Sprintf("@post('%s', {payload: {kept: $library_kept, from: %s}}); $map_card = true; $tool = ''; %s", l.Board.gesture("fundo"), mapCorner, uncoversTheMap(l))
 }
 
+// asksForTheSquare é o que a faixa pede com o mapa à vista.
+const asksForTheSquare = "Toque na casa onde entra"
+
 // putsHeldPiece põe na casa tocada o item que esperava, e a espera acaba: o toque seguinte volta a ser o do mapa. Como o
 // item solto (`dropsPieceAttr`), ele é Médio e sem PV.
 func putsHeldPiece(v BoardView) string {
