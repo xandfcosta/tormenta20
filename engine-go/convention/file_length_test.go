@@ -110,10 +110,10 @@ func TestNoNewFileGoesOverTheLineCeiling(t *testing.T) {
 //
 // Gerado fica de fora porque o teto é sobre responsabilidade, e ninguém escolhe
 // a responsabilidade de um arquivo que uma ferramenta emite: o `_templ.go` é o
-// `.templ` compilado, e o `sqlcgen` é o `query.sql`. Cobrar deles seria cobrar
-// da ferramenta.
+// `.templ` compilado, o `sqlcgen` é o `query.sql`, e o `icons.templ` é a lista do
+// `gen-icons-templ.mjs`. Cobrar deles seria cobrar da ferramenta.
 func isHandWritten(path string) bool {
-	if strings.HasSuffix(path, "_templ.go") || strings.Contains(path, "/sqlcgen/") {
+	if strings.HasSuffix(path, "_templ.go") || strings.Contains(path, "/sqlcgen/") || strings.HasSuffix(path, "/ui/icons.templ") {
 		return false
 	}
 	// TESTE fica de fora, e é decisão e não concessão: um caso vem com o

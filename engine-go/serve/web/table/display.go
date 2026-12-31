@@ -104,6 +104,7 @@ func (s Scene) displayBoard(ctx context.Context, gmID, campaignID, sessionID int
 	}
 	scene := board.BoardForRole("player", onBoard)
 	v := boardViewOf(scene, st, saudeDaFila(st), turnCombatant(st), board.Mover{Role: "player"}, nil, campaignID, sessionID)
+	v.showStates(st, s.sheetConditionsOf(ctx, characterIDsOnTable(st, nil)), false)
 	s.pieceFacesOf(ctx, st).showOn(&v)
 	v.showTexture(s.deps.Asset)
 	return v, nil

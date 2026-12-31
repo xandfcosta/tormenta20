@@ -502,12 +502,21 @@ func CategoryName(c string) string {
 // sai "Agrava para apavorado" em caixa baixa: o dado do agravamento é um id, e o
 // nome existe no mesmo catálogo.
 func ConditionName(id string) string {
-	for _, c := range Catalogs().Conditions {
-		if c.ID == id {
-			return c.Name
-		}
+	if c := ConditionByID(id); c != nil {
+		return c.Name
 	}
 	return id
+}
+
+// ConditionByID é a condição do catálogo, ou nil.
+func ConditionByID(id string) *Condition {
+	conditions := Catalogs().Conditions
+	for i := range conditions {
+		if conditions[i].ID == id {
+			return &conditions[i]
+		}
+	}
+	return nil
 }
 
 // Escrito diz o custo como o livro: "+2 PM".

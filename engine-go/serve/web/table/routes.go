@@ -448,6 +448,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	view.Board = boardViewOf(
 		scene, st, health, turnCombatant(st), viewer, mine, campaignID, sessionID,
 	)
+	view.Board.showStates(st, conditions, role == "gm" && !inLens)
 	faces := s.pieceFacesOf(ctx, st)
 	faces.showOn(&view.Board)
 	faces.showOnStrip(view.Endless, st, view.Board.Tokens)

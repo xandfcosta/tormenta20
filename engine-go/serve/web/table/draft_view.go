@@ -73,6 +73,7 @@ func draftBoardOf(scene *board.BoardState, campaignID, placeID int64) BoardView 
 	for i := range v.Tokens {
 		v.Tokens[i].EntryID, v.Tokens[i].Attackable, v.Tokens[i].CameFrom = "", false, nil
 	}
+	v.showStates(nil, nil, true)
 	return v
 }
 

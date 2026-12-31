@@ -1,0 +1,21 @@
+import { expect } from '@playwright/test'
+import { sendGesture } from './support/gesture'
+import { setTheTable, test } from './support/table'
+
+test('peças vizinhas de gente têm folga entre elas, e o objeto enche a casa', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { Ogro: 30, Goblin: 10 }, onTheMap: true })
+  await putsObject(page, table, 'Porta', 0)
+  await putsObject(page, table, 'Baú', 1)
+  const box = async (name: string) => (await page.locator(`.board-token[aria-label^="${name} em"]`).boundingBox())!
+  const [ogre, goblin, door, chest] = [await box('Ogro'), await box('Goblin'), await box('Porta'), await box('Baú')]
+  const [left, right] = ogre.x < goblin.x ? [ogre, goblin] : [goblin, ogre]
+  expect(right.x - (left.x + left.width), 'as duas peças se encostam').toBeGreaterThan(3)
+  expect(Math.abs(chest.x - (door.x + door.width)), 'o objeto deixou um vão na casa').toBeLessThan(1)
+})
+
+async function putsObject(page: Parameters<typeof setTheTable>[0], table: string, name: string, x: number) {
+  const piece = { from: { x, y: 4 }, new_token_name: name, new_token_size: 'Médio', new_token_look: 'object' }
+  expect(await sendGesture(page, `${table}/tabuleiro/pecas/nova`, piece), `${name} não entrou`).toBe('')
+  await page.reload()
+  await expect(page.locator(`.board-token[aria-label^="${name} em"]`)).toBeVisible()
+}
