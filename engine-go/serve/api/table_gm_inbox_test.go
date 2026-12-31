@@ -64,7 +64,7 @@ func TestAProposedMoveWaitsInTheGmsInbox(t *testing.T) {
 	if inbox == nil {
 		t.Fatal("a mesa do mestre não tem as notificações")
 	}
-	if findNode(inbox, "id", "move-sheet") == nil {
+	if move := findNode(inbox, "id", "table-move"); move == nil || attr(move, "data-request-key") == "" {
 		t.Error("o movimento proposto não está nas notificações")
 	}
 	if findNode(findNode(page, "id", "table-board"), "id", "move-sheet") != nil {

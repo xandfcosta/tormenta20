@@ -6,21 +6,17 @@ import (
 	"t20engine/serve/web/ds"
 )
 
-// bannerSheet é o diálogo do corpo da faixa no celular, e o corpo dela no desktop.
-const bannerSheet = "banner-sheet"
-
 // gmBanner é a faixa do Estandarte (p54) na mesa do mestre: um toque por aliado que vê o
 // estandarte. O nó vazio fica pela razão do disparo: o fluxo remenda por id.
 //
-// NO PADRÃO DO CARTÃO DO ATAQUE (mockup aprovado, ALE-653): no celular só a cabeça fica à vista, e
-// os aliados e o Pronto abrem num diálogo — com um botão por aliado, a faixa cobria a tela inteira
-// numa mesa grande. No desktop ela flutua sobre a mesa e se arrasta pela cabeça, com o corpo à vista.
+// Ela é um PEDIDO das notificações (`gmInbox`), e no celular chega só com a cabeça: com um botão por aliado, cobriria a
+// tela inteira numa mesa grande.
 // Ela continua REGIÃO À PARTE, fora do mapa: dentro dele, cada aliado tocado remendaria o mapa e
 // trocaria a peça debaixo do dedo de quem arrasta.
 templ gmBanner(v View) {
 	if len(v.Banners) > 0 {
 		@gmRequest("table-banner", "Estandarte", bannerRequestKey(v.Banners), templ.Attributes{"data-banner": true}, bannerHead(v)) {
-			@ds.Dialog(bannerSheet, "Estandarte", nil) {
+			<div class="ds-request-body">
 				for _, band := range v.Banners {
 					<p class="ds-row-meta"><b>{ band.Head }</b></p>
 					<div class="ds-strike-foot">
@@ -34,7 +30,7 @@ templ gmBanner(v View) {
 						}
 					</div>
 				}
-			}
+			</div>
 		}
 	} else {
 		<section id="table-banner" hidden></section>

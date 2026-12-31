@@ -67,9 +67,9 @@ templ gmBell(waiting int, attrs templ.Attributes) {
 templ gmMove(b BoardView) {
 	if b.Movement != nil && b.Movement.Mine {
 		@gmRequest("table-move", "Movimento proposto", moveRequestKey(b.Movement), templ.Attributes{"data-move-request": true}, gmMoveHead(b)) {
-			@ds.Dialog(moveSheet, b.Movement.Label+" · movimento", nil) {
+			<div class="ds-request-body">
 				@tempestadeMoveBody(b)
-			}
+			</div>
 		}
 	} else {
 		<section id="table-move" hidden></section>

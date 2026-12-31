@@ -3226,19 +3226,12 @@
     background: none;
     cursor: pointer;
   }
-  /* O PEDIDO DO MESTRE abre ali mesmo nas duas larguras: o corpo não é diálogo. */
-  .ds-request > .ds-strike > :is(#attack-sheet, #banner-sheet, #move-sheet) {
-    display: contents;
-  }
-  .ds-request > .ds-strike > :is(#attack-sheet, #banner-sheet, #move-sheet) > .ds-dialog-head,
   .ds-request[data-expanded] :is(.ds-move-summary, .ds-move-quick) {
     display: none;
   }
-  .ds-request > .ds-strike > :is(#attack-sheet, #banner-sheet, #move-sheet) > .ds-dialog-body {
+  .ds-request-body {
     display: grid;
     gap: 0.375rem;
-    padding: 0;
-    overflow: visible;
   }
   /* Os aliados do Estandarte vão em duas colunas, e o nome comprido quebra a linha. */
   .ds-strike[data-banner] .ds-strike-foot {

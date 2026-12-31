@@ -20,7 +20,7 @@ import (
 templ gmAttack(v View) {
 	if v.Attack != nil && v.Attack.Stage != stageSettled {
 		@gmRequest("table-attack", gmAttackBadge(v.Attack.Stage), attackRequestKey(v.Attack), templ.Attributes{"data-attack": true}, gmAttackHead(v)) {
-			@ds.Dialog(attackSheet, v.Attack.Attacker+" → "+v.Attack.Target, nil) {
+			<div class="ds-request-body">
 				@attackDuel(v.Attack.Duel)
 				<p class="ds-duel-said" data-gm-narrow><b>{ strconv.Itoa(v.Attack.Duel.Roll) }</b><span>{ duelSaid(v.Attack) }</span></p>
 				if len(v.Attack.Verdicts) > 0 {
@@ -71,7 +71,7 @@ templ gmAttack(v View) {
 						}
 					}
 				</div>
-			}
+			</div>
 			@ds.Dialog("gm-attack-details", "Detalhes do ataque", nil) {
 				<p class="ds-row-meta">
 					{ v.Attack.Attacker + " → " }<b>{ v.Attack.Target }</b>
