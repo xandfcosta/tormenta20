@@ -7,7 +7,6 @@ import (
 	"t20engine/domain/account"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
-	"t20engine/domain/live"
 )
 
 // O TABULEIRO como dado. Puro de propósito: o handler busca, este arquivo
@@ -264,12 +263,14 @@ type boardSquare struct {
 	X, Y int
 }
 
-// boardViewOf monta o tabuleiro a partir do estado JÁ REDIGIDO.
+// withoutFaces é o primeiro passo do `view`: a cena a partir do estado JÁ REDIGIDO, com as peças ainda sem marca e sem cara.
 //
 // A saúde chega de fora, num mapa por `entryId`, porque ela não é do tabuleiro:
 // é da FILA, e o tabuleiro só a mostra. Derivá-la aqui seria a segunda conta de
 // PV do app.
-func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[string]int, onTurn string, who board.Mover, mine map[int64]bool, campaignID, sessionID int64) BoardView {
+func (d boardDrawing) withoutFaces() BoardView {
+	b, st, who, campaignID, sessionID := d.Scene, d.State, d.Viewer, d.CampaignID, d.SessionID
+	onTurn := turnCombatant(st)
 	// O ALVO do ataque pendurado, para a peça dele acender. Vem do ESTADO e não
 	// de um parâmetro novo porque é lá que o provisório mora — e assim a peça e
 	// a faixa não podem discordar sobre de quem se fala. O erro decidido não
@@ -313,7 +314,7 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	}
 	withBlock := blocosDaFila(st)
 	for i := range b.Tokens {
-		v.Tokens = append(v.Tokens, boardTokenOf(&b.Tokens[i], health, withBlock, onTurn, targeted))
+		v.Tokens = append(v.Tokens, boardTokenOf(&b.Tokens[i], d.Health, withBlock, onTurn, targeted))
 	}
 	// A peça desenhada depois fica por cima: a grande vai primeiro, senão ela cobre a pequena, que fica sem como tocar.
 	slices.SortStableFunc(v.Tokens, func(a, b boardToken) int { return b.Footprint - a.Footprint })
@@ -353,7 +354,7 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	// segundo alvo em cima do primeiro.
 	v.Ghost = dropWasWhereLandsToken(v.Tokens, v.Movement, v.GM)
 	v.DragsToken = v.MoveTarget
-	picksTargets(&v, b, st, mine)
+	picksTargets(&v, b, st, d.Mine)
 	return v
 }
 

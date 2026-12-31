@@ -445,14 +445,12 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 		// na Tela da mesa. Redigir só o tabuleiro deixava a barra na lente.
 		health = saudeDaFila(live.StateForRole("player", fresh))
 	}
-	view.Board = boardViewOf(
-		scene, st, health, turnCombatant(st), viewer, mine, campaignID, sessionID,
-	)
-	view.Board.showStates(st, conditions, role == "gm" && !inLens)
 	faces := s.pieceFacesOf(ctx, st)
-	faces.showOn(&view.Board)
+	view.Board = boardDrawing{
+		Scene: scene, State: st, Health: health, Viewer: viewer, Mine: mine, CampaignID: campaignID, SessionID: sessionID,
+		SheetConditions: conditions, SeesObjects: role == "gm" && !inLens, Faces: faces,
+	}.view()
 	faces.showOnStrip(view.Endless, st, view.Board.Tokens)
-	view.Board.showTexture(s.deps.Asset)
 	view.Board.Lens = inLens
 	view.Board.HiddenTokens = hidden
 	// A BARRA DE ABAS é a lista dos abertos, redigida pelo papel de
