@@ -134,6 +134,16 @@
 .scene-ds .board-map-frame:not(:focus-visible) {
   outline-color: #fff;
 }
+/* As cores dos anéis da peça: marcada, alvo do golpe e escolhida pelo jogador. Moram aqui pela mesma razão. */
+.scene-ds .board-token-marked .board-body {
+  outline-color: var(--ds-map-gold);
+}
+.scene-ds .board-token-targeted .board-body {
+  outline-color: var(--ds-map-danger-ink);
+}
+.scene-ds .board-token-chosen .board-body {
+  outline: 3px solid color-mix(in oklch, var(--ds-action) 55%, white);
+}
 .scene-ds :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
   outline: 2px solid var(--ds-focus);
   outline-offset: 2px;

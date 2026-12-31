@@ -580,7 +580,7 @@ html {
    *
    * O matiz é NÚMERO calculado por nome, então não há classe do Tailwind para
    * ele — seriam 360 que o scanner nunca veria. Vem por variável de estilo. */
-  .board-token,
+  .board-disc,
   .ds-turn-piece,
   .ds-library-disc {
     background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.30 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
@@ -588,25 +588,40 @@ html {
   }
 
   .board-token {
+    border-radius: 9999px;
+    outline: none;
+  }
+  /* O CORPO é o que se vê, e a peça é a casa inteira: é ela que se toca, e a folga no botão o deixaria menor que o alvo de 44px.
+     A folga é a mesma em pontos do mapa para todo tamanho, e o objeto não a tem, porque uma porta encosta na parede. */
+  .board-body {
+    position: absolute;
+    inset: calc(var(--quadrado) * 0.06);
+    border-radius: inherit;
+    transition: box-shadow 120ms ease;
+    pointer-events: none;
+  }
+  .board-token-object .board-body { inset: 0; }
+  /* O DISCO é o que se deita, rasga e parte. O anel, o selo e as marcas são da peça e ficam por fora: recortar a peça levaria
+     junto o anel da vez e o número do zumbi. */
+  .board-disc {
+    position: absolute;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 9999px;
+    border-radius: inherit;
     border: 1px solid oklch(0.8 0.11 85 / 0.35);
-    outline: none;
-    transition: box-shadow 120ms ease;
+    pointer-events: none;
   }
-  .board-token:focus-visible { outline: 2px solid var(--ds-map-gold); outline-offset: 2px; }
 
   /* O anel da vez é o MESMO dourado da linha da fila e da faixa: duas cores para
    * "a vez" fariam a mesa procurar duas coisas (ALE-200). */
-  .board-token-on-turn {
+  .board-token-on-turn .board-body {
     box-shadow: 0 0 0 3px var(--ds-map-gold), 0 0 12px 2px oklch(0.8 0.11 85 / 0.45);
-    z-index: 2;
   }
   /* Escondida da mesa: meia tinta e traço cortado, e só o MESTRE a recebe — para
    * o jogador ela não vem no HTML (`BoardForRole`). */
-  .board-token-hidden { opacity: 0.55; border-style: dashed; }
+  .board-token-hidden .board-disc { opacity: 0.55; border-style: dashed; }
 
   /* A peça de CENÁRIO é quadrada (ALE-291): a porta, o baú, o barril.
    *
@@ -669,6 +684,73 @@ html {
     overflow: hidden;
   }
   .board-vitals-full { display: block; height: 100%; }
+
+  /* O ESTADO DA PEÇA fala por FORMA e por MARCA, nunca pela cor do disco, que é a da espécie. */
+  .board-token[data-lying] :is(.board-face, .board-monogram) { transform: rotate(90deg); }
+  .board-token[data-hurt] .board-disc {
+    clip-path: polygon(0 0, 54% 0, 58% 12%, 68% 9%, 72% 23%, 84% 22%, 88% 36%, 100% 40%, 100% 100%, 0 100%);
+  }
+  .board-token[data-broken] .board-disc {
+    clip-path: polygon(0 0, 100% 0, 100% 40%, 84% 50%, 68% 38%, 52% 50%, 36% 39%, 18% 51%, 0 42%, 0 57%, 18% 66%, 36% 54%, 52% 65%, 68% 53%, 84% 65%, 100% 55%, 100% 100%, 0 100%);
+  }
+  /* O vento atrás do objeto em movimento. */
+  .board-token[data-moving]::before {
+    content: "";
+    position: absolute;
+    right: 98%;
+    top: 16%;
+    width: 60%;
+    height: 68%;
+    background: repeating-linear-gradient(0deg, transparent 0 18%, oklch(1 0 0 / 0.8) 18% 26%);
+    mask-image: linear-gradient(90deg, transparent, black);
+    pointer-events: none;
+  }
+  .board-dead {
+    position: absolute;
+    inset: 14%;
+    width: 72%;
+    height: 72%;
+    fill: none;
+    stroke: oklch(1 0 0);
+    stroke-width: 3;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .board-dead path:first-child { stroke: oklch(0.15 0 0); stroke-width: 6; }
+
+  .board-signs,
+  .board-tags {
+    position: absolute;
+    display: flex;
+    gap: 1px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .board-signs { right: 0; bottom: calc(var(--quadrado) * -0.06); }
+  .board-tags { left: calc(var(--quadrado) * -0.07); top: calc(var(--quadrado) * -0.07); flex-direction: column; }
+  .board-sign,
+  .board-tag {
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    border: 1.5px solid oklch(1 0 0);
+    background: var(--tinta-da-marca);
+    color: oklch(1 0 0);
+  }
+  .board-sign { width: calc(var(--quadrado) * 0.4); height: calc(var(--quadrado) * 0.4); }
+  .board-tag { width: calc(var(--quadrado) * 0.31); height: calc(var(--quadrado) * 0.31); }
+  .board-tag-icon { width: 70%; height: 70%; stroke-width: 2.75; }
+  .board-sign,
+  .board-tag { --tinta-da-marca: oklch(0.32 0.02 280); }
+  .board-sign[data-sign="dying"],
+  .board-tag[data-kind="blood"] { --tinta-da-marca: oklch(0.47 0.18 26); }
+  .board-sign[data-sign="stable"],
+  .board-tag[data-kind="movement"] { --tinta-da-marca: oklch(0.48 0.09 190); }
+  .board-tag[data-kind="fire"] { --tinta-da-marca: oklch(0.52 0.16 42); }
+  .board-tag[data-kind="fear"],
+  .board-tag[data-kind="mental"] { --tinta-da-marca: oklch(0.45 0.2 290); }
+  .board-tag[data-kind="poison"],
+  .board-tag[data-kind="body"] { --tinta-da-marca: oklch(0.46 0.12 145); }
 
   .board-marker {
     display: flex;
@@ -854,9 +936,8 @@ html {
    * dentro: as duas coisas convivem — o zumbi da vez pode estar no grupo — e
    * duas marcas no mesmo lugar seriam uma só. Aqui o de dentro continua dizendo
    * de quem é o turno, e o de fora diz que o dedo vai levar esta junto. */
-  .board-token-marked {
-    outline: 2px dashed var(--ds-map-gold);
-    outline-offset: 2px;
+  .board-token-marked .board-body {
+    outline-style: dashed;
   }
 
   /* A MÃO que arrasta a vista (ALE-203). Mesma geometria da camada de casas — a
@@ -880,28 +961,16 @@ html {
 
   /* A PEÇA ALVEJADA enquanto há ataque pendurado contra ela. O anel é
    * PONTILHADO para não se confundir com o da vez, que é contínuo e dourado:
-   * são duas coisas diferentes, e a mesa não pode ter de olhar duas vezes.
-   *
-   * ELA MORA AQUI e não junto das regras da faixa do ataque, e a razão não é
-   * arrumação: a `.board-token` declara `outline: none` para matar o anel de
-   * foco do botão, e no Tailwind v4 a CAMADA decide antes da especificidade.
-   * Escrita no `index.css`, que é `base`, esta regra perdia para o
-   * `components` daqui mesmo com duas classes contra uma — e o realce
-   * simplesmente não desenhava: a classe no elemento, o `outline` computado em
-   * `none`, sem erro e sem aviso. Foi olhar a tela que pegou (ALE-364). */
-  .board-token.board-token-targeted {
-    outline: 2px dashed var(--ds-map-danger);
-    outline-offset: 2px;
+   * são duas coisas diferentes, e a mesa não pode ter de olhar duas vezes. */
+  .board-token-targeted .board-body {
+    outline-style: dashed;
   }
   /* O ALVO DA VEZ que o jogador escolheu tocando na peça (ALE-660). A cor de AÇÃO
    * e um traço cheio: o dourado é a vez, e o tracejado vermelho é o ataque já
-   * pendurado — três estados, três desenhos. Mora aqui pela razão da regra de
-   * cima: a camada decide antes da especificidade. */
-  .board-token.board-token-chosen {
-    outline: 3px solid color-mix(in oklch, var(--ds-action) 55%, white);
-    outline-offset: 2px;
+   * pendurado — três estados, três desenhos. */
+  .board-token-chosen .board-body {
+    outline-style: solid;
     box-shadow: 0 0 14px 3px color-mix(in oklch, var(--ds-action) 70%, transparent);
-    z-index: 2;
   }
 
   /* O MENU DE CONTEXTO DA PEÇA (ALE-206).
@@ -1247,9 +1316,9 @@ html {
    * `z-index` abaixo da peça pela mesma razão da ordem no HTML: uma peça grande
    * ao lado da origem invade a casa do fantasma, e quem tem de ficar por cima é
    * a que se clica. */
+  .board-token-ghost .board-disc { border-style: dashed; }
   .board-token-ghost {
     opacity: 0.4;
-    border-style: dashed;
     pointer-events: none;
     z-index: 1;
   }

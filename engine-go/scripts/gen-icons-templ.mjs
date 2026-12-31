@@ -169,6 +169,17 @@ const QUERIDOS = [
   'GripVertical',
   // A ENTREGA do mestre, na linha de cada personagem do Grupo.
   'Gift',
+  // As marcas do estado da peça no mapa.
+  'Droplet',
+  'Brain',
+  'Footprints',
+  'Ear',
+  'Moon',
+  'BatteryLow',
+  'Gem',
+  'Biohazard',
+  'Ghost',
+  'PackageOpen',
 ]
 
 const indice = readFileSync(resolve(LUCIDE, 'iconsAndAliases.mjs'), 'utf8')

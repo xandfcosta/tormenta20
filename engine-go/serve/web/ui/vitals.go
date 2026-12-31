@@ -93,7 +93,14 @@ func HpTone(pct int) string {
 //
 //	ui.DownedWord(-43, 87, false) // → "morto"
 func DownedWord(hp, hpMax int64, bleeding bool) string {
-	switch engine.VitalStateOf(hp, hpMax, bleeding) {
+	return VitalWord(engine.VitalStateOf(hp, hpMax, bleeding))
+}
+
+// VitalWord é a palavra de um estado que já se sabe qual é, e vazio para quem está de pé.
+//
+//	ui.VitalWord(engine.VitalStable) // → "estável"
+func VitalWord(state engine.VitalState) string {
+	switch state {
 	case engine.VitalDying:
 		return "morrendo"
 	case engine.VitalStable:

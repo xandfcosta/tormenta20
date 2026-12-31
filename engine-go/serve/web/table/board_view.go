@@ -7,7 +7,6 @@ import (
 	"t20engine/domain/account"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
-	"t20engine/domain/live"
 )
 
 // O TABULEIRO como dado. Puro de propósito: o handler busca, este arquivo
@@ -194,8 +193,8 @@ type boardToken struct {
 	// na Defesa. Só ele sabe — peça arrastada está sendo POSTA, que é outra
 	// coisa.
 	Moving bool
-	// ObjectHp é "7/20" para a peça com estatísticas, e vazio para o resto.
-	ObjectHp string
+	// ObjectPct é a porcentagem de PV do objeto com estatísticas (`Attackable`), de onde sai o rasgo que só o mestre vê.
+	ObjectPct int
 	// Monogram, Instancia e Matiz: a cor é da ESPÉCIE e o número é da INSTÂNCIA.
 	Monogram string
 	// Face é a cara dela (`pieceFaces`). CharacterID e Chosen são de onde ela sai: o personagem por trás e a imagem que o mestre
@@ -235,6 +234,8 @@ type boardToken struct {
 	// conta do medidor de contraste, e uma variante que só aparece com peça de
 	// cenário no mapa nasceria sem medição.
 	IsObject bool
+	// State é o que as marcas dela dizem de quem ela é (`token_state.go`).
+	State tokenState
 }
 
 type boardMarker struct {
@@ -262,12 +263,14 @@ type boardSquare struct {
 	X, Y int
 }
 
-// boardViewOf monta o tabuleiro a partir do estado JÁ REDIGIDO.
+// withoutFaces é o primeiro passo do `view`: a cena a partir do estado JÁ REDIGIDO, com as peças ainda sem marca e sem cara.
 //
 // A saúde chega de fora, num mapa por `entryId`, porque ela não é do tabuleiro:
 // é da FILA, e o tabuleiro só a mostra. Derivá-la aqui seria a segunda conta de
 // PV do app.
-func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[string]int, onTurn string, who board.Mover, mine map[int64]bool, campaignID, sessionID int64) BoardView {
+func (d boardDrawing) withoutFaces() BoardView {
+	b, st, who, campaignID, sessionID := d.Scene, d.State, d.Viewer, d.CampaignID, d.SessionID
+	onTurn := turnCombatant(st)
 	// O ALVO do ataque pendurado, para a peça dele acender. Vem do ESTADO e não
 	// de um parâmetro novo porque é lá que o provisório mora — e assim a peça e
 	// a faixa não podem discordar sobre de quem se fala. O erro decidido não
@@ -311,7 +314,7 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	}
 	withBlock := blocosDaFila(st)
 	for i := range b.Tokens {
-		v.Tokens = append(v.Tokens, boardTokenOf(&b.Tokens[i], health, withBlock, onTurn, targeted))
+		v.Tokens = append(v.Tokens, boardTokenOf(&b.Tokens[i], d.Health, withBlock, onTurn, targeted))
 	}
 	// A peça desenhada depois fica por cima: a grande vai primeiro, senão ela cobre a pequena, que fica sem como tocar.
 	slices.SortStableFunc(v.Tokens, func(a, b boardToken) int { return b.Footprint - a.Footprint })
@@ -351,7 +354,7 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	// segundo alvo em cima do primeiro.
 	v.Ghost = dropWasWhereLandsToken(v.Tokens, v.Movement, v.GM)
 	v.DragsToken = v.MoveTarget
-	picksTargets(&v, b, st, mine)
+	picksTargets(&v, b, st, d.Mine)
 	return v
 }
 
@@ -405,7 +408,7 @@ func boardTokenOf(t *board.BoardToken, health map[string]int, withBlock map[stri
 		Attackable: t.HasObjectStats() && !t.IsDestroyed(),
 		Destroyed:  t.IsDestroyed(),
 		Moving:     t.Moving,
-		ObjectHp:   objectHpOf(t),
+		ObjectPct:  objectPercent(t),
 		Monogram:   a.Monogram, Instance: a.Instance, Hue: a.Hue,
 		CharacterID: t.CharacterID, Chosen: t.Image, TakesImage: !t.IsCharacter(),
 		Hidden:   t.Hidden,
@@ -439,24 +442,6 @@ func Coordinate(x, y int) string { return fmt.Sprintf("%d, %d", x, y) }
 // coisa sabe onde fica.
 func posicaoNoPlano(col, lin, footprint int) string {
 	return fmt.Sprintf("--col:%d; --lin:%d; --pegada:%d;", col, lin, footprint)
-}
-
-// tokenName é o que o leitor de tela recebe: QUEM e ONDE.
-func tokenName(p boardToken) string {
-	name := p.Label + " em " + p.Where
-	// A PARADA PROPOSTA na frase, porque a peça está desenhada nela: sem esta
-	// linha o leitor de tela ouviria a peça já no destino e concluiria que o
-	// movimento aconteceu.
-	if p.LeftFrom != "" {
-		name += " — parada proposta, saiu de " + p.LeftFrom
-	}
-	if p.OnTurn {
-		name += " — na vez"
-	}
-	if p.Hidden {
-		name += " — escondida da mesa"
-	}
-	return name
 }
 
 // markerColor traduz a cor guardada para a variável que pinta.

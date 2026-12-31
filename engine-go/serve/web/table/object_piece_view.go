@@ -1,10 +1,9 @@
 package table
 
 import (
-	"fmt"
-
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
+	"t20engine/serve/web/ui"
 )
 
 // O QUE A PEÇA DE CENÁRIO MOSTRA, e por que isto saiu do `board_view.go`.
@@ -15,19 +14,9 @@ import (
 // para mudar — a primeira muda quando o desenho do mapa muda, esta quando a
 // regra do objeto muda —, e foi o teto de 500 linhas que cobrou a separação.
 
-// objectHpOf é o PV da peça de cenário como a mesa o lê, e vazio para quem não
-// tem estatísticas.
-//
-// A string e não dois números: quem a lê é um nó de texto, e montá-la aqui
-// impede a tela de inventar um "0/0" para a peça que nunca teve PV. O `max`
-// prende o mostrador em zero — o PV guardado desce abaixo dele de propósito,
-// para dizer quanto o golpe passou do necessário, mas "−7/20" na mesa não
-// significa nada.
-func objectHpOf(t *board.BoardToken) string {
-	if !t.HasObjectStats() {
-		return ""
-	}
-	return fmt.Sprintf("%d/%d", max(t.HpCurrent, 0), t.HpMax)
+// objectPercent é quanto do PV da peça de cenário resta, e zero para quem não tem estatísticas.
+func objectPercent(t *board.BoardToken) int {
+	return ui.VitalPercent(int64(t.HpCurrent), int64(t.HpMax))
 }
 
 // sizeNameOfToken é a categoria que o diálogo de editar mostra ao abrir.

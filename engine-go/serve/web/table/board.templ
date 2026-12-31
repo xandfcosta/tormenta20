@@ -121,91 +121,6 @@ templ drawnRuler(v BoardView) {
 	</svg>
 }
 
-// planToken é uma peça: monogram da ESPÉCIE, selo da INSTÂNCIA, e a barra de
-// PV quando há número para mostrar.
-//
-// O nome acessível diz QUEM e ONDE, com a Coordinate COM SINAL que o servidor
-// guarda — sem ele a peça é um disco anônimo para quem não vê a tela, e "o Zumbi
-// 3" deixa de ter resposta.
-//
-// A cor vem por variável de estilo e não por classe, e é o único jeito: o matiz
-// é um número calculado por nome, então não existe classe do Tailwind para ele —
-// seriam 360 classes que o scanner nunca veria.
-//
-// O JOGADOR toca na peça de outro para escolher o alvo da vez e abrir o painel das ações (`board_target.go`,
-// ALE-660).
-templ planToken(v BoardView, p boardToken) {
-	<button
-		type="button"
-		aria-label={ tokenName(p) }
-		title={ tokenName(p) }
-		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) }
-		data-class={ chosenTargetStyling(tokenStyling(p.ID, dragsItself(v, p.ID)), p) }
-		if p.PicksTarget {
-			data-on:click={ picksTheTarget(p) }
-		}
-		if dragsItself(v, p.ID) {
-			data-on:pointerdown={ takeToken(v, p.ID) }
-			data-on:pointermove__window={ followToken(v, p) }
-			data-on:pointerup__window={ dropToken(v, p) }
-		}
-		if v.GM {
-			data-on:contextmenu={ openMenuToken(p.ID) }
-			data-attr:aria-expanded={ chosenToken(p.ID) + " ? 'true' : 'false'" }
-		}
-		class={ "board-token",
-			templ.KV("board-token-on-turn", p.OnTurn),
-			// ALVEJADA enquanto há ataque pendurado contra ela. É a segunda
-			// testemunha do provisório: a faixa diz o nome, a peça diz ONDE, e
-			// quem está olhando o mapa não precisa ler a faixa para saber.
-			templ.KV("board-token-targeted", p.Targeted),
-			templ.KV("board-token-object", p.IsObject),
-			templ.KV("board-token-hidden", p.Hidden) }
-	>
-		@tokenFace(p)
-		if p.Instance != "" {
-			// O selo é TEXTO e não só cor: "eu ataco o Zumbi 3" precisa de
-			// resposta num relance inclusive para quem não distingue matiz.
-			<span class="board-seal">{ p.Instance }</span>
-		}
-		if p.PV != nil {
-			<span aria-hidden="true" class="board-vitals">
-				<span class={ "board-vitals-full", ui.HpFillTone(*p.PV) } style={ fmt.Sprintf("width:%d%%", *p.PV) }></span>
-			</span>
-		}
-	</button>
-}
-
-// originGhost é a peça TRANSPARENTE na casa de onde ela saiu.
-//
-// A peça de verdade está no fim do caminho — ela pousa onde foi solta —, e sem
-// esta marca o começo do movimento não estaria em lugar nenhum: a trilha diz por
-// onde se passou, mas não de onde se PARTIU, porque um rastro sem ponta não tem
-// direção.
-//
-// É a peça INTEIRA e não um disco genérico porque o monogram e o selo são o que
-// dizem QUEM saiu dali: com três zumbis em campo, uma sombra anônima não
-// responde qual deles está a caminho.
-//
-// Sem a barra de PV: o fantasma marca um LUGAR, e a vida que a mesa consulta é
-// a da peça, que está do outro lado da seta. Duas barras para o mesmo
-// combatente seriam duas chances de ler a errada.
-//
-// `aria-hidden` porque quem conta esta história ao leitor de tela é o nome da
-// PEÇA, que já diz a parada proposta e a casa de onde ela saiu (`tokenName`).
-templ originGhost(p boardToken) {
-	<div
-		aria-hidden="true"
-		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) }
-		class="board-token board-token-ghost"
-	>
-		@tokenFace(p)
-		if p.Instance != "" {
-			<span class="board-seal">{ p.Instance }</span>
-		}
-	</div>
-}
-
 // moveArrow liga o fantasma à peça, dobrando nas paradas.
 //
 // Mesma gramática da régua — o mesmo dourado, o mesmo fio de espessura
@@ -454,6 +369,7 @@ templ tokenMenu(v BoardView, p boardToken) {
 			@ui.Icon("Pencil", "size-4")
 		</button>
 		@tokenImageVerb(v, p)
+		@tokenSwingVerb(v, p)
 		// VOLTAR só existe quando há para onde, e a frase diz a casa: "voltar" sem
 		// destino é um botão que promete desfazer algo que ninguém lembra.
 		if p.CameFrom != nil {
@@ -860,13 +776,4 @@ templ movePreview(v BoardView) {
 			</g>
 		}
 	</svg>
-}
-
-// tokenFace é o meio da peça: a cara dela, ou o monograma. O `alt` é vazio porque o nome da peça já diz quem é.
-templ tokenFace(p boardToken) {
-	if p.Face.Address != "" {
-		<img class="board-face" data-glyph?={ p.Face.Glyph } src={ p.Face.Address } alt="" draggable="false"/>
-	} else {
-		<span class="board-monogram">{ p.Monogram }</span>
-	}
 }

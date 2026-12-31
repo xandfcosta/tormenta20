@@ -25,7 +25,7 @@ import (
 //
 // Ela mora no pacote da Mesa e não num pacote próprio porque é o TABULEIRO que
 // ela reusa, e o tabuleiro é daqui: um pacote separado precisaria exportar o
-// `boardScene`, o `boardViewOf` e a dúzia de decisões que os dois carregam — e
+// `boardScene`, o `boardDrawing` e a dúzia de decisões que os dois carregam — e
 // duas cópias do `BoardView` é como as duas superfícies divergem em silêncio.
 
 // draftView é a página do rascunho.
@@ -52,7 +52,7 @@ func (v draftView) libraryPanel() libraryPanel {
 
 // draftBoardOf monta o tabuleiro do rascunho a partir da cena guardada.
 //
-// Ela passa pelo MESMO `boardViewOf` da mesa, com o estado ao vivo NULO — e os
+// Ela passa pelo MESMO `boardDrawing` da mesa, com o estado ao vivo NULO — e os
 // três ajudantes que ele chama já tratam o nulo como caminho normal
 // (`MapCandidates`, `moveBoard`, `reachAndTarget` devolvem vazio). Não há
 // segunda tradução de peça, de marcador nem de terreno: uma segunda seria a que
@@ -61,9 +61,11 @@ func (v draftView) libraryPanel() libraryPanel {
 // O papel é `gm` porque o rascunho é privativo por construção — quem não mestra
 // a campanha não chega até aqui (ver `draftGm`). Não é a redação do
 // `BoardForRole` sendo pulada: é que não há mesa para redigir nada PARA.
-func draftBoardOf(scene *board.BoardState, campaignID, placeID int64) BoardView {
-	v := boardViewOf(scene, nil, nil, "", board.Mover{Role: "gm"}, nil, campaignID, 0)
-	// O `boardViewOf` escreve o `Base` da MESA, que é o destino de 99% das
+func draftBoardOf(scene *board.BoardState, campaignID, placeID int64, asset func(string) string) BoardView {
+	v := boardDrawing{
+		Scene: scene, Viewer: board.Mover{Role: "gm"}, CampaignID: campaignID, SeesObjects: true, Faces: pieceFaces{asset: asset},
+	}.view()
+	// O `boardDrawing` escreve o `Base` da MESA, que é o destino de 99% das
 	// chamadas dele. Aqui ele é reescrito, e o par é o que faz os gestos
 	// desta tela postarem no acervo em vez de numa sessão que não existe.
 	v.Draft = true
@@ -134,9 +136,7 @@ func (s Scene) draftPageOf(ctx context.Context, c draftCtx) (draftView, error) {
 	if err != nil {
 		return draftView{}, err
 	}
-	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID)
-	pieceFaces{asset: s.deps.Asset}.showOn(&drawn)
-	drawn.showTexture(s.deps.Asset)
+	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID, s.deps.Asset)
 	drawn.KeptPictures = s.keptPictures(ctx, c.Who.ID)
 	return draftView{
 		CampaignID:   c.CampaignID,

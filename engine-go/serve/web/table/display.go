@@ -103,10 +103,10 @@ func (s Scene) displayBoard(ctx context.Context, gmID, campaignID, sessionID int
 		return BoardView{}, err
 	}
 	scene := board.BoardForRole("player", onBoard)
-	v := boardViewOf(scene, st, saudeDaFila(st), turnCombatant(st), board.Mover{Role: "player"}, nil, campaignID, sessionID)
-	s.pieceFacesOf(ctx, st).showOn(&v)
-	v.showTexture(s.deps.Asset)
-	return v, nil
+	return boardDrawing{
+		Scene: scene, State: st, Health: saudeDaFila(st), Viewer: board.Mover{Role: "player"}, CampaignID: campaignID, SessionID: sessionID,
+		SheetConditions: s.sheetConditionsOf(ctx, characterIDsOnTable(st, nil)), Faces: s.pieceFacesOf(ctx, st),
+	}.view(), nil
 }
 
 func (s Scene) handleDisplayPage(w http.ResponseWriter, r *http.Request) {
