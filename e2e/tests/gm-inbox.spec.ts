@@ -111,7 +111,7 @@ test('no celular o golpe sobe aberto acima da linha do turno, e responder o tira
 
   await duel.attack()
   await expect(attack.getByRole('button', { name: 'Acertou' })).toBeVisible()
-  await expect(attack.getByText(/contra Defesa \d+\. O livro sugere (acerto|erro|crítico)\./)).toBeVisible()
+  await expect(attack.getByText(/contra Defesa \d+\. O livro sugere (acerto|erro|crítico)[.:]/)).toBeVisible()
   await expect(bell).toHaveAccessibleName('Notificações: 1 esperando')
   const [card, line] = [await attack.boundingBox(), await turn.boundingBox()]
   expect(card && line && card.y + card.height <= line.y + 1, `o pedido cobre a linha do turno: ${JSON.stringify({ card, line })}`).toBeTruthy()
