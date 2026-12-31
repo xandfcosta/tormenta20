@@ -75,6 +75,8 @@ templ gmTurnBar(v View) {
 			@gmDock(v, dockBottom)
 			<span class="ds-row-meta ds-gm-turn-what" aria-live="polite">{ v.GM.Counter }</span>
 			@gmTurnNow(v)
+			// Quem diz que o painel está aberto é a ilha, e o remendo da linha do turno o desdiria.
+			@gmBell(requestsWaiting(v), templ.Attributes{"data-inbox-toggle": true, "data-gm-narrow": true, "data-ignore-morph": true})
 			<p class="ds-help ds-reg-error" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {
 				@ds.IconButton(ds.ButtonSecondary, "ChevronLeft", "Turno anterior", gmTurnAttrs(v, "iniciativa/vez-anterior"))

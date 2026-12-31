@@ -78,6 +78,9 @@ type gmRequestEntry struct {
 	Key string
 	// Ongoing é o que fica aberto a cena inteira (o Marcar): o sino não o conta, ou nunca voltaria a zero.
 	Ongoing bool
+	// Compact é o que, no celular, chega recolhido: a lista de aliados do Estandarte tomaria a tela de quem não a pediu,
+	// e a cabeça do movimento já traz o Confirmar.
+	Compact bool
 	Attrs   templ.Attributes
 }
 
@@ -86,10 +89,10 @@ type gmRequestEntry struct {
 func gmRequests(v View) []gmRequestEntry {
 	return []gmRequestEntry{
 		{Kind: "attack", What: "o ataque", Region: "table-attack", Body: gmAttack(v), Key: attackRequestKey(v.Attack)},
-		{Kind: "move", What: "o movimento", Region: "table-move", Body: gmMove(v.Board), Key: moveRequestKey(v.Board.Movement), Attrs: surfaceShown(superficieDoTabuleiro)},
+		{Kind: "move", What: "o movimento", Region: "table-move", Body: gmMove(v.Board), Key: moveRequestKey(v.Board.Movement), Compact: true, Attrs: templ.Attributes{"data-attr:data-in-place": surface(superficieDoTabuleiro)}},
 		{Kind: "bleeding", What: "o sangramento", Region: "table-bleeding", Body: gmBleeding(v), Key: bleedingRequestKey(v.Bleeding)},
-		{Kind: "banner", What: "o Estandarte", Region: "table-banner", Body: gmBanner(v), Key: bannerRequestKey(v.Banners)},
-		{Kind: "marks", What: "o Marcar", Region: "table-extended-marks", Body: gmExtendedMarks(v), Key: openMarksKey(v.Open), Ongoing: true},
+		{Kind: "banner", What: "o Estandarte", Region: "table-banner", Body: gmBanner(v), Key: bannerRequestKey(v.Banners), Compact: true},
+		{Kind: "marks", What: "o Marcar", Region: "table-extended-marks", Body: gmExtendedMarks(v), Key: openMarksKey(v.Open), Ongoing: true, Compact: true},
 	}
 }
 

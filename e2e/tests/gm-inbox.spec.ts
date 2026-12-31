@@ -98,16 +98,43 @@ test('com o painel aberto, o que abre fica em andamento e não conta no sino', a
   await expect(inbox.locator('.ds-float-count')).toHaveText('1/5')
 })
 
-test('no celular não há sino nem painel: o ataque fica no fluxo, com a cabeça à vista', async ({ page, duel }) => {
+/** A mesa a 390 px, com a caixa do pedido e a da linha do turno, que é o que ele não pode cobrir. */
+async function opensOnThePhone(page: Page, table: string) {
   await page.setViewportSize({ width: 390, height: 844 })
-  const { attack, bell } = await opensTheTable(page, duel.table)
-  await duel.attack()
-  const card = page.locator('#table-attack')
-  await expect(card.getByText('Para julgar')).toBeVisible()
-  await expect(bell).toBeHidden()
-  await expect(attack.getByRole('button', { name: /^Fechar o aviso/ })).toBeHidden()
-  expect((await card.boundingBox())?.height ?? 0, 'só a cabeça fica à vista').toBeLessThan(100)
+  const opened = await opensTheTable(page, table)
+  return { ...opened, turn: page.locator('#table-commands'), bar: page.getByRole('navigation', { name: 'Superfícies do mestre' }) }
+}
 
-  await card.getByRole('button', { name: 'Abrir o ataque' }).click()
-  await expect(page.locator('#attack-sheet').getByRole('button', { name: 'Acertou' })).toBeVisible()
+test('no celular o golpe sobe aberto acima da linha do turno, e responder o tira da frente', async ({ page, duel }) => {
+  const { attack, bell, turn } = await opensOnThePhone(page, duel.table)
+  await expect(bell, 'sem pedido nenhum, o sino só tomaria o lugar da faixa').toBeHidden()
+
+  await duel.attack()
+  await expect(attack.getByRole('button', { name: 'Acertou' })).toBeVisible()
+  await expect(attack.getByText(/contra Defesa \d+\. O livro sugere (acerto|erro|crítico)\./)).toBeVisible()
+  await expect(bell).toHaveAccessibleName('Notificações: 1 esperando')
+  const [card, line] = [await attack.boundingBox(), await turn.boundingBox()]
+  expect(card && line && card.y + card.height <= line.y + 1, `o pedido cobre a linha do turno: ${JSON.stringify({ card, line })}`).toBeTruthy()
+
+  await attack.getByRole('button', { name: 'Acertou' }).click()
+  await expect(attack, 'respondido, ele continua tomando o mapa').toBeHidden()
+  await expect(bell, 'o golpe espera o dano, e só o sino leva a ele').toHaveAccessibleName('Notificações: nada esperando')
+})
+
+test('no celular, recolher o golpe o deixa no sino, que o traz de volta em qualquer superfície', async ({ page, duel }) => {
+  const { attack, bell, bar } = await opensOnThePhone(page, duel.table)
+  await duel.attack()
+  await attack.getByRole('button', { name: /^Abrir ou recolher o ataque/ }).click()
+  await expect(attack).toBeHidden()
+  await expect(bell).toHaveAccessibleName('Notificações: 1 esperando')
+
+  await bar.getByRole('button', { name: 'Grupo' }).click()
+  await bell.click()
+  await expect(attack.getByRole('button', { name: 'Errou' })).toBeVisible()
+  await expect(bell).toHaveAttribute('aria-expanded', 'true')
+  await attack.getByRole('button', { name: 'Detalhes' }).click()
+  await page.getByRole('dialog', { name: 'Detalhes do ataque' }).getByRole('button', { name: 'Cancelar o ataque' }).click()
+  await expect(attack).toBeHidden()
+  await expect(bell, 'sem pedido, o sino e o painel vazio ficaram na tela').toBeHidden()
+  await expect(page.getByText('Nada esperando você.')).toBeHidden()
 })

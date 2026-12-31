@@ -9,10 +9,10 @@ import (
 // O CARTÃO DO GOLPE, nos dois papéis e por TEMPO (ALE-536, mockups
 // `dois-tempos.html` e `confronto.html` opção B aprovados). O nó vazio fica
 // quando não há o que desenhar: o stream remenda POR ID. No desktop o do JOGADOR
-// flutua e se arrasta pela cabeça (`lib/float-card.ts`), e o do MESTRE é um
-// pedido das notificações (`gmInbox`). No celular só a cabeça fica à vista, e
-// o corpo é um diálogo que ela abre — o MESMO nó nas duas larguras, para o
-// conteúdo não ser desenhado duas vezes.
+// flutua e se arrasta pela cabeça (`lib/float-card.ts`), e no celular só a
+// cabeça fica à vista, e o corpo é um diálogo que ela abre — o MESMO nó nas duas
+// larguras, para o conteúdo não ser desenhado duas vezes. O do MESTRE é um
+// pedido das notificações (`gmInbox`) nas duas.
 
 // gmAttack é o cartão do MESTRE: o duelo, e o que cada tempo pede dele —
 // decidir, esperar o dano, confirmar. O ataque encerrado (o erro, a manobra
@@ -20,9 +20,9 @@ import (
 templ gmAttack(v View) {
 	if v.Attack != nil && v.Attack.Stage != stageSettled {
 		@gmRequest("table-attack", gmAttackBadge(v.Attack.Stage), attackRequestKey(v.Attack), templ.Attributes{"data-attack": true}, gmAttackHead(v)) {
-			@attackSheetOpener()
-			@ds.Dialog(attackSheet, v.Attack.Attacker+" → "+v.Attack.Target, nil) {
+			<div class="ds-request-body">
 				@attackDuel(v.Attack.Duel)
+				<p class="ds-duel-said" data-gm-narrow><b>{ strconv.Itoa(v.Attack.Duel.Roll) }</b><span>{ duelSaid(v.Attack) }</span></p>
 				if len(v.Attack.Verdicts) > 0 {
 					<div class="ds-verdicts">
 						for _, verdict := range v.Attack.Verdicts {
@@ -33,7 +33,7 @@ templ gmAttack(v View) {
 					</div>
 				}
 				if v.Attack.Hint != "" {
-					<p class="ds-help">{ v.Attack.Hint }</p>
+					<p class="ds-help" data-gm-wide>{ v.Attack.Hint }</p>
 				}
 				if v.Attack.Against != "" {
 					<p class="ds-help">{ v.Attack.Against }</p>
@@ -59,16 +59,19 @@ templ gmAttack(v View) {
 					<p class="ds-help">{ note }</p>
 				}
 				<div class="ds-strike-foot">
-					@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "commandfor": "gm-attack-details", "command": "show-modal"}) {
+					@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "commandfor": "gm-attack-details", "command": "show-modal", "data-gm-wide": true}) {
 						Detalhes
 					}
-					@ds.IconButton(ds.ButtonSecondary, "X", "Cancelar o ataque", templ.Attributes{"type": "button", "data-on:click": attackCommand(v, "cancelar")})
+					@ds.IconButton(ds.ButtonSecondary, "X", "Cancelar o ataque", templ.Attributes{"type": "button", "data-gm-wide": true, "data-on:click": attackCommand(v, "cancelar")})
 					// A MANOBRA NÃO TEM ✓: ela se encerra no Sucesso ou na Falha, que são os veredictos acima.
 					if v.Attack.Stage == stageConfirm {
-						@ds.IconButton(ds.ButtonPrimary, "Check", "Confirmar e aplicar", templ.Attributes{"type": "button", "data-on:click": attackCommand(v, "confirmar")})
+						@ds.IconButton(ds.ButtonPrimary, "Check", "Confirmar e aplicar", templ.Attributes{"type": "button", "data-gm-wide": true, "data-on:click": attackCommand(v, "confirmar")})
+						@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-gm-narrow": true, "data-on:click": attackCommand(v, "confirmar")}) {
+							Confirmar e aplicar
+						}
 					}
 				</div>
-			}
+			</div>
 			@ds.Dialog("gm-attack-details", "Detalhes do ataque", nil) {
 				<p class="ds-row-meta">
 					{ v.Attack.Attacker + " → " }<b>{ v.Attack.Target }</b>
@@ -79,6 +82,10 @@ templ gmAttack(v View) {
 				<p class="ds-help">{ v.Attack.Tally }</p>
 				for _, line := range attackNotes(v.Attack) {
 					<p class="ds-help">{ line }</p>
+				}
+				// NO CELULAR o cancelar mora aqui: ao lado dos veredictos ele seria tocado por engano.
+				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-gm-narrow": true, "data-on:click": attackCommand(v, "cancelar")}) {
+					Cancelar o ataque
 				}
 			}
 		}
@@ -283,7 +290,7 @@ templ damageLineChoice(v View) {
 // gmAttackHead é a cabeça do ataque na mesa do mestre: o estágio, quem ataca quem, e o impulso pago.
 templ gmAttackHead(v View) {
 	@ds.Badge(gmAttackBadge(v.Attack.Stage), true)
-	<span class="ds-row-meta">{ v.Attack.Attacker + " → " }<b>{ v.Attack.Target }</b></span>
+	<span class="ds-row-meta ds-strike-who">{ v.Attack.Attacker + " " }<span data-gm-wide>→</span><span data-gm-narrow>ataca</span>{ " " }<b>{ v.Attack.Target }</b></span>
 	if v.Attack.BySpellHand {
 		<span class="ds-row-meta">{ "· " + v.Attack.Weapon }</span>
 	}
@@ -294,6 +301,9 @@ templ gmAttackHead(v View) {
 	// precisa saber quanto o cancelamento devolve (ALE-487).
 	if v.Attack.Boost != "" {
 		@ds.Badge(v.Attack.Boost, true)
+	}
+	@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "commandfor": "gm-attack-details", "command": "show-modal", "data-gm-narrow": true}) {
+		Detalhes
 	}
 }
 

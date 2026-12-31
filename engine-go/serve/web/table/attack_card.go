@@ -201,6 +201,24 @@ func maneuverVerdicts(pa live.PendingAttack) []verdictButton {
 	}
 }
 
+// duelSaid é o duelo numa frase, que o celular põe ao lado do total: o que ele enfrenta e o que o livro sugere, ou o que
+// o mestre já decidiu. A sugestão que só compara os dois números perde a comparação, que a frase acabou de dizer.
+//
+//	duelSaid(a) // "contra Defesa 13. O livro sugere acerto."
+func duelSaid(a *attackProposal) string {
+	said := fmt.Sprintf("contra %s %d.", a.Duel.AgainstLabel, a.Duel.Against)
+	if a.Maneuver {
+		said = fmt.Sprintf("contra %d de quem resiste.", a.Duel.Against)
+	}
+	if a.Hint != "" {
+		return said + " " + strings.Replace(a.Hint, fmt.Sprintf(": %d contra Defesa %d", a.Duel.Roll, a.Duel.Against), "", 1)
+	}
+	if a.Duel.Seal != "" {
+		said += " " + a.Duel.Seal + "."
+	}
+	return said
+}
+
 // suggestionHint diz POR QUE o livro sugere o que sugere, com o número que
 // decide: a margem da arma, o natural das pontas (p221), a camuflagem (p239).
 func suggestionHint(pa live.PendingAttack) string {

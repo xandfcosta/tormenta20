@@ -51,7 +51,7 @@ templ gmDock(v View, side gmDockSide) {
 		for _, module := range gmDockedAt(side) {
 			<span data-dock-item={ module.ID } hidden?={ module.OnDesk }>
 				if module.ID == inboxModule {
-					@gmBell(requestsWaiting(v))
+					@gmBell(requestsWaiting(v), templ.Attributes{"data-desk-do": "open", "data-desk-module": inboxModule, "data-tip": "Notificações"})
 				} else {
 					<button type="button" class="ds-button" data-variant="ghost" data-icon data-desk-do="open" data-desk-module={ module.ID } aria-expanded="false" aria-label={ module.Label } data-tip={ module.Label }>
 						@ui.Icon(module.Icon, "ds-icon")

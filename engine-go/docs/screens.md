@@ -240,13 +240,18 @@ módulo é uma **superfície do mestre** (`gm_surfaces.templ`), e a ilha fica qu
   remendo do servidor, que reescreve atributos, só alcança o miolo delas.
 - **Módulo novo é uma linha em `gmModules`** (`gm_modules.go`), com a região no
   `Body`. A marcação leva o nome, o tamanho, a borda onde o ícone nasce e se a mesa
-  abre com ele; a ilha e o CSS leem dela. O `Surface` e o `Spot` dizem onde ele fica no
-  celular: na barra de baixo ou no Mais. Sem eles, ele não existe lá.
+  abre com ele; a ilha e o CSS leem dela. O `Surface` é a tela dele no
+  celular, e a `barSurfaces` ou a `moreSurfaces` (`gm_surfaces.go`) leva a ela: a barra
+  de baixo ou o Mais. Sem isso, ele não existe lá.
 - **As bordas e barras são `data-ignore-morph`** (`gmDock`): a ilha muda os ícones de
   lugar, e o remendo da região em volta os devolveria. Nada dentro delas recebe
   remendo, então o que muda num ícone vem por SINAL. A conta do sino é um
   `data-signals` na linha do turno; um `data-effect` que ESCREVE dois sinais se
   realimenta e trava a página.
+- **Os pedidos são um nó só nas duas larguras** (`gmInbox`), e quem decide o que está à
+  vista são atributos do invólucro, postos pelo `lib/gm-inbox.ts`: `data-fresh`,
+  `data-expanded` e, na caixa, `data-placed`. No celular o pedido novo sobe aberto, e o
+  `Compact` do `gmRequestEntry` é a exceção.
 - **O módulo aberto na gaveta é o mesmo nó**, tirado da mesa: a gaveta fica fora do
   plano que anda, e a região continua recebendo o remendo pelo id.
 - **O lugar vai em variáveis de CSS** (`--module-left` e as irmãs), que só o CSS do
