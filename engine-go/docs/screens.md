@@ -286,6 +286,10 @@ módulo é uma **superfície do mestre** (`gm_surfaces.templ`), e a ilha fica qu
 - **A Biblioteca não pede nada ao servidor para buscar ou escolher**: a página já traz todos
   os itens, e a busca os esconde no navegador, comparando com o nome dobrado pelo
   `search.Fold`. Regiões do fluxo são só o chão marcado e as imagens da conta.
+- **No celular a imagem vai ao mapa em dois toques** (`HeldPieceTool`): escolher mostra o mapa
+  com uma faixa no pé, e o toque na casa a põe e encerra a espera. No desktop quem espera é a
+  ferramenta de peça nova, que segue ligada. O que a Biblioteca faz e cai no mapa passa pelo
+  `uncoversTheMap`, que o descobre.
 - **O rascunho desenha a mesma Biblioteca** (`libraryPanel`), ao lado do mapa e fora da região
   que os gestos redesenham. Sem fluxo, o gesto que muda uma daquelas regiões a devolve na
   resposta (`draftPart`). O arrasto dela é do `scene.js`, porque o rascunho não carrega o

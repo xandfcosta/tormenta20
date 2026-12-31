@@ -115,6 +115,7 @@ test('no rascunho, a Biblioteca arrasta no desktop e põe a peça com dois toque
     await page.setViewportSize({ width: 390, height: 800 })
     await library.getByRole('button', { name: 'Troll', exact: true }).click()
     await expect(library, 'o painel ficou por cima do mapa').toBeHidden()
+    await expect(page.getByRole('status').filter({ hasText: 'Toque na casa onde entra' })).toContainText('Troll')
     await page.locator('.board-scene').click({ position: { x: 200, y: 200 } })
     await expect(imageOf(page, 'Troll')).toBeVisible()
   } finally {
