@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"t20engine/domain/engine"
+	"t20engine/domain/library"
 	"t20engine/serve/web/ui"
 )
 
@@ -27,6 +28,7 @@ templ planToken(v BoardView, p boardToken) {
 		title={ tokenName(p) }
 		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) + dollStyle(p.Face) }
 		data-doll?={ p.Face.Doll > 0 }
+		data-loose?={ p.Face.Pose == library.Loose }
 		data-class={ chosenTargetStyling(tokenStyling(p.ID, dragsItself(v, p.ID)), p) }
 		if p.PicksTarget {
 			data-on:click={ picksTheTarget(p) }
@@ -89,6 +91,7 @@ templ originGhost(p boardToken) {
 		aria-hidden="true"
 		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) + dollStyle(p.Face) }
 		data-doll?={ p.Face.Doll > 0 }
+		data-loose?={ p.Face.Pose == library.Loose }
 		class="board-token board-token-ghost"
 		{ stateMarks(p)... }
 	>
@@ -105,7 +108,7 @@ templ originGhost(p boardToken) {
 templ tokenFace(p boardToken) {
 	<span class="board-disc">
 		if p.Face.Address != "" {
-			<img class="board-face" data-glyph?={ p.Face.Glyph } src={ p.Face.Address } alt="" draggable="false"/>
+			<img class="board-face" data-glyph?={ p.Face.Pose == library.Glyph } data-portrait?={ p.Face.Pose == library.Bordered } src={ p.Face.Address } alt="" draggable="false"/>
 		} else {
 			<span class="board-monogram">{ p.Monogram }</span>
 		}
@@ -138,7 +141,7 @@ templ tokenSigns(p boardToken) {
 	}
 }
 
-// tokenSwingVerb abre e fecha o que tem as duas silhuetas. O gesto é o de trocar a imagem, com a do outro lado já escolhida.
+// tokenSwingVerb abre e fecha o que tem as duas imagens. O gesto é o de trocar a imagem, com a do outro lado já escolhida.
 templ tokenSwingVerb(v BoardView, p boardToken) {
 	if other := p.Face.OtherSide; other != nil && p.TakesImage {
 		<button

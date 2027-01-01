@@ -2,11 +2,12 @@ package board
 
 import "fmt"
 
-// TokenImage é a imagem escolhida para uma peça (ver GLOSSARY): uma silhueta da biblioteca ou uma imagem da conta do mestre,
-// e nunca as duas.
+// TokenImage é a imagem escolhida para uma peça (ver GLOSSARY): uma imagem pronta da biblioteca ou uma da conta do
+// mestre, e nunca as duas.
 type TokenImage struct {
-	SilhouetteID string `json:"silhouetteId,omitempty"`
-	PictureID    string `json:"pictureId,omitempty"`
+	// ReadyID é gravado como `silhouetteId`, o nome que os tabuleiros e os fatos guardados já têm.
+	ReadyID   string `json:"silhouetteId,omitempty"`
+	PictureID string `json:"pictureId,omitempty"`
 }
 
 // IsCharacter diz que a peça é de um personagem, pela ficha ligada ou pela espécie da peça.

@@ -13,19 +13,20 @@ test.use({ storageState: '.auth/user.json', viewport: { width: 1440, height: 900
 
 const imageOf = (page: Page, name: string) => page.locator(`.board-token[aria-label^="${name}"] img`).first()
 
-test('achar uma silhueta sem o acento, arrastá-la ao mapa e trocar a imagem da peça', async ({ page, table }) => {
+test('achar uma imagem pronta sem o acento e pelo grupo, arrastá-la ao mapa e trocar a imagem da peça', async ({ page, table }) => {
   await setTheTable(page, table)
   await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
   const library = moduleOf(page, 'Biblioteca')
   await library.getByRole('button', { name: 'Objetos', exact: true }).click()
   await library.getByRole('searchbox', { name: 'Buscar imagem' }).fill('BAU')
-  const chest = library.getByRole('button', { name: 'Baú', exact: true })
+  const furniture = library.getByRole('region', { name: 'Móveis e cenário' })
+  const chest = furniture.getByRole('button', { name: 'Baú', exact: true })
   await expect(chest).toBeVisible()
-  await expect(library.getByRole('button', { name: 'Barril', exact: true }), 'a busca não escondeu os outros').toBeHidden()
+  await expect(furniture.getByRole('button', { name: 'Barril', exact: true }), 'a busca não escondeu os outros').toBeHidden()
 
   const scene = page.locator('.board-scene').first()
   await chest.dragTo(scene, { targetPosition: { x: 250, y: 200 } })
-  await expect(imageOf(page, 'Baú')).toHaveAttribute('src', /library\/bau\.svg/)
+  await expect(imageOf(page, 'Baú')).toHaveAttribute('src', /library\/wesnoth\/bau\.webp/)
 
   await library.getByRole('searchbox', { name: 'Buscar imagem' }).fill('xyz')
   await expect(library.getByText('Nenhuma imagem com este nome.').filter({ visible: true })).toHaveCount(1)
@@ -35,6 +36,8 @@ test('achar uma silhueta sem o acento, arrastá-la ao mapa e trocar a imagem da 
   await page.getByRole('link', { name: 'Trocar a imagem de Baú' }).click()
   await expect(library.getByText('Escolhendo a imagem de Baú')).toBeVisible()
   await library.getByRole('button', { name: 'Criaturas', exact: true }).click()
+  await library.getByRole('combobox', { name: 'Grupo de Criaturas' }).selectOption('Silhuetas')
+  await expect(library.getByRole('region', { name: 'Goblinoides' }), 'o seletor não escondeu os outros grupos').toBeHidden()
   await library.getByRole('button', { name: 'Goblin', exact: true }).click()
   await expect(imageOf(page, 'Baú')).toHaveAttribute('src', /library\/goblin\.svg/)
   await expect(library.getByText('Escolhendo a imagem de')).toBeHidden()
@@ -111,13 +114,13 @@ test('no rascunho, a Biblioteca arrasta no desktop e põe a peça com dois toque
     await page.goto(place.headers().location)
     await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
     const library = page.getByRole('complementary', { name: 'Biblioteca' })
-    await library.getByRole('button', { name: 'Goblin', exact: true }).dragTo(page.locator('.board-scene'), { targetPosition: { x: 300, y: 250 } })
-    await expect(imageOf(page, 'Goblin')).toHaveAttribute('src', /library\/goblin\.svg/)
+    await library.getByRole('button', { name: 'Bugbear', exact: true }).dragTo(page.locator('.board-scene'), { targetPosition: { x: 300, y: 250 } })
+    await expect(imageOf(page, 'Bugbear')).toHaveAttribute('src', /library\/allen\/bugbear\.webp/)
 
-    await page.locator('.board-token[aria-label^="Goblin"]').click({ button: 'right' })
-    await page.getByRole('button', { name: 'Trocar a imagem de Goblin' }).click()
-    await library.getByRole('button', { name: 'Orc', exact: true }).click()
-    await expect(imageOf(page, 'Goblin')).toHaveAttribute('src', /library\/orc\.svg/)
+    await page.locator('.board-token[aria-label^="Bugbear"]').click({ button: 'right' })
+    await page.getByRole('button', { name: 'Trocar a imagem de Bugbear' }).click()
+    await library.getByRole('button', { name: 'Ogro jovem', exact: true }).click()
+    await expect(imageOf(page, 'Bugbear')).toHaveAttribute('src', /library\/wesnoth\/ogro-jovem\.webp/)
 
     await page.setViewportSize({ width: 390, height: 800 })
     await library.getByRole('button', { name: 'Troll', exact: true }).click()

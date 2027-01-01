@@ -15,10 +15,10 @@ func boardWithOgreAndHero(t *testing.T) *BoardState {
 
 func TestThePieceTakesTheChosenImageAndGivesItBack(t *testing.T) {
 	b := boardWithOgreAndHero(t)
-	if err := ChooseTokenImage(b, "ogro", &TokenImage{SilhouetteID: "troll"}); err != nil {
+	if err := ChooseTokenImage(b, "ogro", &TokenImage{ReadyID: "troll"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := b.Tokens[0].Image; got == nil || got.SilhouetteID != "troll" || b.Version != 2 {
+	if got := b.Tokens[0].Image; got == nil || got.ReadyID != "troll" || b.Version != 2 {
 		t.Errorf("a peça ficou com %+v na versão %d", got, b.Version)
 	}
 	if err := ChooseTokenImage(b, "ogro", nil); err != nil || b.Tokens[0].Image != nil {
@@ -28,7 +28,7 @@ func TestThePieceTakesTheChosenImageAndGivesItBack(t *testing.T) {
 
 func TestTheCharacterPieceRefusesAnImageFromTheGM(t *testing.T) {
 	b := boardWithOgreAndHero(t)
-	if err := ChooseTokenImage(b, "heroi", &TokenImage{SilhouetteID: "troll"}); err == nil || b.Tokens[1].Image != nil {
+	if err := ChooseTokenImage(b, "heroi", &TokenImage{ReadyID: "troll"}); err == nil || b.Tokens[1].Image != nil {
 		t.Errorf("o mestre trocou a imagem do personagem de outra pessoa: %+v", b.Tokens[1].Image)
 	}
 }

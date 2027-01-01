@@ -241,9 +241,14 @@ mesas que a mostram é o `Shelf.Stand`, porque nenhum tabuleiro ganha fato. Quem
 transparente e percebe o fundo é a ilha `lib/doll.ts`. O porquê está no
 [ADR 0024](../../adr/0024-a-altura-do-boneco-e-uma-posicao-na-faixa.md).
 
-**As imagens que o app traz não estão no banco**: silhuetas e texturas são arquivos estáticos,
-com o catálogo em `domain/library` e em `board.PlaceGrounds`. O porquê, e a regra da silhueta
+**As imagens que o app traz não estão no banco**: silhuetas, figuras e texturas são arquivos
+estáticos, com o catálogo em `domain/library` e em `board.PlaceGrounds`. O porquê, e a regra da imagem
 que sai do nome, está no [ADR 0023](../../adr/0023-as-imagens-prontas-moram-no-binario.md).
+
+**Figura nova** é uma linha na lista da coleção dela, com autor e licença, e o arquivo em
+`static/library/<coleção>/`: WebP sem margem vazia, com a miniatura de mesmo nome em `small/` quando
+ela não é um objeto solto. Coleção nova entra em `library.Collections`. As licenças estão no
+[ADR 0025](../../adr/0025-as-figuras-prontas-e-suas-licencas.md).
 
 **O que se guarda é WebP**: o comando recebe a imagem pelo `pictures.Accept`, que converte o que
 chegou em outro formato. As da conta ganham versões mais estreitas, feitas fora do pedido pelo

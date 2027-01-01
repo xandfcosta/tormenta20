@@ -26,6 +26,7 @@ import { attachDraftDrop, attachMapDrag } from '@/lib/map-drop'
 import { attachPictureUpload } from '@/lib/picture-upload'
 import { attachPictureCrop, croppedPicture, framePicture, pieceToKeep } from '@/lib/picture-crop'
 import { showDoll } from '@/lib/doll'
+import { siftLibrary } from '@/lib/library-sift'
 import { attachSceneNav } from '@/lib/scene-nav'
 import { type SfxName, createSfxPlayer } from '@/lib/sfx-player'
 import { STORAGE_KEY, persistUi, readStoredSfx, readStoredVolume } from '@/lib/ui-store'
@@ -164,6 +165,7 @@ const cena = {
   croppedPicture,
   pieceToKeep,
   showDoll,
+  siftLibrary,
 }
 
 declare global {

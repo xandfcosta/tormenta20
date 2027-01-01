@@ -653,6 +653,8 @@ html {
     border-radius: 0;
     object-fit: contain;
   }
+  /* O retrato é mais alto que largo às vezes, e o rosto está em cima. */
+  .board-face[data-portrait] { object-position: 50% 0; }
   .board-monogram {
     font-weight: 700;
     font-size: calc(var(--quadrado) * 0.34);
@@ -716,6 +718,12 @@ html {
     object-fit: contain;
     object-position: 50% 100%;
     filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.65));
+  }
+  /* O OBJETO SOLTO é visto de cima e já traz a sombra dele: enche a casa, sem nada embaixo. */
+  [data-loose] .board-body::before { content: none; }
+  [data-loose] .board-face {
+    object-position: 50% 50%;
+    filter: none;
   }
   /* O rasgo entra pelo lado até o meio: o da peça com borda come a quina, e a quina do boneco é vazia. */
   .board-token[data-doll][data-hurt] .board-face {

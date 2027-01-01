@@ -30,7 +30,7 @@ func TestTheLibraryOffersReadyPicturesOnlyToTheGm(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "grass")
 	page := f.requests(t, f.gm, http.MethodGet, f.tableUrl()+"/biblioteca", "").Body.String()
-	for _, want := range []string{"/static/library/goblin.svg", "background-image: url(/static/grounds/grass.webp?v=", "Ver os autores", "game-icons.net", "Nenhuma imagem sua ainda"} {
+	for _, want := range []string{"/static/library/goblin.svg", "background-image: url(/static/grounds/grass.webp?v=", "quem as fez", "Toby Allen", "CC BY-NC 4.0", "game-icons.net", "Nenhuma imagem sua ainda"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("a Biblioteca não traz %q", want)
 		}
@@ -109,14 +109,14 @@ func TestErasingAnUnusedPictureSaysOnlyThatItIsGone(t *testing.T) {
 func TestTheLibraryPageOpensWaitingForThePiece(t *testing.T) {
 	f := newSceneFixture(t)
 	on := f.mapSurfaces(t)["mesa"]
-	f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Vulto", "npc", "silhouette:golem"))
+	f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Vulto", "npc", "ready:golem"))
 	piece := pieceNamed(t, on.board(), "Vulto").ID
 	address := on.page + "/biblioteca?peca=" + piece
 	if page := f.requests(t, f.gm, http.MethodGet, on.page, "").Body.String(); !strings.Contains(page, address) {
 		t.Error("o menu da peça não leva à Biblioteca")
 	}
 	waiting := f.requests(t, f.gm, http.MethodGet, address, "").Body.String()
-	for _, want := range []string{"piece_for: &#34;" + piece, "piece_for_name: &#34;Vulto", "piece_image: &#34;silhouette:golem"} {
+	for _, want := range []string{"piece_for: &#34;" + piece, "piece_for_name: &#34;Vulto", "piece_image: &#34;ready:golem"} {
 		if !strings.Contains(waiting, want) {
 			t.Errorf("a página não espera a peça: falta %q", want)
 		}

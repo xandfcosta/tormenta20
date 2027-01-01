@@ -169,7 +169,7 @@ func TestTheChestOpensAndCloses(t *testing.T) {
 	}
 	for _, token := range b.Tokens {
 		if token.Label == "Baú" {
-			f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas/"+token.ID+"/imagem", `{"image":"silhouette:bau-aberto"}`)
+			f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas/"+token.ID+"/imagem", `{"image":"ready:bau-aberto"}`)
 		}
 	}
 	if name := spokenPiece(t, f, f.player, f.tableUrl(), "Baú"); !strings.Contains(name, "aberto") {

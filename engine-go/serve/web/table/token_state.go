@@ -189,8 +189,8 @@ func swingVerb(p boardToken) string {
 	return "Abrir"
 }
 
-func swingsTo(v BoardView, tokenID, silhouetteID string) string {
-	return fmt.Sprintf("@post('%s', {payload: {image: '%s'}}); %s", v.gesture("pecas/"+tokenID+"/imagem"), silhouetteMark+silhouetteID, closeMenuToken)
+func swingsTo(v BoardView, tokenID, readyID string) string {
+	return fmt.Sprintf("@post('%s', {payload: {image: '%s'}}); %s", v.gesture("pecas/"+tokenID+"/imagem"), readyMark+readyID, closeMenuToken)
 }
 
 // words são o estado por extenso.
