@@ -11,6 +11,8 @@ type CharacterFace struct {
 	Picture string
 	// Glyph diz que ela é uma silhueta: cabe inteira, sobre a cor, em vez de cobrir a moldura.
 	Glyph bool
+	// Doll diz que ela é um boneco de corpo inteiro: a moldura mostra o alto dele, onde está o rosto.
+	Doll bool
 }
 
 // FaceOf é o rosto de `name`, com a imagem `pictureID` quando ele tem uma.

@@ -61,9 +61,9 @@ func (v draftView) libraryPanel() libraryPanel {
 // O papel é `gm` porque o rascunho é privativo por construção — quem não mestra
 // a campanha não chega até aqui (ver `draftGm`). Não é a redação do
 // `BoardForRole` sendo pulada: é que não há mesa para redigir nada PARA.
-func draftBoardOf(scene *board.BoardState, campaignID, placeID int64, asset func(string) string) BoardView {
+func draftBoardOf(scene *board.BoardState, campaignID, placeID int64, faces pieceFaces) BoardView {
 	v := boardDrawing{
-		Scene: scene, Viewer: board.Mover{Role: "gm"}, CampaignID: campaignID, SeesObjects: true, Faces: pieceFaces{asset: asset},
+		Scene: scene, Viewer: board.Mover{Role: "gm"}, CampaignID: campaignID, SeesObjects: true, Faces: faces,
 	}.view()
 	// O `boardDrawing` escreve o `Base` da MESA, que é o destino de 99% das
 	// chamadas dele. Aqui ele é reescrito, e o par é o que faz os gestos
@@ -136,7 +136,7 @@ func (s Scene) draftPageOf(ctx context.Context, c draftCtx) (draftView, error) {
 	if err != nil {
 		return draftView{}, err
 	}
-	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID, s.deps.Asset)
+	drawn := draftBoardOf(scene, c.CampaignID, c.PlaceID, s.creatureFaces(ctx, c.CampaignID))
 	drawn.KeptPictures = s.keptPictures(ctx, c.Who.ID)
 	return draftView{
 		CampaignID:   c.CampaignID,

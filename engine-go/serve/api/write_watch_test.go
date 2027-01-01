@@ -76,6 +76,7 @@ var unseenTables = map[string]string{
 	"deleted_accounts":     "a marca da conta apagada",
 	"desk_presets":         "os presets da mesa, que só o mestre dono vê e a resposta do gesto já redesenha",
 	"pictures":             "os bytes da imagem: o que a Mesa mostra é a de quem a usa, e a ficha publica o evento dela",
+	"account_dolls":        "a borda e a altura de uma imagem da conta: quem avisa as mesas que a mostram é o `library.Shelf`",
 	"account_pictures":     "as imagens da conta do mestre, que só ele vê e a resposta do gesto já redesenha",
 	"goose_db_version":     "as migrações",
 	"sqlite_sequence":      "o contador interno do SQLite",

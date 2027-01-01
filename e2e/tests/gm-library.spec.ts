@@ -45,7 +45,7 @@ test('achar uma silhueta sem o acento, arrastá-la ao mapa e trocar a imagem da 
   await expect(page.locator('.board-texture').first()).toHaveCSS('background-image', /grass\.webp/)
 })
 
-test('enviar várias imagens de uma vez, usar uma de fundo e apagá-la com aviso', async ({ page, table }) => {
+test('enviar várias imagens de uma vez, pôr uma em pé e de fundo, e apagá-la com aviso', async ({ page, table }) => {
   await setTheTable(page, table)
   await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
   const library = moduleOf(page, 'Biblioteca')
@@ -80,6 +80,12 @@ test('enviar várias imagens de uma vez, usar uma de fundo e apagá-la com aviso
     await library.getByRole('button', { name: 'Pôr como peça' }).click()
     await page.locator('.board-scene').click({ position: { x: 250, y: 300 } })
     await expect(imageOf(page, `${name} A`)).toBeVisible()
+    await library.getByRole('button', { name: 'Borda e altura' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Imagem no mapa' })
+    await dialog.getByRole('switch', { name: /Sem borda/ }).click()
+    await expect(dialog.getByText('A imagem tem fundo'), 'a imagem cheia não foi avisada').toBeVisible()
+    await dialog.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.locator(`.board-token[aria-label^="${name} A"]`), 'a peça do mapa aberto não ficou em pé').toHaveAttribute('data-doll', '')
     await library.getByRole('button', { name: 'Pôr de fundo' }).click()
     await expect(page.locator('.board-map > img').first()).toBeVisible()
     await library.getByRole('button', { name: 'Apagar', exact: true }).click()

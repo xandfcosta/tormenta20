@@ -14,6 +14,7 @@ import (
 	"t20engine/domain/board"
 	"t20engine/domain/library"
 	"t20engine/domain/live"
+	"t20engine/domain/picture"
 	"t20engine/domain/search"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
@@ -27,7 +28,7 @@ import (
 // `library_kept` é a imagem da conta escolhida em Minhas, e `library_open`, o painel do rascunho. `held_face` e `held_hue`
 // desenham, na faixa do celular, a imagem que espera a casa.
 const librarySignals = "library_tab: 'creatures', library_query: '', library_note: '', library_problem: '', " +
-	"library_kept: '', library_kept_name: '', library_warning: '', " +
+	"library_kept: '', library_kept_name: '', library_warning: '', library_borderless: false, library_height: 0.5, " +
 	"piece_for: '', piece_for_name: '', piece_image: '', library_open: false, held_face: '', held_hue: ''"
 
 // shelfGesture é um gesto da estante: mexe na conta de quem pede, e vale na mesa e no rascunho.
@@ -38,6 +39,7 @@ func shelfRoutes(r chi.Router, base string, answer func(shelfGesture) http.Handl
 	r.With(middleware.RequestSize(maxMapRequest)).Post(base, answer(keepsPicture))
 	r.Post(base+"/{pictureId}/usos", answer(warnsAboutErasing))
 	r.Post(base+"/{pictureId}/apagar", answer(erasesPicture))
+	r.Post(base+"/{pictureId}/boneco", answer(standsPicture))
 }
 
 // LibraryRoutes são os gestos da estante na mesa; a página é do `SidePageRoutes`, e os do rascunho, do `DraftRoutes`.
@@ -79,6 +81,26 @@ func warnsAboutErasing(st Scene, r *http.Request, userID int64, signals ui.Signa
 	return nil
 }
 
+// standsPicture põe em pé as peças que mostram a imagem, ou lhes devolve a borda.
+func standsPicture(st Scene, r *http.Request, userID int64, _ ui.SignalPatch) error {
+	var asked struct {
+		Borderless bool    `json:"borderless"`
+		Height     float64 `json:"height"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&asked); err != nil {
+		return fmt.Errorf("a altura do boneco não chegou inteira: %w", err)
+	}
+	id := chi.URLParam(r, "pictureId")
+	if err := st.refusesForeignPicture(r.Context(), userID, id); err != nil {
+		return err
+	}
+	var height *float64
+	if asked.Borderless {
+		height = &asked.Height
+	}
+	return st.shelf.Stand(r.Context(), userID, id, height)
+}
+
 func erasesPicture(st Scene, r *http.Request, userID int64, signals ui.SignalPatch) error {
 	id := chi.URLParam(r, "pictureId")
 	if err := st.refusesForeignPicture(r.Context(), userID, id); err != nil {
@@ -96,6 +118,9 @@ type libraryPiece struct {
 	Name  string `json:"name"`
 	Look  string `json:"look"`
 	Image string `json:"image"`
+	// Borderless e Height são a borda e a altura da imagem da conta, para o diálogo abrir nelas.
+	Borderless bool    `json:"borderless"`
+	Height     float64 `json:"height"`
 }
 
 // libraryView é o que a Biblioteca oferece; as imagens da conta estão no tabuleiro (`BoardView.KeptPictures`), com quem as divide.
@@ -214,10 +239,21 @@ func takesFromShelf(l libraryPanel) string {
 	return armsThePiece(l)
 }
 
-const choosesKept = "$library_kept = piece.image.replace('" + pictureMark + "', ''); $library_kept_name = piece.name; $library_warning = ''"
+const choosesKept = "$library_kept = piece.image.replace('" + pictureMark + "', ''); $library_kept_name = piece.name; $library_warning = ''; " +
+	"$library_borderless = piece.borderless; $library_height = piece.height"
 
 // keptAsPiece é a imagem da conta escolhida, na forma que o `armsThePiece` lê.
 const keptAsPiece = "const piece = {name: $library_kept_name, look: 'npc', image: '" + pictureMark + "' + $library_kept}; "
+
+// dollDialogID é o diálogo da borda e da altura de uma imagem da conta.
+const dollDialogID = "library-doll"
+
+// opensTheDoll põe no palco a imagem escolhida; quem abre o diálogo é o `command` do botão.
+var opensTheDoll = fmt.Sprintf("window.cena.showDoll('%s', '%s' + $library_kept + '?largura=%d')", dollDialogID, routes.Pictures, pieceImageWidth)
+
+func standsTheKept(l libraryPanel) string {
+	return fmt.Sprintf("@post('%s/' + $library_kept + '/boneco', {payload: {borderless: $library_borderless, height: $library_height}})", l.Pictures)
+}
 
 func overTheKept(l libraryPanel, verb string) string {
 	return fmt.Sprintf("@post('%s/' + $library_kept + '/%s', {payload: {}})", l.Pictures, verb)
@@ -303,7 +339,11 @@ func changesTheGround(l libraryPanel, ground string) string {
 }
 
 func keptPiece(kept account.KeptPicture) libraryPiece {
-	return libraryPiece{Name: kept.Name, Look: "npc", Image: pictureMark + kept.ID}
+	piece := libraryPiece{Name: kept.Name, Look: "npc", Image: pictureMark + kept.ID, Height: picture.MiddleDollHeight}
+	if kept.DollHeight != nil {
+		piece.Borderless, piece.Height = true, *kept.DollHeight
+	}
+	return piece
 }
 
 // Os endereços dos créditos.

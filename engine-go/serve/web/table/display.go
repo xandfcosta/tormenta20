@@ -105,7 +105,7 @@ func (s Scene) displayBoard(ctx context.Context, gmID, campaignID, sessionID int
 	scene := board.BoardForRole("player", onBoard)
 	return boardDrawing{
 		Scene: scene, State: st, Health: saudeDaFila(st), Viewer: board.Mover{Role: "player"}, CampaignID: campaignID, SessionID: sessionID,
-		SheetConditions: s.sheetConditionsOf(ctx, characterIDsOnTable(st, nil)), Faces: s.pieceFacesOf(ctx, st),
+		SheetConditions: s.sheetConditionsOf(ctx, characterIDsOnTable(st, nil)), Faces: s.pieceFacesOf(ctx, campaignID, st),
 	}.view(), nil
 }
 

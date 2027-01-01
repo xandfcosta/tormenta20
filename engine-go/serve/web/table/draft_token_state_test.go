@@ -16,7 +16,7 @@ func TestTheDraftTellsWhichObjectIsDamaged(t *testing.T) {
 		{ID: "a", Label: "Porta", Kind: "object", Footprint: 1, Size: "Médio", Material: "madeira", HpMax: 20, HpCurrent: 3},
 		{ID: "b", Label: "Barril", Kind: "object", Footprint: 1, Size: "Médio", Material: "madeira", HpMax: 20, HpCurrent: 20},
 	}}
-	drawn := draftBoardOf(scene, 1, 3, sameAddress)
+	drawn := draftBoardOf(scene, 1, 3, pieceFaces{asset: sameAddress})
 	if name := tokenName(drawn.Tokens[0]); !strings.Contains(name, "danificado") {
 		t.Errorf("a porta com 3 de 20 PV se chama %q no rascunho", name)
 	}

@@ -282,6 +282,20 @@ func (sd Seeder) SetPicture(ctx context.Context, id int64, content []byte) error
 	return sd.commands.SetPicture(ctx, owner, id, content)
 }
 
+// SetPiecePicture põe a imagem só da peça do personagem, pelo comando do diálogo da ficha.
+func (sd Seeder) SetPiecePicture(ctx context.Context, id int64, content []byte, height *float64) error {
+	owner, err := sd.ownerOf(ctx, id)
+	if err != nil {
+		return err
+	}
+	return sd.commands.SetPiecePicture(ctx, owner, id, content, height)
+}
+
+// StandPicture põe em pé as peças que mostram a imagem da conta, pela regra do diálogo da Biblioteca.
+func (sd Seeder) StandPicture(ctx context.Context, userID int64, pictureID string, height float64) error {
+	return sd.accounts.StandPicture(ctx, userID, pictureID, &height)
+}
+
 // KeepPicture guarda uma imagem na conta, pelo comando do cartão do mapa de fundo.
 func (sd Seeder) KeepPicture(ctx context.Context, userID int64, file string, content []byte) (string, error) {
 	return sd.accounts.KeepPicture(ctx, userID, file, content)

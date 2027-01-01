@@ -25,7 +25,8 @@ templ planToken(v BoardView, p boardToken) {
 		type="button"
 		aria-label={ tokenName(p) }
 		title={ tokenName(p) }
-		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) }
+		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) + dollStyle(p.Face) }
+		data-doll?={ p.Face.Doll > 0 }
 		data-class={ chosenTargetStyling(tokenStyling(p.ID, dragsItself(v, p.ID)), p) }
 		if p.PicksTarget {
 			data-on:click={ picksTheTarget(p) }
@@ -86,7 +87,8 @@ templ planToken(v BoardView, p boardToken) {
 templ originGhost(p boardToken) {
 	<div
 		aria-hidden="true"
-		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) }
+		style={ posicaoNoPlano(p.X, p.Y, p.Footprint) + fmt.Sprintf("--matiz:%d;", p.Hue) + dollStyle(p.Face) }
+		data-doll?={ p.Face.Doll > 0 }
 		class="board-token board-token-ghost"
 		{ stateMarks(p)... }
 	>
