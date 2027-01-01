@@ -95,9 +95,10 @@ test('enviar várias imagens de uma vez, pôr uma em pé e de fundo, e apagá-la
     await expect(page.locator('.board-map > img')).toHaveCount(0)
     await expect(page.locator(`.board-token[aria-label^="${name} A"]`), 'a peça sumiu junto com a imagem').toHaveCount(1)
   } finally {
-    for (const left of await library.locator('[data-library-piece*="picture:"]').filter({ hasText: name }).all()) {
-      const { image } = JSON.parse((await left.getAttribute('data-library-piece')) ?? '{}')
-      await sendGesture(page, `${table}/biblioteca/imagens/${image.replace('picture:', '')}/apagar`, {})
+    // Lidas de uma vez: cada apagar encolhe a lista, e a espera pela que já saiu esconderia o erro do caso.
+    const left = library.locator('[data-library-piece*="picture:"]').filter({ hasText: name })
+    for (const piece of await left.evaluateAll((pieces) => pieces.map((found) => found.getAttribute('data-library-piece') ?? '{}'))) {
+      await sendGesture(page, `${table}/biblioteca/imagens/${JSON.parse(piece).image.replace('picture:', '')}/apagar`, {})
     }
   }
 })
