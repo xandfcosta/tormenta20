@@ -103,6 +103,16 @@ func sheetsWithPools(
 			})
 		},
 		func() error {
+			found, err := q.ListPiecePicturesByCharacters(ctx, ids)
+			return readEach("a imagem da peça", found, err, func(row sqlcgen.CharacterPiecePicture) {
+				shown := &sheet.PiecePicture{PictureID: row.Pictureid}
+				if row.Height.Valid {
+					shown.Height = &row.Height.Float64
+				}
+				read.sheet(row.Characterid).PiecePicture = shown
+			})
+		},
+		func() error {
 			found, err := q.ListRacesByCharacters(ctx, ids)
 			return readEach("as raças", found, err, func(row sqlcgen.CharacterRace) {
 				s := read.sheet(row.Characterid)

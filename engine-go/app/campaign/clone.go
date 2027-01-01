@@ -119,6 +119,8 @@ func cloneSteps(destID, sourceID int64, now string) []cloneStep {
 			[]any{destID, sourceID}},
 		{"picture", `INSERT INTO character_pictures (characterId, pictureId)
 			SELECT ?, pictureId FROM character_pictures WHERE characterId = ?`, []any{destID, sourceID}},
+		{"piece picture", `INSERT INTO character_piece_pictures (characterId, pictureId, height)
+			SELECT ?, pictureId, height FROM character_piece_pictures WHERE characterId = ?`, []any{destID, sourceID}},
 		// O treinamento vem com as escolhas: a do poder treinado já é uma delas, e sem ele ficaria órfã.
 		{"training", `INSERT INTO character_training (characterId, className, hitPoints, manaPoints, expertises, ability)
 			SELECT ?, className, hitPoints, manaPoints, expertises, ability FROM character_training WHERE characterId = ?`,

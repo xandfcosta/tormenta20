@@ -8,6 +8,8 @@ import (
 type KeptPicture struct {
 	ID   string
 	Name string
+	// DollHeight é a altura do boneco, ou nula na imagem com borda (ver `picture.CheckDollHeight`).
+	DollHeight *float64
 }
 
 // longestPictureName é o maior nome de imagem, em letras: cabe na lista sem empurrar a miniatura.

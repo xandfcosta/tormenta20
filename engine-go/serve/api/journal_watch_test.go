@@ -205,6 +205,7 @@ var factCoverage = map[string]map[string][]string{
 	"attributes-set":           {"characters": {"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma", "updatedAt"}},
 	"campaign-left":            {"characters": {"campaignId", "sourceCharacterId", "updatedAt"}},
 	"picture-set":              {"character_pictures": nil, "characters": {"updatedAt"}},
+	"piece-picture-set":        {"character_piece_pictures": nil, "characters": {"updatedAt"}},
 	"tibar-set":                {"characters": {"tibar", "updatedAt"}},
 	"proficiencies-set":        {"characters": {"proficiencies", "updatedAt"}},
 	"sheet-choices-set":        {"characters": {"originChoices", "classChoices", "raceAbilityChoices", "raceAttributeChoices", "secondaryRaceChoices", "god", "updatedAt"}},

@@ -1,4 +1,4 @@
-// Package library apaga as imagens da conta do mestre. O gesto atravessa a conta, as mesas e as campanhas dele, e por isso não
+// Package library apaga e põe em pé as imagens da conta do mestre. O gesto atravessa a conta, as mesas e as campanhas dele, e por isso não
 // mora em nenhuma das três.
 package library
 
@@ -11,6 +11,7 @@ import (
 	"t20engine/app/boards"
 	"t20engine/app/campaign"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -20,10 +21,11 @@ type Shelf struct {
 	accounts  accounts.Commands
 	boards    *boards.Store
 	campaigns campaign.Commands
+	bus       *events.Bus
 }
 
-func NewShelf(gestureTx journal.GestureTx, accountCommands accounts.Commands, store *boards.Store, campaigns campaign.Commands) Shelf {
-	return Shelf{gestureTx: gestureTx, accounts: accountCommands, boards: store, campaigns: campaigns}
+func NewShelf(gestureTx journal.GestureTx, accountCommands accounts.Commands, store *boards.Store, campaigns campaign.Commands, bus *events.Bus) Shelf {
+	return Shelf{gestureTx: gestureTx, accounts: accountCommands, boards: store, campaigns: campaigns, bus: bus}
 }
 
 // uses é onde a imagem aparece, nas campanhas do dono dela.
@@ -62,6 +64,22 @@ func (s Shelf) WhereShown(ctx context.Context, ownerID int64, pictureID string) 
 		where = append(where, fmt.Sprintf("%s (lugar, %s)", place.Name, place.Campaign))
 	}
 	return where, nil
+}
+
+// Stand põe em pé toda peça que mostra a imagem, ou devolve a borda com `height` nula, e acorda as mesas abertas que a mostram: a
+// borda é da conta, e por isso nenhum tabuleiro ganha fato.
+func (s Shelf) Stand(ctx context.Context, ownerID int64, pictureID string, height *float64) error {
+	shown, err := s.usesOf(ctx, ownerID, pictureID)
+	if err != nil {
+		return err
+	}
+	if err := s.accounts.StandPicture(ctx, ownerID, pictureID, height); err != nil {
+		return err
+	}
+	for _, table := range shown.tables {
+		journal.Publish(ctx, s.bus, events.BoardChanged{SessionID: table.Sessionid})
+	}
+	return nil
 }
 
 // Erase tira a imagem dos tabuleiros e dos lugares do dono e, por último, da conta. A ordem é o que torna a falha no meio

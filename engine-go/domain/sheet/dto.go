@@ -80,6 +80,8 @@ type CharacterDTO struct {
 	Training *engine.Training `json:"training,omitempty"`
 	// Picture é o id da imagem do personagem, ou vazio com o monograma.
 	Picture string `json:"picture,omitempty"`
+	// PiecePicture é a imagem só da peça dele no mapa, ou nula com a da ficha.
+	PiecePicture *PiecePicture `json:"piecePicture,omitempty"`
 	// Mount é a montaria em que o personagem está, pela chave do parceiro (`engine.Partner.Key`), ou vazio a pé
 	// (p261).
 	Mount string `json:"mount,omitempty"`

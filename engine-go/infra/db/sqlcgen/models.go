@@ -8,6 +8,12 @@ import (
 	"database/sql"
 )
 
+type AccountDoll struct {
+	Userid    int64   `json:"userid"`
+	Pictureid string  `json:"pictureid"`
+	Height    float64 `json:"height"`
+}
+
 type AccountInviteLink struct {
 	ID        int64          `json:"id"`
 	Token     string         `json:"token"`
@@ -239,6 +245,12 @@ type CharacterPartnerLoan struct {
 type CharacterPicture struct {
 	Characterid int64  `json:"characterid"`
 	Pictureid   string `json:"pictureid"`
+}
+
+type CharacterPiecePicture struct {
+	Characterid int64           `json:"characterid"`
+	Pictureid   string          `json:"pictureid"`
+	Height      sql.NullFloat64 `json:"height"`
 }
 
 type CharacterPowerUse struct {

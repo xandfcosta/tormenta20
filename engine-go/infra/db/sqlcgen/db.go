@@ -45,6 +45,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.appendFactStmt, err = db.PrepareContext(ctx, appendFact); err != nil {
 		return nil, fmt.Errorf("error preparing query AppendFact: %w", err)
 	}
+	if q.borderAccountPictureStmt, err = db.PrepareContext(ctx, borderAccountPicture); err != nil {
+		return nil, fmt.Errorf("error preparing query BorderAccountPicture: %w", err)
+	}
 	if q.callerCharacterInCampaignStmt, err = db.PrepareContext(ctx, callerCharacterInCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query CallerCharacterInCampaign: %w", err)
 	}
@@ -303,6 +306,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCompanionsOfStmt, err = db.PrepareContext(ctx, listCompanionsOf); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCompanionsOf: %w", err)
 	}
+	if q.listDollsOfCampaignStmt, err = db.PrepareContext(ctx, listDollsOfCampaign); err != nil {
+		return nil, fmt.Errorf("error preparing query ListDollsOfCampaign: %w", err)
+	}
 	if q.listEffectCastAugmentsByCharacterStmt, err = db.PrepareContext(ctx, listEffectCastAugmentsByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEffectCastAugmentsByCharacter: %w", err)
 	}
@@ -374,6 +380,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listPicturesByCharactersStmt, err = db.PrepareContext(ctx, listPicturesByCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ListPicturesByCharacters: %w", err)
+	}
+	if q.listPiecePicturesByCharactersStmt, err = db.PrepareContext(ctx, listPiecePicturesByCharacters); err != nil {
+		return nil, fmt.Errorf("error preparing query ListPiecePicturesByCharacters: %w", err)
 	}
 	if q.listPlacesCitingStmt, err = db.PrepareContext(ctx, listPlacesCiting); err != nil {
 		return nil, fmt.Errorf("error preparing query ListPlacesCiting: %w", err)
@@ -456,6 +465,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.spendPasswordResetStmt, err = db.PrepareContext(ctx, spendPasswordReset); err != nil {
 		return nil, fmt.Errorf("error preparing query SpendPasswordReset: %w", err)
 	}
+	if q.standAccountPictureStmt, err = db.PrepareContext(ctx, standAccountPicture); err != nil {
+		return nil, fmt.Errorf("error preparing query StandAccountPicture: %w", err)
+	}
 	if q.startSessionFreshStmt, err = db.PrepareContext(ctx, startSessionFresh); err != nil {
 		return nil, fmt.Errorf("error preparing query StartSessionFresh: %w", err)
 	}
@@ -521,6 +533,11 @@ func (q *Queries) Close() error {
 	if q.appendFactStmt != nil {
 		if cerr := q.appendFactStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing appendFactStmt: %w", cerr)
+		}
+	}
+	if q.borderAccountPictureStmt != nil {
+		if cerr := q.borderAccountPictureStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing borderAccountPictureStmt: %w", cerr)
 		}
 	}
 	if q.callerCharacterInCampaignStmt != nil {
@@ -953,6 +970,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCompanionsOfStmt: %w", cerr)
 		}
 	}
+	if q.listDollsOfCampaignStmt != nil {
+		if cerr := q.listDollsOfCampaignStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listDollsOfCampaignStmt: %w", cerr)
+		}
+	}
 	if q.listEffectCastAugmentsByCharacterStmt != nil {
 		if cerr := q.listEffectCastAugmentsByCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listEffectCastAugmentsByCharacterStmt: %w", cerr)
@@ -1071,6 +1093,11 @@ func (q *Queries) Close() error {
 	if q.listPicturesByCharactersStmt != nil {
 		if cerr := q.listPicturesByCharactersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listPicturesByCharactersStmt: %w", cerr)
+		}
+	}
+	if q.listPiecePicturesByCharactersStmt != nil {
+		if cerr := q.listPiecePicturesByCharactersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listPiecePicturesByCharactersStmt: %w", cerr)
 		}
 	}
 	if q.listPlacesCitingStmt != nil {
@@ -1208,6 +1235,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing spendPasswordResetStmt: %w", cerr)
 		}
 	}
+	if q.standAccountPictureStmt != nil {
+		if cerr := q.standAccountPictureStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing standAccountPictureStmt: %w", cerr)
+		}
+	}
 	if q.startSessionFreshStmt != nil {
 		if cerr := q.startSessionFreshStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing startSessionFreshStmt: %w", cerr)
@@ -1299,6 +1331,7 @@ type Queries struct {
 	addCharacterGrantedPowerStmt           *sql.Stmt
 	addClassLevelStmt                      *sql.Stmt
 	appendFactStmt                         *sql.Stmt
+	borderAccountPictureStmt               *sql.Stmt
 	callerCharacterInCampaignStmt          *sql.Stmt
 	campaignTalliesStmt                    *sql.Stmt
 	createAccountInviteStmt                *sql.Stmt
@@ -1385,6 +1418,7 @@ type Queries struct {
 	listCharactersByIDsStmt                *sql.Stmt
 	listCharactersByOwnerStmt              *sql.Stmt
 	listCompanionsOfStmt                   *sql.Stmt
+	listDollsOfCampaignStmt                *sql.Stmt
 	listEffectCastAugmentsByCharacterStmt  *sql.Stmt
 	listEffectCastCatalystsByCharacterStmt *sql.Stmt
 	listEffectChargesByCharacterStmt       *sql.Stmt
@@ -1409,6 +1443,7 @@ type Queries struct {
 	listPartnerLoansToAlliesStmt           *sql.Stmt
 	listPendingCharacterMigrationsStmt     *sql.Stmt
 	listPicturesByCharactersStmt           *sql.Stmt
+	listPiecePicturesByCharactersStmt      *sql.Stmt
 	listPlacesCitingStmt                   *sql.Stmt
 	listRacesByCharactersStmt              *sql.Stmt
 	listSessionIDsStmt                     *sql.Stmt
@@ -1436,6 +1471,7 @@ type Queries struct {
 	setInviteTokenStmt                     *sql.Stmt
 	setProficienciesStmt                   *sql.Stmt
 	spendPasswordResetStmt                 *sql.Stmt
+	standAccountPictureStmt                *sql.Stmt
 	startSessionFreshStmt                  *sql.Stmt
 	tableCountsStmt                        *sql.Stmt
 	timelineFactsStmt                      *sql.Stmt
@@ -1458,6 +1494,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		addCharacterGrantedPowerStmt:           q.addCharacterGrantedPowerStmt,
 		addClassLevelStmt:                      q.addClassLevelStmt,
 		appendFactStmt:                         q.appendFactStmt,
+		borderAccountPictureStmt:               q.borderAccountPictureStmt,
 		callerCharacterInCampaignStmt:          q.callerCharacterInCampaignStmt,
 		campaignTalliesStmt:                    q.campaignTalliesStmt,
 		createAccountInviteStmt:                q.createAccountInviteStmt,
@@ -1544,6 +1581,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCharactersByIDsStmt:                q.listCharactersByIDsStmt,
 		listCharactersByOwnerStmt:              q.listCharactersByOwnerStmt,
 		listCompanionsOfStmt:                   q.listCompanionsOfStmt,
+		listDollsOfCampaignStmt:                q.listDollsOfCampaignStmt,
 		listEffectCastAugmentsByCharacterStmt:  q.listEffectCastAugmentsByCharacterStmt,
 		listEffectCastCatalystsByCharacterStmt: q.listEffectCastCatalystsByCharacterStmt,
 		listEffectChargesByCharacterStmt:       q.listEffectChargesByCharacterStmt,
@@ -1568,6 +1606,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listPartnerLoansToAlliesStmt:           q.listPartnerLoansToAlliesStmt,
 		listPendingCharacterMigrationsStmt:     q.listPendingCharacterMigrationsStmt,
 		listPicturesByCharactersStmt:           q.listPicturesByCharactersStmt,
+		listPiecePicturesByCharactersStmt:      q.listPiecePicturesByCharactersStmt,
 		listPlacesCitingStmt:                   q.listPlacesCitingStmt,
 		listRacesByCharactersStmt:              q.listRacesByCharactersStmt,
 		listSessionIDsStmt:                     q.listSessionIDsStmt,
@@ -1595,6 +1634,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setInviteTokenStmt:                     q.setInviteTokenStmt,
 		setProficienciesStmt:                   q.setProficienciesStmt,
 		spendPasswordResetStmt:                 q.spendPasswordResetStmt,
+		standAccountPictureStmt:                q.standAccountPictureStmt,
 		startSessionFreshStmt:                  q.startSessionFreshStmt,
 		tableCountsStmt:                        q.tableCountsStmt,
 		timelineFactsStmt:                      q.timelineFactsStmt,

@@ -49,6 +49,8 @@ type CharacterState struct {
 	Training *engine.Training
 	// Picture é o id da imagem do personagem (`picture.Picture`), ou nulo com o monograma.
 	Picture *string
+	// PiecePicture é a imagem só da peça dele no mapa, ou nula com a da ficha.
+	PiecePicture *PiecePicture
 	// Damage é o que o personagem perdeu; o zero é a ficha intacta.
 	Damage DamageSet
 }

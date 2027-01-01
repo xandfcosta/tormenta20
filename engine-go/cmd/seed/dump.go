@@ -43,7 +43,9 @@ var dumpTables = []string{
 	// Depois de `characters`, pela FK, e a imagem antes de quem a mostra.
 	"pictures",
 	"character_pictures",
+	"character_piece_pictures",
 	"account_pictures",
+	"account_dolls",
 	// Depois de `characters`, pela FK: os poderes concedidos do devoto, que a semente marca.
 	"character_granted_powers",
 	"character_expertises",

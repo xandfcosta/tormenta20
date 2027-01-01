@@ -196,6 +196,12 @@ var sheetTables = []sheetTable{
 		func(s *sheet.CharacterState) bool { return s.Picture != nil },
 		func(s *sheet.CharacterState) { s.Picture = new(string) },
 		func(s *sheet.CharacterState) fields { return fields{"characterId": &s.ID, "pictureId": s.Picture} }),
+	oneOf(theSheet, "character_piece_pictures", []string{"characterId"},
+		func(s *sheet.CharacterState) bool { return s.PiecePicture != nil },
+		func(s *sheet.CharacterState) { s.PiecePicture = &sheet.PiecePicture{} },
+		func(s *sheet.CharacterState) fields {
+			return fields{"characterId": &s.ID, "pictureId": &s.PiecePicture.PictureID, "height": &s.PiecePicture.Height}
+		}),
 	oneOf(theSheet, "character_training", []string{"characterId"},
 		func(s *sheet.CharacterState) bool { return s.Training != nil },
 		func(s *sheet.CharacterState) { s.Training = &engine.Training{} },
@@ -272,6 +278,11 @@ func columnValue(field any) (any, error) {
 		}
 		return **f, nil
 	case **int64:
+		if *f == nil {
+			return nil, nil
+		}
+		return **f, nil
+	case **float64:
 		if *f == nil {
 			return nil, nil
 		}

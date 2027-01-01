@@ -38,6 +38,7 @@ func Assemble(state *CharacterState, campaign CampaignContext) (CharacterDTO, er
 	if state.Picture != nil {
 		dto.Picture = *state.Picture
 	}
+	dto.PiecePicture = state.PiecePicture
 	dto.Classes, dto.Training = ClassesFrom(state.LevelChoices), trainingInForce(state.Training)
 	for _, e := range state.Expertises {
 		dto.Expertises = append(dto.Expertises, ExpertiseDTO{
