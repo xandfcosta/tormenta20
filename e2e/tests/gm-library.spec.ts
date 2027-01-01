@@ -43,9 +43,11 @@ test('achar uma imagem pronta sem o acento e pelo grupo, arrastá-la ao mapa e t
   await expect(library.getByText('Escolhendo a imagem de')).toBeHidden()
 
   await library.getByRole('button', { name: 'Chãos', exact: true }).click()
+  await library.getByRole('searchbox', { name: 'Buscar imagem' }).fill('gram')
   await library.getByRole('button', { name: 'Grama', exact: true }).click()
   await expect(library.getByRole('button', { name: 'Grama', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.board-texture').first()).toHaveCSS('background-image', /grass\.webp/)
+  await expect(library.getByRole('group', { name: 'Chãos' }).getByRole('button').filter({ visible: true }), 'trocar o chão desfez a busca').toHaveCount(1)
 })
 
 test('enviar várias imagens de uma vez, pôr uma em pé e de fundo, e apagá-la com aviso', async ({ page, table }) => {

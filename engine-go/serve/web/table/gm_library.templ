@@ -59,16 +59,20 @@ templ gmLibraryBody(l libraryPanel) {
 				for _, group := range shelf.Groups {
 					@libraryGroupGrid(group)
 				}
-				<p class="ds-help" data-library-nothing hidden>Nenhuma imagem com este nome.</p>
+				@libraryNothingFound()
 			</div>
 		}
-		<div { ui.ShownWhen(onLibraryTab("grounds"), ui.StartsHidden)... }>
+		<div { ui.ShownWhen(onLibraryTab("grounds"), ui.StartsHidden)... } data-effect={ siftsByName }>
 			@gmLibraryGrounds(l)
+			@libraryNothingFound()
 		</div>
 		<div class="ds-library-mine" { ui.ShownWhen(onLibraryTab("mine"), ui.StartsHidden)... }>
 			@libraryUpload(l)
 			@libraryChosenKept(l)
-			@gmLibraryKept(l)
+			<div data-effect={ siftsByName }>
+				@gmLibraryKept(l)
+				@libraryNothingFound()
+			</div>
 		</div>
 		@libraryCredits()
 		@dollDialog(l)
@@ -116,9 +120,10 @@ templ libraryTab(tab, label string) {
 	}
 }
 
-// libraryNothingFound aparece quando a busca esconde todos os itens da grade: quem decide é a folha.
+// libraryNothingFound aparece quando a busca esconde todos os itens da lista. Ela fica fora das regiões do fluxo, que a trariam
+// de volta escondida.
 templ libraryNothingFound() {
-	<p class="ds-help ds-library-nothing">Nenhuma imagem com este nome.</p>
+	<p class="ds-help" data-library-nothing hidden>Nenhuma imagem com este nome.</p>
 }
 
 // gmLibraryGrounds são os chãos do lugar, com o de agora marcado.
@@ -129,13 +134,11 @@ templ gmLibraryGrounds(l libraryPanel) {
 				type="button"
 				aria-pressed={ ui.AriaBool(l.Board.Open && l.Board.Chao == ground.ID) }
 				data-on:click={ changesTheGround(l, ground.ID) }
-				{ ui.ShownWhen(libraryFinds(ground.Label), ui.StartsShown)... }
 			>
 				<span class={ "ds-library-ground", "ground-" + ground.ID } style={ textureStyle(ground.Address) }></span>
 				{ ground.Label }
 			</button>
 		}
-		@libraryNothingFound()
 	</div>
 }
 
@@ -213,13 +216,11 @@ templ gmLibraryKept(l libraryPanel) {
 						title={ kept.Name }
 						data-library-piece={ templ.JSONString(keptPiece(kept)) }
 						data-attr:aria-pressed={ fmt.Sprintf("$piece_for === '' && $library_kept === '%s' ? 'true' : 'false'", kept.ID) }
-						{ ui.ShownWhen(libraryFinds(kept.Name), ui.StartsShown)... }
 					>
 						<img src={ routes.PictureVersion(kept.ID, picture.ThumbnailWidth) } alt="" loading="lazy" draggable="false"/>
 						<span>{ kept.Name }</span>
 					</button>
 				}
-				@libraryNothingFound()
 			</div>
 		}
 	</div>

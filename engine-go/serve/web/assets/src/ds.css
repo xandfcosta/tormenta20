@@ -4279,13 +4279,6 @@
   .ds-library-ground {
     background-size: cover;
   }
-  /* A busca esconde cada item no estilo dele; a frase só aparece quando não sobrou nenhum. */
-  .ds-library-grid:has(> button:not([style*='display: none'])) > .ds-library-nothing {
-    display: none;
-  }
-  .ds-library-nothing {
-    grid-column: 1 / -1;
-  }
   .ds-library-mine {
     display: grid;
     gap: 0.75rem;

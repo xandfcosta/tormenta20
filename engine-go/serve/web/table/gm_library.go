@@ -15,7 +15,6 @@ import (
 	"t20engine/domain/library"
 	"t20engine/domain/live"
 	"t20engine/domain/picture"
-	"t20engine/domain/search"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
@@ -200,17 +199,15 @@ func libraryViewOf(asset func(file string) string) libraryView {
 	return view
 }
 
-// libraryFinds é o filtro de um item: o nome dele, sem acento e sem caixa, contém o que se busca.
-func libraryFinds(name string) string {
-	return fmt.Sprintf("%q.includes($library_query)", search.Fold(name))
-}
-
 // writesLibraryQuery dobra o que se digita como o `search.Fold` dobra o nome.
 const writesLibraryQuery = `$library_query = evt.target.value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()`
 
-// siftsShelf mostra da aba o grupo escolhido e o que tem o nome buscado, e marca a imagem da peça à espera. É um efeito por aba,
-// e não uma expressão em cada item: são centenas, e o Datastar ligaria uma a uma na abertura da mesa.
-const siftsShelf = "window.cena.siftLibrary(el, $library_query, $library_group, $piece_for !== '' ? $piece_image : '')"
+// siftsByName esconde da lista o que não tem o nome buscado. É um efeito por lista, e não uma expressão em cada item: são
+// centenas, e o Datastar ligaria uma a uma na abertura da mesa.
+const siftsByName = "window.cena.siftLibrary(el, $library_query, '')"
+
+// siftsShelf mostra da aba só o grupo escolhido, e marca a imagem da peça à espera.
+const siftsShelf = "window.cena.siftLibrary(el, $library_query, $library_group); window.cena.markReadyPicture(el, $piece_for !== '' ? $piece_image : '')"
 
 // onLibraryTab é a condição de uma aba.
 func onLibraryTab(tab string) string { return fmt.Sprintf("$library_tab === '%s'", tab) }
