@@ -28,14 +28,14 @@ func TestThePieceIsBornWithTheChosenSilhouette(t *testing.T) {
 	f := newSceneFixture(t)
 	for name, on := range f.mapSurfaces(t) {
 		t.Run(name, func(t *testing.T) {
-			f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Guardião", "npc", "silhouette:golem"))
-			if image := pieceNamed(t, on.board(), "Guardião").Image; image == nil || image.SilhouetteID != "golem" {
+			f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Guardião", "npc", "ready:golem"))
+			if image := pieceNamed(t, on.board(), "Guardião").Image; image == nil || image.ReadyID != "golem" {
 				t.Fatalf("a peça nasceu com a imagem %+v", image)
 			}
 			if page := f.requests(t, f.gm, http.MethodGet, on.page, "").Body.String(); !strings.Contains(page, "/static/library/golem.svg?v=") {
 				t.Error("a página não desenha a silhueta escolhida")
 			}
-			refused := f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Vulto", "npc", "silhouette:inventada"))
+			refused := f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Vulto", "npc", "ready:inventada"))
 			if !strings.Contains(refused, "não está na biblioteca") || len(on.board().Tokens) != 1 {
 				t.Errorf("a silhueta que não existe não foi recusada: %.300s", refused)
 			}
@@ -43,13 +43,13 @@ func TestThePieceIsBornWithTheChosenSilhouette(t *testing.T) {
 	}
 }
 
-// Quem não escolheu nada ganha a silhueta do nome, e o rebatizado fica com o monograma: a cara não conta quem ele é.
-func TestThePieceShowsTheSilhouetteOfItsName(t *testing.T) {
+// Quem não escolheu nada ganha a imagem pronta do nome, e o rebatizado fica com o monograma: a cara não conta quem ele é.
+func TestThePieceShowsTheReadyPictureOfItsName(t *testing.T) {
 	f := newSceneFixture(t)
 	on := f.mapSurfaces(t)["mesa"]
 	f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Zumbi 2", "npc", ""))
-	if page := f.requests(t, f.player, http.MethodGet, on.page, "").Body.String(); !strings.Contains(page, "/static/library/zumbi.svg") {
-		t.Error("o jogador não vê a silhueta do zumbi")
+	if page := f.requests(t, f.player, http.MethodGet, on.page, "").Body.String(); !strings.Contains(page, "/static/library/allen/zumbi.webp") {
+		t.Error("o jogador não vê a figura do zumbi")
 	}
 }
 
@@ -60,8 +60,8 @@ func TestTheGmChangesThePieceImageAndTheGround(t *testing.T) {
 			f.posts(t, f.gm, on.page+"/tabuleiro/pecas/nova", newPiece("Ogro", "npc", ""))
 			change := on.page + "/tabuleiro/pecas/" + pieceNamed(t, on.board(), "Ogro").ID + "/imagem"
 
-			f.posts(t, f.gm, change, `{"image":"silhouette:troll"}`)
-			if image := pieceNamed(t, on.board(), "Ogro").Image; image == nil || image.SilhouetteID != "troll" {
+			f.posts(t, f.gm, change, `{"image":"ready:troll"}`)
+			if image := pieceNamed(t, on.board(), "Ogro").Image; image == nil || image.ReadyID != "troll" {
 				t.Errorf("a peça ficou com %+v", image)
 			}
 			foreign := "picture:" + strings.Repeat("a", 64)

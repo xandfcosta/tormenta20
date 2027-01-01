@@ -13,19 +13,18 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// A CARA DE UMA PEÇA: a imagem escolhida para ela, a da ficha do personagem, a silhueta de quem tem o nome dela ou, sem
+// A CARA DE UMA PEÇA: a imagem escolhida para ela, a da ficha do personagem, a imagem pronta de quem tem o nome dela ou, sem
 // nenhuma, o monograma. O mapa, o rascunho, a Tela da mesa e a faixa de turnos perguntam aqui, para a mesma criatura não ter
 // duas caras.
 
-// pieceFace é o endereço da imagem, vazio com o monograma. Glyph diz que ela é uma silhueta branca, que se desenha sobre a cor
-// da peça em vez de cobri-la.
+// pieceFace é o endereço da imagem, vazio com o monograma. Pose é como a imagem pronta se desenha, e vazia nas enviadas.
 type pieceFace struct {
 	Address string
-	Glyph   bool
-	// OtherSide é a silhueta do que abre e fecha, vista do outro lado, e nil em quem não abre; Open diz de que lado ela está.
+	Pose    library.Pose
+	// OtherSide é a imagem do que abre e fecha, vista do outro lado, e nil em quem não abre; Open diz de que lado ela está.
 	OtherSide *library.Entry
 	Open      bool
-	// Doll é quanto do espaço dele o boneco tem de altura, e zero na peça com borda.
+	// Doll é quanto do espaço dela a imagem sem borda tem de altura, e zero na peça com borda.
 	Doll float64
 }
 
@@ -120,7 +119,7 @@ func (f pieceFaces) ofToken(token boardToken) pieceFace {
 	return f.ofCreature(token)
 }
 
-// ofCreature é a cara de quem não é personagem: a imagem escolhida, ou a silhueta do nome dela.
+// ofCreature é a cara de quem não é personagem: a imagem escolhida, ou a pronta do nome dela.
 func (f pieceFaces) ofCreature(token boardToken) pieceFace {
 	chosen := token.Chosen
 	if chosen != nil && chosen.PictureID != "" {
@@ -130,18 +129,25 @@ func (f pieceFaces) ofCreature(token boardToken) pieceFace {
 		}
 		return face
 	}
-	silhouette := silhouetteOf(token.Label, chosen)
-	if silhouette == nil {
+	ready := readyPictureOf(token.Label, chosen)
+	if ready == nil {
 		return pieceFace{}
 	}
-	other := silhouette.OtherSide()
-	return pieceFace{Address: f.asset(silhouette.File()), Glyph: true, OtherSide: other, Open: other != nil && silhouette.OpensInto == ""}
+	other := ready.OtherSide()
+	face := pieceFace{Address: f.asset(ready.File()), Pose: ready.Pose, OtherSide: other, Open: other != nil && ready.OpensInto == ""}
+	switch ready.Pose {
+	case library.Standing:
+		return face.stands(token.SizeName, ready.Height)
+	case library.Loose:
+		face.Doll = 1
+	}
+	return face
 }
 
-// silhouetteOf é a silhueta escolhida para a peça, ou a de quem tem o nome dela; nil quando nenhuma serve.
-func silhouetteOf(label string, chosen *board.TokenImage) *library.Entry {
+// readyPictureOf é a imagem pronta escolhida para a peça, ou a de quem tem o nome dela; nil quando nenhuma serve.
+func readyPictureOf(label string, chosen *board.TokenImage) *library.Entry {
 	if chosen != nil {
-		if entry := library.Find(chosen.SilhouetteID); entry != nil {
+		if entry := library.Find(chosen.ReadyID); entry != nil {
 			return entry
 		}
 	}
@@ -175,9 +181,13 @@ func (f pieceFaces) showOnStrip(strip []turnAhead, st *live.SessionRuntimeState,
 	}
 }
 
-// stripFace é a cara na moldura da faixa. Do boneco ela mostra a cabeça e o tronco.
+// stripFace é a cara na moldura da faixa. De quem tem corpo ela mostra a cabeça e o tronco.
 func (p turnAhead) stripFace() ui.CharacterFace {
-	return ui.CharacterFace{Initials: p.Piece.Monogram, Picture: p.Face.Address, Glyph: p.Face.Glyph, Doll: p.Face.Doll > 0}
+	standing := p.Face.Doll > 0 && p.Face.Pose != library.Loose
+	return ui.CharacterFace{
+		Initials: p.Piece.Monogram, Picture: p.Face.Address,
+		Glyph: p.Face.Pose == library.Glyph, Doll: standing || p.Face.Pose == library.Bordered,
+	}
 }
 
 // dollStyle é a altura do boneco para a folha, vazia na peça com borda.

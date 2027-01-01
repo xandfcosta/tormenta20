@@ -16,22 +16,22 @@ import (
 
 // A IMAGEM DE UMA PEÇA e o CHÃO do lugar, escolhidos na Biblioteca, na mesa e no rascunho.
 
-// A imagem viaja num texto só, com a origem na frente: a silhueta do app ou a imagem da conta.
+// A imagem viaja num texto só, com a origem na frente: a imagem pronta do app ou a da conta.
 const (
-	silhouetteMark = "silhouette:"
-	pictureMark    = "picture:"
+	readyMark   = "ready:"
+	pictureMark = "picture:"
 )
 
 // askedTokenImage lê a imagem pedida, e nil quando o texto é vazio. A imagem da conta tem de ser de quem pede: o id vem do
 // cliente.
 //
-//	image, err := s.askedTokenImage(ctx, gm, "silhouette:goblin")
+//	image, err := s.askedTokenImage(ctx, gm, "ready:goblin")
 func (s Scene) askedTokenImage(ctx context.Context, userID int64, asked string) (*board.TokenImage, error) {
 	if asked == "" {
 		return nil, nil
 	}
-	if id, ok := strings.CutPrefix(asked, silhouetteMark); ok && library.Find(id) != nil {
-		return &board.TokenImage{SilhouetteID: id}, nil
+	if id, ok := strings.CutPrefix(asked, readyMark); ok && library.Find(id) != nil {
+		return &board.TokenImage{ReadyID: id}, nil
 	}
 	id, ok := strings.CutPrefix(asked, pictureMark)
 	if !ok {

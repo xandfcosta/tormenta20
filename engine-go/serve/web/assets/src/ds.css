@@ -4228,6 +4228,47 @@
     width: 78%;
     height: 78%;
   }
+  /* A figura aparece na lista como vai ficar no mapa: o retrato na peça redonda, o boneco e o objeto soltos. */
+  .ds-library-grid .ds-library-disc {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+  .ds-library-disc:is([data-pose='standing'], [data-pose='loose']) {
+    border-radius: 0;
+    background: none;
+  }
+  .ds-library-disc[data-pose]:not([data-pose='glyph']) > img {
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: inherit;
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+  .ds-library-disc[data-pose='bordered'] > img {
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+  .ds-library-find {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .ds-library-find > .ds-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ds-library-find > .ds-select {
+    flex: 0 1 10.5rem;
+    min-width: 0;
+  }
+  .ds-library-shelf {
+    display: grid;
+    gap: 1rem;
+  }
+  .ds-library-shelf h3 {
+    padding-bottom: 0.5rem;
+    font-size: var(--ds-t-sm);
+    font-weight: 700;
+  }
   .ds-library-ground,
   .ds-library-grid > button > img {
     width: 100%;
@@ -4237,13 +4278,6 @@
   }
   .ds-library-ground {
     background-size: cover;
-  }
-  /* A busca esconde cada item no estilo dele; a frase só aparece quando não sobrou nenhum. */
-  .ds-library-grid:has(> button:not([style*='display: none'])) > .ds-library-nothing {
-    display: none;
-  }
-  .ds-library-nothing {
-    grid-column: 1 / -1;
   }
   .ds-library-mine {
     display: grid;

@@ -45,9 +45,9 @@ test('Cancelar desiste da imagem, e o toque no mapa não põe nada', async ({ pa
 
   // O segundo item é o controle: ele chega, e o cancelado não chegou antes dele.
   await openLibrary(page)
-  await page.getByRole('button', { name: 'Orc', exact: true }).click()
+  await page.getByRole('button', { name: 'Vampiro', exact: true }).click()
   await page.locator('.board-scene').click({ position: { x: 200, y: 250 } })
-  await expect(mapPiece(page, 'Orc')).toHaveCount(1)
+  await expect(mapPiece(page, 'Vampiro')).toHaveCount(1)
   await expect(mapPiece(page, 'Troll')).toHaveCount(0)
 })
 
@@ -60,8 +60,8 @@ test('trocar a imagem de uma peça abre a Biblioteca aqui e volta ao mapa', asyn
   await mapPiece(page, 'Troll').click({ button: 'right' })
   await page.getByRole('link', { name: 'Trocar a imagem de Troll' }).click()
   await expect(page.getByText('Escolhendo a imagem de Troll')).toBeVisible()
-  await page.getByRole('button', { name: 'Orc', exact: true }).click()
-  await expect(mapPiece(page, 'Troll').locator('img')).toHaveAttribute('src', /library\/orc\.svg/)
+  await page.getByRole('button', { name: 'Ogro jovem', exact: true }).click()
+  await expect(mapPiece(page, 'Troll').locator('img')).toHaveAttribute('src', /library\/wesnoth\/ogro-jovem\.webp/)
   await expect(mapPiece(page, 'Troll'), 'a troca não voltou ao mapa').toBeVisible()
   expect(page.context().pages(), 'a troca abriu outra aba').toHaveLength(1)
 })

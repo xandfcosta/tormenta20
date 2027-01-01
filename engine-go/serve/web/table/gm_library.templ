@@ -42,36 +42,55 @@ templ gmLibraryBody(l libraryPanel) {
 			@libraryTab("grounds", "Chãos")
 			@libraryTab("mine", "Minhas")
 		}
-		@ds.SearchField("library-search", "Buscar imagem", templ.Attributes{"data-on:input": writesLibraryQuery})
+		<div class="ds-library-find">
+			@ds.SearchField("library-search", "Buscar imagem", templ.Attributes{"data-on:input": writesLibraryQuery})
+			for _, shelf := range l.Shelves {
+				<select class="ds-input ds-select" aria-label={ "Grupo de " + shelf.Label } data-bind:library_group { ui.ShownWhen(onLibraryTab(shelf.Tab), startsOnFirstShelf(shelf.Tab))... }>
+					<option value="">Todos os grupos</option>
+					for _, group := range shelf.Groups {
+						<option value={ group.ID }>{ group.Label }</option>
+					}
+				</select>
+			}
+		</div>
 		<p class="ds-help" role="status" { ui.ShownWhen("$library_note !== ''", ui.StartsHidden)... } data-text="$library_note"></p>
 		for _, shelf := range l.Shelves {
-			<div class="ds-library-grid" role="group" aria-label={ shelf.Label } { ui.ShownWhen(onLibraryTab(shelf.Tab), startsOnFirstShelf(shelf.Tab))... } data-on:click={ picksFromLibrary(l, takesFromShelf(l)) }>
-				for _, item := range shelf.Items {
-					<button
-						type="button"
-						draggable="true"
-						data-library-piece={ templ.JSONString(item.Piece) }
-						data-attr:aria-pressed={ fmt.Sprintf("$piece_for !== '' && $piece_image === %q ? 'true' : 'false'", item.Piece.Image) }
-						{ ui.ShownWhen(libraryFinds(item.Piece.Name), ui.StartsShown)... }
-					>
-						<span class="ds-library-disc" style={ fmt.Sprintf("--matiz:%d;", item.Hue) }><img src={ item.Address } alt="" loading="lazy" draggable="false"/></span>
-						{ item.Piece.Name }
-					</button>
+			<div class="ds-library-shelf" { ui.ShownWhen(onLibraryTab(shelf.Tab), startsOnFirstShelf(shelf.Tab))... } data-effect={ siftsShelf } data-on:click={ picksFromLibrary(l, takesFromShelf(l)) }>
+				for _, group := range shelf.Groups {
+					@libraryGroupGrid(group)
 				}
 				@libraryNothingFound()
 			</div>
 		}
-		<div { ui.ShownWhen(onLibraryTab("grounds"), ui.StartsHidden)... }>
+		<div { ui.ShownWhen(onLibraryTab("grounds"), ui.StartsHidden)... } data-effect={ siftsByName }>
 			@gmLibraryGrounds(l)
+			@libraryNothingFound()
 		</div>
 		<div class="ds-library-mine" { ui.ShownWhen(onLibraryTab("mine"), ui.StartsHidden)... }>
 			@libraryUpload(l)
 			@libraryChosenKept(l)
-			@gmLibraryKept(l)
+			<div data-effect={ siftsByName }>
+				@gmLibraryKept(l)
+				@libraryNothingFound()
+			</div>
 		</div>
 		@libraryCredits()
 		@dollDialog(l)
 	</div>
+}
+
+templ libraryGroupGrid(group libraryGroup) {
+	<section data-library-group={ group.ID } aria-labelledby={ "library-" + group.ID }>
+		<h3 id={ "library-" + group.ID }>{ group.Label }</h3>
+		<div class="ds-library-grid">
+			for _, item := range group.Items {
+				<button type="button" draggable="true" data-library-piece={ templ.JSONString(item.Piece) }>
+					<span class="ds-library-disc" data-pose={ string(item.Pose) } style={ fmt.Sprintf("--matiz:%d;", item.Hue) }><img src={ item.Address } alt="" loading="lazy" draggable="false"/></span>
+					{ item.Piece.Name }
+				</button>
+			}
+		</div>
+	</section>
 }
 
 // dollDialog é como as peças que mostram a imagem escolhida ficam no mapa. Ela serve a peças de qualquer tamanho, e o palco é o da
@@ -96,14 +115,15 @@ templ dollFoot(l libraryPanel) {
 }
 
 templ libraryTab(tab, label string) {
-	@ds.SegmentedOption(tab == "creatures", templ.Attributes{"data-attr:aria-pressed": onLibraryTab(tab) + " ? 'true' : 'false'", "data-on:click": fmt.Sprintf("$library_tab = '%s'; $library_note = ''", tab)}) {
+	@ds.SegmentedOption(tab == "creatures", templ.Attributes{"data-attr:aria-pressed": onLibraryTab(tab) + " ? 'true' : 'false'", "data-on:click": fmt.Sprintf("$library_tab = '%s'; $library_group = ''; $library_note = ''", tab)}) {
 		{ label }
 	}
 }
 
-// libraryNothingFound aparece quando a busca esconde todos os itens da grade: quem decide é a folha.
+// libraryNothingFound aparece quando a busca esconde todos os itens da lista. Ela fica fora das regiões do fluxo, que a trariam
+// de volta escondida.
 templ libraryNothingFound() {
-	<p class="ds-help ds-library-nothing">Nenhuma imagem com este nome.</p>
+	<p class="ds-help" data-library-nothing hidden>Nenhuma imagem com este nome.</p>
 }
 
 // gmLibraryGrounds são os chãos do lugar, com o de agora marcado.
@@ -114,13 +134,11 @@ templ gmLibraryGrounds(l libraryPanel) {
 				type="button"
 				aria-pressed={ ui.AriaBool(l.Board.Open && l.Board.Chao == ground.ID) }
 				data-on:click={ changesTheGround(l, ground.ID) }
-				{ ui.ShownWhen(libraryFinds(ground.Label), ui.StartsShown)... }
 			>
 				<span class={ "ds-library-ground", "ground-" + ground.ID } style={ textureStyle(ground.Address) }></span>
 				{ ground.Label }
 			</button>
 		}
-		@libraryNothingFound()
 	</div>
 }
 
@@ -198,13 +216,11 @@ templ gmLibraryKept(l libraryPanel) {
 						title={ kept.Name }
 						data-library-piece={ templ.JSONString(keptPiece(kept)) }
 						data-attr:aria-pressed={ fmt.Sprintf("$piece_for === '' && $library_kept === '%s' ? 'true' : 'false'", kept.ID) }
-						{ ui.ShownWhen(libraryFinds(kept.Name), ui.StartsShown)... }
 					>
 						<img src={ routes.PictureVersion(kept.ID, picture.ThumbnailWidth) } alt="" loading="lazy" draggable="false"/>
 						<span>{ kept.Name }</span>
 					</button>
 				}
-				@libraryNothingFound()
 			</div>
 		}
 	</div>
@@ -221,19 +237,22 @@ templ heldPieceBar(asks string) {
 	</div>
 }
 
-// libraryCredits são os autores: a licença das silhuetas pede o nome à vista, e que se diga o que mudou nelas.
+// libraryCredits são os autores: as licenças pedem o nome à vista, a fonte, e que se diga o que mudou.
 templ libraryCredits() {
 	<details class="ds-library-credits">
-		<summary>Silhuetas de game-icons.net (CC BY 3.0) e texturas do ambientCG. Ver os autores</summary>
-		<p>
-			As silhuetas são de <a href={ silhouettesSource } target="_blank" rel="noopener">game-icons.net</a>, sob a licença
-			<a href={ silhouettesLicence } target="_blank" rel="noopener">CC BY 3.0</a>. Aqui elas perderam o fundo preto.
-		</p>
-		<ul>
-			for _, credit := range library.Credits() {
-				<li><b>{ credit.Author }</b>: { creditedNames(credit) }</li>
-			}
-		</ul>
+		<summary>De onde vêm as imagens e quem as fez</summary>
+		for _, collection := range library.Collections {
+			<p>
+				<a href={ templ.SafeURL(collection.Source) } target="_blank" rel="noopener">{ collection.Name }</a>. { collection.Changes }
+			</p>
+			<ul>
+				for _, credit := range collection.Credits() {
+					<li>
+						<b>{ credit.Author }</b> (<a href={ templ.SafeURL(credit.Licence.Address) } target="_blank" rel="noopener">{ credit.Licence.Name }</a>): { creditedNames(credit) }
+					</li>
+				}
+			</ul>
+		}
 		<p>As texturas de chão são do <a href={ texturesSource } target="_blank" rel="noopener">ambientCG</a>, em domínio público (CC0).</p>
 	</details>
 }

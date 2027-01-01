@@ -15,19 +15,18 @@ import (
 	"t20engine/domain/library"
 	"t20engine/domain/live"
 	"t20engine/domain/picture"
-	"t20engine/domain/search"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
-// A BIBLIOTECA do mestre (ver GLOSSARY): as silhuetas que o app traz, os chãos do lugar e as imagens da conta dele. É módulo
+// A BIBLIOTECA do mestre (ver GLOSSARY): as imagens que o app traz, os chãos do lugar e as imagens da conta dele. É módulo
 // da mesa e página à parte. O que se escolhe nela vai para o mapa pelos gestos do tabuleiro (`piece_image.go`,
 // `map_background.go`); aqui ficam os da própria estante, que são enviar e apagar.
 
 // librarySignals nascem com a página. `piece_for` é a peça que espera uma imagem, e vazio é a Biblioteca de sempre;
 // `library_kept` é a imagem da conta escolhida em Minhas, e `library_open`, o painel do rascunho. `held_face` e `held_hue`
 // desenham, na faixa do celular, a imagem que espera a casa.
-const librarySignals = "library_tab: 'creatures', library_query: '', library_note: '', library_problem: '', " +
+const librarySignals = "library_tab: 'creatures', library_query: '', library_group: '', library_note: '', library_problem: '', " +
 	"library_kept: '', library_kept_name: '', library_warning: '', library_borderless: false, library_height: 0.5, " +
 	"piece_for: '', piece_for_name: '', piece_image: '', library_open: false, held_face: '', held_hue: ''"
 
@@ -143,15 +142,21 @@ func (v View) libraryPanel() libraryPanel {
 	return libraryPanel{libraryView: v.Library, Board: v.Board, Pictures: v.SessionBase() + shelfPath, Apart: v.Page == pageLibrary}
 }
 
-// libraryShelf é uma aba de silhuetas, e libraryItem, um item dela.
+// libraryShelf é uma aba de imagens prontas, libraryGroup, um grupo dela, e libraryItem, um item do grupo.
 type libraryShelf struct {
 	Tab, Label string
-	Items      []libraryItem
+	Groups     []libraryGroup
+}
+
+type libraryGroup struct {
+	library.Group
+	Items []libraryItem
 }
 
 type libraryItem struct {
 	Piece   libraryPiece
 	Address string
+	Pose    library.Pose
 	Hue     int
 }
 
@@ -162,16 +167,26 @@ type libraryGround struct {
 }
 
 func libraryViewOf(asset func(file string) string) libraryView {
-	creatures, objects := libraryShelf{Tab: "creatures", Label: "Criaturas"}, libraryShelf{Tab: "objects", Label: "Objetos"}
-	for _, entry := range library.Entries {
-		shelf, look := &creatures, "npc"
-		if entry.Kind == library.Object {
-			shelf, look = &objects, "object"
+	inGroup := map[string][]libraryItem{}
+	for _, collection := range library.Collections {
+		for _, entry := range collection.Entries {
+			look := "npc"
+			if entry.Group.Kind == library.Object {
+				look = "object"
+			}
+			inGroup[entry.Group.ID] = append(inGroup[entry.Group.ID], libraryItem{
+				Piece:   libraryPiece{Name: entry.Name, Look: look, Image: readyMark + entry.ID},
+				Address: asset(entry.Thumbnail()), Pose: entry.Pose, Hue: board.AppearanceOf(entry.Name).Hue,
+			})
 		}
-		shelf.Items = append(shelf.Items, libraryItem{
-			Piece:   libraryPiece{Name: entry.Name, Look: look, Image: silhouetteMark + entry.ID},
-			Address: asset(entry.File()), Hue: board.AppearanceOf(entry.Name).Hue,
-		})
+	}
+	creatures, objects := libraryShelf{Tab: "creatures", Label: "Criaturas"}, libraryShelf{Tab: "objects", Label: "Objetos"}
+	for _, group := range library.Groups {
+		shelf := &creatures
+		if group.Kind == library.Object {
+			shelf = &objects
+		}
+		shelf.Groups = append(shelf.Groups, libraryGroup{Group: group, Items: inGroup[group.ID]})
 	}
 	view := libraryView{Shelves: []libraryShelf{creatures, objects}}
 	for _, ground := range board.PlaceGrounds {
@@ -184,13 +199,15 @@ func libraryViewOf(asset func(file string) string) libraryView {
 	return view
 }
 
-// libraryFinds é o filtro de um item: o nome dele, sem acento e sem caixa, contém o que se busca.
-func libraryFinds(name string) string {
-	return fmt.Sprintf("%q.includes($library_query)", search.Fold(name))
-}
-
 // writesLibraryQuery dobra o que se digita como o `search.Fold` dobra o nome.
 const writesLibraryQuery = `$library_query = evt.target.value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()`
+
+// siftsByName esconde da lista o que não tem o nome buscado. É um efeito por lista, e não uma expressão em cada item: são
+// centenas, e o Datastar ligaria uma a uma na abertura da mesa.
+const siftsByName = "window.cena.siftLibrary(el, $library_query, '')"
+
+// siftsShelf mostra da aba só o grupo escolhido, e marca a imagem da peça à espera.
+const siftsShelf = "window.cena.siftLibrary(el, $library_query, $library_group); window.cena.markReadyPicture(el, $piece_for !== '' ? $piece_image : '')"
 
 // onLibraryTab é a condição de uma aba.
 func onLibraryTab(tab string) string { return fmt.Sprintf("$library_tab === '%s'", tab) }
@@ -222,7 +239,8 @@ func uncoversTheMap(l libraryPanel) string {
 func picksFromLibrary(l libraryPanel, otherwise string) string {
 	return fmt.Sprintf("const item = evt.target.closest('[data-library-piece]'); if (item) { "+
 		"const piece = JSON.parse(item.dataset.libraryPiece); "+
-		"$held_face = item.querySelector('img').src; $held_hue = item.querySelector('span').style.getPropertyValue('--matiz'); "+
+		"const face = item.querySelector('span'); $held_face = item.querySelector('img').src; "+
+		"$held_hue = face.dataset.pose === 'glyph' ? face.style.getPropertyValue('--matiz') : ''; "+
 		"if ($piece_for !== '') { %s } else { %s } }", givesTheImage(l, "piece.image"), otherwise)
 }
 
@@ -298,7 +316,7 @@ func chosenImage(p boardToken) string {
 	case p.Chosen.PictureID != "":
 		return pictureMark + p.Chosen.PictureID
 	default:
-		return silhouetteMark + p.Chosen.SilhouetteID
+		return readyMark + p.Chosen.ReadyID
 	}
 }
 
@@ -346,12 +364,7 @@ func keptPiece(kept account.KeptPicture) libraryPiece {
 	return piece
 }
 
-// Os endereços dos créditos.
-const (
-	silhouettesSource  = "https://game-icons.net"
-	silhouettesLicence = "https://creativecommons.org/licenses/by/3.0/"
-	texturesSource     = "https://ambientcg.com"
-)
+const texturesSource = "https://ambientcg.com"
 
 func creditedNames(credit library.Credit) string { return strings.Join(credit.Names, ", ") }
 
