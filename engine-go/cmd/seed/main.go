@@ -64,6 +64,8 @@ type seedCharacter struct {
 	Trainings    []seedTraining `json:"trainings"`
 	// Picture é a imagem do personagem, pelo nome do arquivo em `pictures/`.
 	Picture string `json:"picture"`
+	// Doll é o boneco que a peça dele mostra no mapa, com o arquivo também em `pictures/`.
+	Doll *seedDoll `json:"doll"`
 	// ItemGods é o deus de um símbolo sagrado do elenco (p157), pelo mesmo gesto da Mochila.
 	ItemGods []seedItemGod `json:"itemGods"`
 	// ImprovementSpells é a magia do Harmonizado de um esotérico do elenco (p165), depois dos `overlays`.
@@ -284,6 +286,9 @@ func seedCharacterRow(ctx context.Context, square casaDaSeed, ownerID int64, ch 
 		return err
 	}
 	if err := showSeedPicture(ctx, square, id, ch.Picture); err != nil {
+		return err
+	}
+	if err := standSeedDoll(ctx, square, id, ch.Doll); err != nil {
 		return err
 	}
 	for _, sp := range ch.Spells {

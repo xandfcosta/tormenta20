@@ -520,6 +520,7 @@
         },
         {
           "sceneEffect": true,
+          "doll": { "file": "guerreira.webp", "height": 0.6 },
           "create": {
             "name": "Bardo Versátil Nv7",
             "powerChoices": {
