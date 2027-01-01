@@ -694,13 +694,14 @@ html {
     clip-path: polygon(0 0, 100% 0, 100% 40%, 84% 50%, 68% 38%, 52% 50%, 36% 39%, 18% 51%, 0 42%, 0 57%, 18% 66%, 36% 54%, 52% 65%, 68% 53%, 84% 65%, 100% 55%, 100% 100%, 0 100%);
   }
   /* O BONECO fica em pé no corpo da peça, sem o disco, e o `--doll` é quanto do corpo ele tem de altura. A
-     imagem mais larga que o espaço dela encolhe, para não cobrir o vizinho. Rasgar e partir é da imagem, e não do disco vazio. */
+     imagem mais larga que o espaço dela encolhe, para não cobrir o vizinho. Rasgar e partir é da imagem, e não do disco vazio.
+     A prévia do diálogo (`ds.DollStageView`) passa por estas mesmas regras, e por isso elas não citam a peça. */
   .board-token[data-doll] .board-disc {
     border: 0;
     background: none;
     clip-path: none;
   }
-  .board-token[data-doll] .board-body::before {
+  [data-doll] .board-body::before {
     content: "";
     position: absolute;
     inset: auto calc(50% - var(--doll) * 36%) -2%;
@@ -708,7 +709,7 @@ html {
     border-radius: 50%;
     background: oklch(0 0 0 / 0.5);
   }
-  .board-token[data-doll] .board-face {
+  [data-doll] .board-face {
     inset: auto 0 0;
     height: calc(var(--doll) * 100%);
     border-radius: 0;
