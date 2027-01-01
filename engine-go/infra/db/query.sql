@@ -807,7 +807,8 @@ INSERT INTO pictures (id, mediaType, content) VALUES (?, ?, ?) ON CONFLICT (id) 
 -- name: DeletePicturesNobodyShows :exec
 -- A que esta numa ficha ou numa conta a chave estrangeira segura. O tabuleiro e o lugar citam o id dentro do JSON, e o de outro
 -- mestre pode mostrar a mesma imagem. Quem ganhar outra tabela que mostre imagem a acrescenta aqui.
-DELETE FROM pictures WHERE pictures.id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures)
+DELETE FROM pictures WHERE pictures.id NOT IN (
+  SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM character_piece_pictures UNION SELECT pictureId FROM account_pictures)
   AND NOT EXISTS (SELECT 1 FROM open_boards b WHERE instr(b.state, pictures.id) > 0)
   AND NOT EXISTS (SELECT 1 FROM campaign_places p WHERE instr(p.state, pictures.id) > 0);
 
@@ -837,6 +838,9 @@ SELECT * FROM pictures WHERE id = ? LIMIT 1;
 -- name: ListPicturesByCharacters :many
 SELECT * FROM character_pictures WHERE characterId IN (sqlc.slice('ids'));
 
+-- name: ListPiecePicturesByCharacters :many
+SELECT * FROM character_piece_pictures WHERE characterId IN (sqlc.slice('ids'));
+
 -- name: KeepAccountPicture :exec
 -- A mesma imagem enviada de novo so troca de nome.
 INSERT INTO account_pictures (userId, pictureId, name) VALUES (?, ?, ?)
@@ -844,7 +848,20 @@ ON CONFLICT (userId, pictureId) DO UPDATE SET name = excluded.name;
 
 -- name: ListAccountPictures :many
 -- A ultima enviada vem primeiro.
-SELECT pictureId, name FROM account_pictures WHERE userId = ? ORDER BY rowid DESC;
+SELECT p.pictureId, p.name, d.height FROM account_pictures p
+LEFT JOIN account_dolls d ON d.userId = p.userId AND d.pictureId = p.pictureId
+WHERE p.userId = ? ORDER BY p.rowid DESC;
+
+-- name: StandAccountPicture :exec
+INSERT INTO account_dolls (userId, pictureId, height) VALUES (?, ?, ?)
+ON CONFLICT (userId, pictureId) DO UPDATE SET height = excluded.height;
+
+-- name: BorderAccountPicture :exec
+DELETE FROM account_dolls WHERE userId = ? AND pictureId = ?;
+
+-- name: ListDollsOfCampaign :many
+-- Os bonecos da conta de quem mestra a campanha: as pecas dela citam as imagens dele.
+SELECT d.pictureId, d.height FROM account_dolls d JOIN campaigns c ON c.ownerId = d.userId WHERE c.id = ?;
 
 -- name: AccountKeepsPicture :one
 SELECT EXISTS (SELECT 1 FROM account_pictures WHERE userId = ? AND pictureId = ?);

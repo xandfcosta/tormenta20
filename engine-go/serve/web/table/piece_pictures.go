@@ -2,9 +2,11 @@ package table
 
 import (
 	"context"
+	"fmt"
 	"log"
 
 	"t20engine/domain/board"
+	"t20engine/domain/engine"
 	"t20engine/domain/library"
 	"t20engine/domain/live"
 	"t20engine/serve/web/routes"
@@ -23,6 +25,14 @@ type pieceFace struct {
 	// OtherSide é a silhueta do que abre e fecha, vista do outro lado, e nil em quem não abre; Open diz de que lado ela está.
 	OtherSide *library.Entry
 	Open      bool
+	// Doll é quanto do espaço dele o boneco tem de altura, e zero na peça com borda.
+	Doll float64
+}
+
+// stands é a cara em pé, na posição `height` da faixa do tamanho.
+func (f pieceFace) stands(size string, height float64) pieceFace {
+	f.Doll = engine.DollScale(size, height)
+	return f
 }
 
 // pieceImageWidth é a versão da imagem da conta que a peça mostra: a de uma criatura Colossal, com a mesa ampliada.
@@ -32,14 +42,23 @@ const pieceImageWidth = 1024
 type pieceFaces struct {
 	asset func(file string) string
 	// ofCharacter é o endereço da imagem de cada personagem que tem uma.
-	ofCharacter map[int64]string
+	ofCharacter map[int64]characterFace
+	// dolls são as imagens do mestre que ficam em pé, com a altura de cada uma.
+	dolls map[string]float64
 	// characterOf é o personagem de cada linha da fila que tem um: a peça posta pela linha pode não trazer o id dele.
 	characterOf map[string]int64
 }
 
-// pieceFacesOf lê as imagens dos personagens da fila. A leitura que falha deixa os monogramas em vez de derrubar a Mesa.
-func (s Scene) pieceFacesOf(ctx context.Context, st *live.SessionRuntimeState) pieceFaces {
-	faces := pieceFaces{asset: s.deps.Asset, characterOf: map[string]int64{}}
+// characterFace é a imagem que a peça de um personagem mostra, e a altura quando ela é um boneco.
+type characterFace struct {
+	address string
+	height  *float64
+}
+
+// pieceFacesOf lê as imagens dos personagens da fila e os bonecos do mestre. A leitura que falha deixa os monogramas em vez de derrubar a Mesa.
+func (s Scene) pieceFacesOf(ctx context.Context, campaignID int64, st *live.SessionRuntimeState) pieceFaces {
+	faces := s.creatureFaces(ctx, campaignID)
+	faces.characterOf = map[string]int64{}
 	var ids []int64
 	for _, entry := range st.Initiative {
 		if entry.CharacterID != nil {
@@ -50,16 +69,39 @@ func (s Scene) pieceFacesOf(ctx context.Context, st *live.SessionRuntimeState) p
 	if len(ids) == 0 {
 		return faces
 	}
-	rows, err := s.deps.GestureTx().Queries(ctx).ListPicturesByCharacters(ctx, ids)
+	q := s.deps.GestureTx().Queries(ctx)
+	onSheets, err := q.ListPicturesByCharacters(ctx, ids)
 	if err != nil {
 		log.Printf("mesa: ler as imagens dos personagens falhou (%v)", err)
 		return faces
 	}
-	faces.ofCharacter = make(map[int64]string, len(rows))
-	for _, row := range rows {
-		faces.ofCharacter[row.Characterid] = routes.Picture(row.Pictureid)
+	onPieces, err := q.ListPiecePicturesByCharacters(ctx, ids)
+	if err != nil {
+		log.Printf("mesa: ler as imagens das peças dos personagens falhou (%v)", err)
+	}
+	faces.ofCharacter = make(map[int64]characterFace, len(onSheets)+len(onPieces))
+	for _, row := range onSheets {
+		faces.ofCharacter[row.Characterid] = characterFace{address: routes.Picture(row.Pictureid)}
+	}
+	// A imagem só da peça vence a da ficha.
+	for _, row := range onPieces {
+		face := characterFace{address: routes.Picture(row.Pictureid)}
+		if row.Height.Valid {
+			face.height = &row.Height.Float64
+		}
+		faces.ofCharacter[row.Characterid] = face
 	}
 	return faces
+}
+
+// creatureFaces são as caras de um mapa sem personagem nenhum, que é o do rascunho. A leitura que falha devolve as bordas em vez de
+// derrubar a tela.
+func (s Scene) creatureFaces(ctx context.Context, campaignID int64) pieceFaces {
+	dolls, err := s.accountReads.DollsOfCampaign(ctx, campaignID)
+	if err != nil {
+		log.Printf("mesa: ler os bonecos do mestre falhou (%v)", err)
+	}
+	return pieceFaces{asset: s.deps.Asset, dolls: dolls}
 }
 
 func (f pieceFaces) ofToken(token boardToken) pieceFace {
@@ -68,17 +110,27 @@ func (f pieceFaces) ofToken(token boardToken) pieceFace {
 		character, seated = *token.CharacterID, true
 	}
 	if seated {
-		return pieceFace{Address: f.ofCharacter[character]}
+		shown := f.ofCharacter[character]
+		face := pieceFace{Address: shown.address}
+		if shown.height != nil {
+			return face.stands(token.SizeName, *shown.height)
+		}
+		return face
 	}
-	return f.ofCreature(token.Label, token.Chosen)
+	return f.ofCreature(token)
 }
 
-// ofCreature é a cara de quem não é personagem: a imagem escolhida, ou a silhueta de quem se chama `label`.
-func (f pieceFaces) ofCreature(label string, chosen *board.TokenImage) pieceFace {
+// ofCreature é a cara de quem não é personagem: a imagem escolhida, ou a silhueta do nome dela.
+func (f pieceFaces) ofCreature(token boardToken) pieceFace {
+	chosen := token.Chosen
 	if chosen != nil && chosen.PictureID != "" {
-		return pieceFace{Address: routes.PictureVersion(chosen.PictureID, pieceImageWidth)}
+		face := pieceFace{Address: routes.PictureVersion(chosen.PictureID, pieceImageWidth)}
+		if height, standing := f.dolls[chosen.PictureID]; standing {
+			return face.stands(token.SizeName, height)
+		}
+		return face
 	}
-	silhouette := silhouetteOf(label, chosen)
+	silhouette := silhouetteOf(token.Label, chosen)
 	if silhouette == nil {
 		return pieceFace{}
 	}
@@ -123,7 +175,15 @@ func (f pieceFaces) showOnStrip(strip []turnAhead, st *live.SessionRuntimeState,
 	}
 }
 
-// stripFace é a cara na moldura da faixa.
+// stripFace é a cara na moldura da faixa. Do boneco ela mostra a cabeça e o tronco.
 func (p turnAhead) stripFace() ui.CharacterFace {
-	return ui.CharacterFace{Initials: p.Piece.Monogram, Picture: p.Face.Address, Glyph: p.Face.Glyph}
+	return ui.CharacterFace{Initials: p.Piece.Monogram, Picture: p.Face.Address, Glyph: p.Face.Glyph, Doll: p.Face.Doll > 0}
+}
+
+// dollStyle é a altura do boneco para a folha, vazia na peça com borda.
+func dollStyle(face pieceFace) string {
+	if face.Doll == 0 {
+		return ""
+	}
+	return fmt.Sprintf("--doll:%.3f;", face.Doll)
 }

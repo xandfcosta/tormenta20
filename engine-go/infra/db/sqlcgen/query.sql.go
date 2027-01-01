@@ -157,6 +157,20 @@ func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
 	return err
 }
 
+const borderAccountPicture = `-- name: BorderAccountPicture :exec
+DELETE FROM account_dolls WHERE userId = ? AND pictureId = ?
+`
+
+type BorderAccountPictureParams struct {
+	Userid    int64  `json:"userid"`
+	Pictureid string `json:"pictureid"`
+}
+
+func (q *Queries) BorderAccountPicture(ctx context.Context, arg BorderAccountPictureParams) error {
+	_, err := q.exec(ctx, q.borderAccountPictureStmt, borderAccountPicture, arg.Userid, arg.Pictureid)
+	return err
+}
+
 const callerCharacterInCampaign = `-- name: CallerCharacterInCampaign :one
 SELECT ch.id, ch.name, ch.level, COALESCE(cp.pictureId, '') AS picture FROM campaign_members m
 JOIN characters ch ON ch.id = m.characterId
@@ -856,7 +870,8 @@ func (q *Queries) DeletePendingCharacterMigration(ctx context.Context, character
 }
 
 const deletePicturesNobodyShows = `-- name: DeletePicturesNobodyShows :exec
-DELETE FROM pictures WHERE pictures.id NOT IN (SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM account_pictures)
+DELETE FROM pictures WHERE pictures.id NOT IN (
+  SELECT pictureId FROM character_pictures UNION SELECT pictureId FROM character_piece_pictures UNION SELECT pictureId FROM account_pictures)
   AND NOT EXISTS (SELECT 1 FROM open_boards b WHERE instr(b.state, pictures.id) > 0)
   AND NOT EXISTS (SELECT 1 FROM campaign_places p WHERE instr(p.state, pictures.id) > 0)
 `
@@ -1865,12 +1880,15 @@ func (q *Queries) KeepAccountPicture(ctx context.Context, arg KeepAccountPicture
 }
 
 const listAccountPictures = `-- name: ListAccountPictures :many
-SELECT pictureId, name FROM account_pictures WHERE userId = ? ORDER BY rowid DESC
+SELECT p.pictureId, p.name, d.height FROM account_pictures p
+LEFT JOIN account_dolls d ON d.userId = p.userId AND d.pictureId = p.pictureId
+WHERE p.userId = ? ORDER BY p.rowid DESC
 `
 
 type ListAccountPicturesRow struct {
-	Pictureid string `json:"pictureid"`
-	Name      string `json:"name"`
+	Pictureid string          `json:"pictureid"`
+	Name      string          `json:"name"`
+	Height    sql.NullFloat64 `json:"height"`
 }
 
 // A ultima enviada vem primeiro.
@@ -1883,7 +1901,7 @@ func (q *Queries) ListAccountPictures(ctx context.Context, userid int64) ([]List
 	items := []ListAccountPicturesRow{}
 	for rows.Next() {
 		var i ListAccountPicturesRow
-		if err := rows.Scan(&i.Pictureid, &i.Name); err != nil {
+		if err := rows.Scan(&i.Pictureid, &i.Name, &i.Height); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -2886,6 +2904,39 @@ func (q *Queries) ListCompanionsOf(ctx context.Context, characterid int64) ([]Li
 	return items, nil
 }
 
+const listDollsOfCampaign = `-- name: ListDollsOfCampaign :many
+SELECT d.pictureId, d.height FROM account_dolls d JOIN campaigns c ON c.ownerId = d.userId WHERE c.id = ?
+`
+
+type ListDollsOfCampaignRow struct {
+	Pictureid string  `json:"pictureid"`
+	Height    float64 `json:"height"`
+}
+
+// Os bonecos da conta de quem mestra a campanha: as pecas dela citam as imagens dele.
+func (q *Queries) ListDollsOfCampaign(ctx context.Context, id int64) ([]ListDollsOfCampaignRow, error) {
+	rows, err := q.query(ctx, q.listDollsOfCampaignStmt, listDollsOfCampaign, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDollsOfCampaignRow{}
+	for rows.Next() {
+		var i ListDollsOfCampaignRow
+		if err := rows.Scan(&i.Pictureid, &i.Height); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEffectCastAugmentsByCharacter = `-- name: ListEffectCastAugmentsByCharacter :many
 SELECT c.effectId, c.augments FROM effect_cast_augments c
 JOIN active_effects e ON e.id = c.effectId
@@ -3850,6 +3901,43 @@ func (q *Queries) ListPicturesByCharacters(ctx context.Context, ids []int64) ([]
 	return items, nil
 }
 
+const listPiecePicturesByCharacters = `-- name: ListPiecePicturesByCharacters :many
+SELECT characterid, pictureid, height FROM character_piece_pictures WHERE characterId IN (/*SLICE:ids*/?)
+`
+
+func (q *Queries) ListPiecePicturesByCharacters(ctx context.Context, ids []int64) ([]CharacterPiecePicture, error) {
+	query := listPiecePicturesByCharacters
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.query(ctx, nil, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CharacterPiecePicture{}
+	for rows.Next() {
+		var i CharacterPiecePicture
+		if err := rows.Scan(&i.Characterid, &i.Pictureid, &i.Height); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPlacesCiting = `-- name: ListPlacesCiting :many
 SELECT p.campaignId, p.name, c.name AS campaign
 FROM campaign_places p
@@ -4641,6 +4729,22 @@ func (q *Queries) SpendPasswordReset(ctx context.Context, arg SpendPasswordReset
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const standAccountPicture = `-- name: StandAccountPicture :exec
+INSERT INTO account_dolls (userId, pictureId, height) VALUES (?, ?, ?)
+ON CONFLICT (userId, pictureId) DO UPDATE SET height = excluded.height
+`
+
+type StandAccountPictureParams struct {
+	Userid    int64   `json:"userid"`
+	Pictureid string  `json:"pictureid"`
+	Height    float64 `json:"height"`
+}
+
+func (q *Queries) StandAccountPicture(ctx context.Context, arg StandAccountPictureParams) error {
+	_, err := q.exec(ctx, q.standAccountPictureStmt, standAccountPicture, arg.Userid, arg.Pictureid, arg.Height)
+	return err
 }
 
 const startSessionFresh = `-- name: StartSessionFresh :one

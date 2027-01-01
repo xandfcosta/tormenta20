@@ -6,6 +6,7 @@ import (
 	"t20engine/domain/library"
 	"t20engine/domain/picture"
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/sheetui"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
@@ -69,7 +70,29 @@ templ gmLibraryBody(l libraryPanel) {
 			@gmLibraryKept(l)
 		</div>
 		@libraryCredits()
+		@dollDialog(l)
 	</div>
+}
+
+// dollDialog é como as peças que mostram a imagem escolhida ficam no mapa. Ela serve a peças de qualquer tamanho, e o palco é o da
+// Média.
+templ dollDialog(l libraryPanel) {
+	@ds.Dialog(dollDialogID, "Imagem no mapa", dollFoot(l)) {
+		<div class="ds-picture-crop" data-doll-of={ dollDialogID } data-ignore-morph>
+			@ds.Switch("Sem borda: o boneco fica em pé", false, templ.Attributes{"data-bind": "library_borderless"})
+			<p class="ds-help" { ui.ShownWhen("!$library_borderless", ui.StartsShown)... }>A peça mostra a imagem num círculo, com borda.</p>
+			<div class="ds-picture-crop" { ui.ShownWhen("$library_borderless", ui.StartsHidden)... }>
+				@ds.DollStageView(sheetui.DollStageFor("Médio", "library_height"))
+				<p class="ds-help">Aqui a peça é Média. Numa de outro tamanho, o boneco continua tão alto ou tão baixo quanto nesta.</p>
+			</div>
+		</div>
+	}
+}
+
+templ dollFoot(l libraryPanel) {
+	@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "commandfor": dollDialogID, "command": "close", "data-on:click": standsTheKept(l)}) {
+		Guardar
+	}
 }
 
 templ libraryTab(tab, label string) {
@@ -118,6 +141,7 @@ templ libraryUpload(l libraryPanel) {
 			data-max-side={ fmt.Sprint(picture.MaxSide) }
 			accept="image/*"
 			multiple
+			data-upload-trims
 			hidden
 			data-on:picture-read={ sendsToLibrary(l) }
 		/>
@@ -138,6 +162,9 @@ templ libraryChosenKept(l libraryPanel) {
 				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": keptAsPiece + armsThePiece(l)}) {
 					Pôr como peça
 				}
+			}
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": dollDialogID, "command": "show-modal", "data-on:click": opensTheDoll}) {
+				Borda e altura
 			}
 			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": overTheKept(l, "usos")}) {
 				Apagar

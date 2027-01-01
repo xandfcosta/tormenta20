@@ -265,9 +265,9 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 		s.libraryShelf())
 }
 
-// libraryShelf apaga as imagens da conta do mestre, na mesa e nos lugares dele.
+// libraryShelf apaga e põe em pé as imagens da conta do mestre, na mesa e nos lugares dele.
 func (s *Server) libraryShelf() library.Shelf {
-	return library.NewShelf(s.gestureTx, s.accountCommands(), s.boards, s.campaignCommands())
+	return library.NewShelf(s.gestureTx, s.accountCommands(), s.boards, s.campaignCommands(), s.bus)
 }
 
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por

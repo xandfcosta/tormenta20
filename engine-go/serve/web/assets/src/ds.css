@@ -2853,6 +2853,8 @@
   .ds-turn-piece {
     position: relative;
     display: grid;
+    /* Trilha de tamanho certo: na automática, a imagem mais alta que larga estica a linha e sai do círculo. */
+    grid-template: 100% / 100%;
     width: 2rem;
     height: 2rem;
     place-items: center;
@@ -7503,6 +7505,9 @@
     border-radius: inherit;
     object-fit: cover;
   }
+  .ds-face[data-doll] {
+    object-position: 50% 0;
+  }
   .ds-face[data-glyph] {
     width: 78%;
     height: 78%;
@@ -7592,6 +7597,98 @@
   .ds-picture-zoom > input {
     min-height: 2.75rem;
     accent-color: var(--ds-action);
+  }
+  .ds-picture-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+  }
+  /* O PALCO DO BONECO. As alturas chegam em metros, e o palco tem `--stage` metros do chão ao teto. */
+  .ds-doll,
+  .ds-doll-measured {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .ds-doll > .ds-help {
+    margin: 0;
+    color: var(--ds-ink-3);
+    font-size: var(--ds-t-sm);
+  }
+  .ds-doll-stage {
+    position: relative;
+    height: 13.5rem;
+    overflow: hidden;
+    border-bottom: 2px solid var(--ds-ink);
+    border-radius: var(--ds-r-control) var(--ds-r-control) 0 0;
+    background: var(--ds-sunk);
+  }
+  .ds-doll-person,
+  .ds-doll-figure {
+    position: absolute;
+    bottom: 0;
+  }
+  .ds-doll-person {
+    left: 6%;
+    height: calc(var(--person) / var(--stage) * 100%);
+    fill: var(--ds-ink-3);
+    opacity: 0.45;
+  }
+  .ds-doll-figure {
+    left: 20%;
+    width: 60%;
+    height: calc(var(--height) / var(--stage) * 100%);
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+  .ds-doll-line {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px dashed var(--ds-ink-3);
+    color: var(--ds-ink-2);
+    font-size: var(--ds-t-xs);
+  }
+  .ds-doll-line[data-at='tallest'] {
+    bottom: calc(var(--tallest) / var(--stage) * 100%);
+  }
+  .ds-doll-line[data-at='shortest'] {
+    bottom: calc(var(--shortest) / var(--stage) * 100%);
+  }
+  .ds-doll-line > span {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.125rem;
+  }
+  .ds-doll-map {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--ds-ink-3);
+    font-size: var(--ds-t-xs);
+  }
+  .ds-doll-square {
+    /* O que a casa do mapa dá ao corpo da peça: o lado dela, e quanto do corpo o boneco tem de altura. */
+    --quadrado: 4rem;
+    --doll: calc(var(--height) * var(--map));
+    position: relative;
+    flex: none;
+    width: var(--quadrado);
+    height: var(--quadrado);
+    border: 1px solid var(--ds-line);
+    background: var(--ds-sunk);
+  }
+  .ds-doll-square:has([hidden]) .board-body::before {
+    display: none;
+  }
+  .ds-doll-disc {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ds-ink-3);
+  }
+  .ds-doll-map-label {
+    padding-left: 0.5rem;
   }
   .ds-sheet-identity {
     display: grid;

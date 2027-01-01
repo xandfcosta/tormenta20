@@ -445,7 +445,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 		// na Tela da mesa. Redigir só o tabuleiro deixava a barra na lente.
 		health = saudeDaFila(live.StateForRole("player", fresh))
 	}
-	faces := s.pieceFacesOf(ctx, st)
+	faces := s.pieceFacesOf(ctx, campaignID, st)
 	view.Board = boardDrawing{
 		Scene: scene, State: st, Health: health, Viewer: viewer, Mine: mine, CampaignID: campaignID, SessionID: sessionID,
 		SheetConditions: conditions, SeesObjects: role == "gm" && !inLens, Faces: faces,

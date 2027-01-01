@@ -44,6 +44,9 @@ type View struct {
 	// ColorMode é o modo de cor em vigor, para o seletor do ⋯ marcar o certo.
 	ColorMode ui.ColorMode
 	Face      ui.CharacterFace
+	// Piece é a imagem só da peça no mapa, e Size, o tamanho dele, que dá a faixa de altura do boneco.
+	Piece *sheet.PiecePicture
+	Size  string
 	// OwnsSheet diz que quem olha é o dono da ficha, e não o mestre: só ele troca a imagem.
 	OwnsSheet bool
 	// Role é "Guerreiro 10 · Anão" — a mesma linha do cartão do elenco.
@@ -241,6 +244,8 @@ func (s Scene) LoadFrom(
 		Name:            dto.Name,
 		Version:         row.Updatedat,
 		Face:            card.Face,
+		Piece:           dto.PiecePicture,
+		Size:            dto.Size,
 		OwnsSheet:       dto.OwnerID == userID,
 		Role:            card.Role,
 		Summary:         card.Summary,

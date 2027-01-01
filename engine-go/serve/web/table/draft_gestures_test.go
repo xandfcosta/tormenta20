@@ -34,7 +34,7 @@ func TestEveryGestureTheDraftDrawsHasARoute(t *testing.T) {
 		},
 		Markers: []board.BoardMarker{{ID: "marca", Text: "A", Color: "ouro"}},
 	}
-	drawn, err := ui.RenderFragment(t.Context(), draftBoardRegion(draftView{Place: "Cripta", Board: draftBoardOf(scene, 12, 7, sameAddress)}))
+	drawn, err := ui.RenderFragment(t.Context(), draftBoardRegion(draftView{Place: "Cripta", Board: draftBoardOf(scene, 12, 7, pieceFaces{asset: sameAddress})}))
 	if err != nil {
 		t.Fatalf("desenhar o rascunho: %v", err)
 	}

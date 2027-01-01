@@ -29,9 +29,9 @@ func sizeNameOfToken(t *board.BoardToken) string {
 	if t.Size != "" {
 		return t.Size
 	}
-	for _, nome := range engine.SizesOfTheBook() {
-		if engine.FootprintForSize(nome) == t.Footprint {
-			return nome
+	for _, size := range engine.SizesOfTheBook() {
+		if t.Footprint > 1 && engine.FootprintForSize(size) == t.Footprint {
+			return size
 		}
 	}
 	return "Médio"

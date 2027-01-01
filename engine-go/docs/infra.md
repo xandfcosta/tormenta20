@@ -235,6 +235,12 @@ reduz é a ilha `lib/picture-upload.ts`. O porquê está no
 tabuleiros e lugares ela aparece, e a tira deles antes de tirá-la da conta. Os bytes ficam
 enquanto um tabuleiro ou um lugar de qualquer mestre citar o id.
 
+**O boneco é uma imagem com altura** (ver GLOSSARY). A do personagem é o fato `piece-picture-set`, com uma
+imagem só da peça em `character_piece_pictures`; a da conta é a linha em `account_dolls`, e quem avisa as
+mesas que a mostram é o `Shelf.Stand`, porque nenhum tabuleiro ganha fato. Quem tira a margem
+transparente e percebe o fundo é a ilha `lib/doll.ts`. O porquê está no
+[ADR 0024](../../adr/0024-a-altura-do-boneco-e-uma-posicao-na-faixa.md).
+
 **As imagens que o app traz não estão no banco**: silhuetas e texturas são arquivos estáticos,
 com o catálogo em `domain/library` e em `board.PlaceGrounds`. O porquê, e a regra da silhueta
 que sai do nome, está no [ADR 0023](../../adr/0023-as-imagens-prontas-moram-no-binario.md).

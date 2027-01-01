@@ -189,6 +189,9 @@ type Signals struct {
 	RaceAttributes []string `json:"race_attributes"`
 	// PictureData é a imagem recortada, como endereço de dados. Ela só vem no pedido que a guarda (`keepsPicture`).
 	PictureData string `json:"picture_data"`
+	// PieceBorderless e PieceHeight são a borda e a altura da imagem da peça, no mesmo pedido.
+	PieceBorderless bool    `json:"piece_borderless"`
+	PieceHeight     float64 `json:"piece_height"`
 	// TurnTarget é o ALVO DA VEZ, e ele é o único sinal desta cena DECLARADO
 	// POR OUTRA: quem o escreve é a barra da Mesa, porque quem muda a lista de
 	// alvos é a fila. Vazio fora de uma sessão — e aí nenhum gesto que o pede

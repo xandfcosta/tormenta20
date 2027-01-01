@@ -113,6 +113,8 @@ func Routes(r chi.Router, s Scene) {
 	// a cada tecla digitada no campo.
 	r.With(middleware.RequestSize(maxPictureRequest)).Post("/personagens/{id}/imagem", s.sheetUseCase(setsPicture))
 	r.Post("/personagens/{id}/imagem/tira", s.sheetUseCase(removesPicture))
+	r.With(middleware.RequestSize(maxPictureRequest)).Post("/personagens/{id}/imagem/peca", s.sheetUseCase(setsPiecePicture))
+	r.Post("/personagens/{id}/imagem/peca/tira", s.sheetUseCase(removesPiecePicture))
 	r.Post("/personagens/{id}/dinheiro", s.sheetUseCase(changeMoney))
 	r.Post("/personagens/{id}/itens/adiciona/{catalogo}", s.sheetUseCase(addCatalogItem))
 	r.Post("/personagens/{id}/itens/custom", s.sheetUseCase(addCustomItem))

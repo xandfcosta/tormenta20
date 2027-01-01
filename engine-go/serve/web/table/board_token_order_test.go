@@ -17,7 +17,7 @@ func TestTheBiggerPieceIsDrawnUnderTheSmaller(t *testing.T) {
 	}}
 	for scene, view := range map[string]BoardView{
 		"mesa":     boardDrawing{Scene: b, State: &live.SessionRuntimeState{}, Viewer: board.Mover{Role: "gm"}, CampaignID: 1, SessionID: 2, Faces: pieceFaces{asset: sameAddress}}.view(),
-		"rascunho": draftBoardOf(b, 1, 3, sameAddress),
+		"rascunho": draftBoardOf(b, 1, 3, pieceFaces{asset: sameAddress}),
 	} {
 		drawn := []string{}
 		for _, p := range view.Tokens {

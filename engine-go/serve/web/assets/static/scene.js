@@ -83,43 +83,102 @@ async function u(e, t) {
 		URL.revokeObjectURL(r.src);
 	}
 }
-function d(e, t) {
-	let n = e.toDataURL("image/webp", t);
-	return n.startsWith("data:image/webp") ? n : e.toDataURL("image/jpeg", t);
-}
-//#endregion
-//#region serve/web/assets/src/lib/picture-upload.ts
-function f(e, t, n) {
+function d(e, t, n) {
 	let r = Math.min(1, n / Math.max(e, t));
 	return {
 		width: Math.max(1, Math.round(e * r)),
 		height: Math.max(1, Math.round(t * r))
 	};
 }
-function p(e, t) {
-	for (let n of [
+function f(e, t, n) {
+	let r = e.toDataURL("image/webp", t);
+	return n || r.startsWith("data:image/webp") ? r : e.toDataURL("image/jpeg", t);
+}
+function p(e, t, n) {
+	for (let r of [
 		.85,
 		.7,
 		.5
 	]) {
-		let r = d(e, n);
-		if (r.length * 3 / 4 <= t) return r;
+		let i = f(e, r, n);
+		if (i.length * 3 / 4 <= t) return i;
 	}
 	return "";
 }
-async function ee(e, t) {
+//#endregion
+//#region serve/web/assets/src/lib/doll.ts
+var ee = 512, te = 16, ne = .05;
+function re(e, t, n) {
+	let [r, i, a, o, s] = [
+		t,
+		n,
+		-1,
+		-1,
+		0
+	];
+	for (let c = 0; c < n; c++) for (let n = 0; n < t; n++) e[(c * t + n) * 4 + 3] < te || (s++, r = Math.min(r, n), a = Math.max(a, n), i = Math.min(i, c), o = c);
+	if (!s) return null;
+	let c = (a - r + 1) * (o - i + 1);
+	return {
+		left: r,
+		top: i,
+		width: a - r + 1,
+		height: o - i + 1,
+		hasBackground: 1 - s / c < ne
+	};
+}
+function m(e) {
+	let { naturalWidth: t, naturalHeight: n } = e, r = {
+		left: 0,
+		top: 0,
+		width: t,
+		height: n,
+		hasBackground: !0
+	}, i = Object.assign(document.createElement("canvas"), d(t, n, ee)), a = i.getContext("2d", { willReadFrequently: !0 });
+	if (!a) return r;
+	a.drawImage(e, 0, 0, i.width, i.height);
+	let o = re(a.getImageData(0, 0, i.width, i.height).data, i.width, i.height);
+	if (!o) return r;
+	let s = t / i.width, c = Math.max(0, Math.floor(o.left * s)), l = Math.max(0, Math.floor(o.top * s));
+	return {
+		left: c,
+		top: l,
+		width: Math.min(t - c, Math.ceil(o.width * s)),
+		height: Math.min(n - l, Math.ceil(o.height * s)),
+		hasBackground: o.hasBackground
+	};
+}
+function h(e, t, n) {
+	let r = Object.assign(document.createElement("canvas"), d(t.width, t.height, n)), i = r.getContext("2d");
+	return i && (i.imageSmoothingQuality = "high", i.drawImage(e, t.left, t.top, t.width, t.height, 0, 0, r.width, r.height)), r;
+}
+function g(e, t, n) {
+	for (let n of e.querySelectorAll("[data-doll-figure]")) n.hidden = !t, t ? n.src = t : n.removeAttribute("src");
+	let r = e.querySelector("[data-doll-background]");
+	r && (r.hidden = !t || !n);
+}
+function ie(e, t) {
+	let n = document.getElementById(e);
+	if (!n) return;
+	g(n, "", !1);
+	let r = new Image();
+	r.onload = () => g(n, t, m(r).hasBackground), r.src = t;
+}
+//#endregion
+//#region serve/web/assets/src/lib/picture-upload.ts
+async function ae(e, t) {
 	let { image: n, problem: r } = await u(e, t.maxMb);
 	if (!n) return {
 		note: r,
 		refused: !0
 	};
-	let i = Object.assign(document.createElement("canvas"), f(n.naturalWidth, n.naturalHeight, t.maxSide)), a = i.getContext("2d");
-	if (!a) return {
-		note: "Este navegador não conseguiu preparar a imagem.",
-		refused: !0
-	};
-	a.imageSmoothingQuality = "high", a.drawImage(n, 0, 0, i.width, i.height);
-	let o = p(i, t.maxBytes);
+	let i = m(n), a = {
+		...i,
+		left: 0,
+		top: 0,
+		width: n.naturalWidth,
+		height: n.naturalHeight
+	}, o = p(h(n, t.trims ? i : a, t.maxSide), t.maxBytes, !i.hasBackground);
 	return o ? {
 		note: `Enviando “${e.name}”…`,
 		name: e.name,
@@ -129,37 +188,38 @@ async function ee(e, t) {
 		refused: !0
 	};
 }
-async function m(e, t) {
+async function _(e, t) {
 	let n = (t) => e.dispatchEvent(new CustomEvent("picture-read", { detail: t })), r = {
 		maxMb: Number(e.dataset.maxMb),
 		maxSide: Number(e.dataset.maxSide),
-		maxBytes: Number(e.dataset.maxBytes)
+		maxBytes: Number(e.dataset.maxBytes),
+		trims: "uploadTrims" in e.dataset
 	};
 	n({
 		note: "Preparando a imagem…",
 		starts: !0
 	});
-	for (let e of t) n(await ee(e, r));
+	for (let e of t) n(await ae(e, r));
 }
-function te(e) {
+function oe(e) {
 	e.addEventListener("change", (e) => {
 		let t = e.target;
 		if (!t.matches("[data-upload-file]") || !t.files?.length) return;
 		let n = [...t.files];
-		t.value = "", m(t, n);
+		t.value = "", _(t, n);
 	});
 	let t = (e) => e.dataTransfer?.types.includes("Files") ? e.target.closest("[data-upload-drop]") : null;
 	e.addEventListener("dragover", (e) => {
 		t(e) && e.preventDefault();
 	}), e.addEventListener("drop", (e) => {
 		let n = t(e)?.querySelector("[data-upload-file]");
-		!n || !e.dataTransfer?.files.length || (e.preventDefault(), m(n, [...e.dataTransfer.files]));
+		!n || !e.dataTransfer?.files.length || (e.preventDefault(), _(n, [...e.dataTransfer.files]));
 	});
 }
 //#endregion
 //#region serve/web/assets/src/lib/picture-crop.ts
-var ne = 512;
-function h(e, t, n) {
+var se = 512, v = 1024;
+function y(e, t, n) {
 	let r = Math.min(e, t) / n.zoom, i = (e, t) => Math.min(t - r, Math.max(0, e * t - r / 2));
 	return {
 		left: i(n.x, e),
@@ -167,146 +227,173 @@ function h(e, t, n) {
 		side: r
 	};
 }
-var g = null, _ = {
+var b = {
 	x: .5,
 	y: .5,
 	zoom: 1
-}, v = (e) => document.querySelector(`[data-picture-${e}]`);
-function y(e) {
-	let t = e.getContext("2d");
-	if (t?.clearRect(0, 0, e.width, e.height), !t || !g) return;
-	let { left: n, top: r, side: i } = h(g.naturalWidth, g.naturalHeight, _);
-	t.imageSmoothingQuality = "high", t.drawImage(g, n, r, i, i, 0, 0, e.width, e.height);
-}
-function b() {
-	for (let e of document.querySelectorAll("[data-picture-frame], [data-picture-preview]")) y(e);
-	let e = v("keep");
-	e && (e.disabled = !g);
-}
-function x(e) {
-	let t = v("problem");
-	t && (t.hidden = !e, t.textContent = e ?? "");
-}
+}, x = /* @__PURE__ */ new Map();
 function S(e) {
-	g = e, _ = {
-		x: .5,
-		y: .5,
-		zoom: 1
+	let t = x.get(e) ?? {
+		source: null,
+		solid: null,
+		framing: b,
+		fresh: !1,
+		moved: !1
 	};
-	let t = v("zoom");
-	t && (t.value = "1"), x(null), b();
+	return x.set(e, t), t;
 }
-function re(e) {
-	if (S(null), !e) return;
-	let t = new Image();
-	t.onload = () => S(t), t.onerror = () => x("A imagem não abriu. Escolha outro arquivo."), t.src = e;
+var C = (e) => document.querySelector(`[data-picture-crop="${e}"]`), w = (e) => e.closest("[data-picture-crop]")?.dataset.pictureCrop ?? "";
+function T(e, { source: t, framing: n }) {
+	let r = e.getContext("2d");
+	if (r?.clearRect(0, 0, e.width, e.height), !r || !t) return;
+	let { left: i, top: a, side: o } = y(t.naturalWidth, t.naturalHeight, n);
+	r.imageSmoothingQuality = "high", r.drawImage(t, i, a, o, o, 0, 0, e.width, e.height);
 }
-function ie() {
-	if (!g) return "";
-	let e = document.createElement("canvas");
-	return e.width = e.height = ne, y(e), d(e, .85);
+function E(e) {
+	let t = S(e);
+	for (let n of C(e)?.querySelectorAll("[data-picture-frame], [data-picture-preview]") ?? []) T(n, t);
+	let n = document.querySelector(`[data-picture-keep="${e}"]`);
+	n && (n.disabled = !t.source);
 }
-function C(e, t, n) {
-	if (!g) return;
-	let { naturalWidth: r, naturalHeight: i } = g, a = h(r, i, _), o = a.side / n.getBoundingClientRect().width;
-	_ = {
-		..._,
-		x: (a.left + a.side / 2 - e * o) / r,
-		y: (a.top + a.side / 2 - t * o) / i
-	}, b();
+function D(e, t) {
+	let n = C(e)?.querySelector("[data-picture-problem]");
+	n && (n.hidden = !t, n.textContent = t ?? "");
 }
-var ae = {
+function O(e, t, n) {
+	let r = C(e), i = r?.querySelector("[data-doll-figure]"), a = t && i ? m(t) : null;
+	x.set(e, {
+		source: t,
+		solid: a,
+		framing: b,
+		fresh: n,
+		moved: !1
+	}), r && i && g(r, t && a ? f(h(t, a, v), .85, !0) : "", a?.hasBackground ?? !1);
+	let o = r?.querySelector("[data-picture-zoom]");
+	o && (o.value = "1"), D(e, null), E(e);
+}
+function ce(e, t) {
+	if (O(e, null, !1), !t) return;
+	let n = new Image();
+	n.onload = () => O(e, n, !1), n.onerror = () => D(e, "A imagem não abriu. Escolha outro arquivo."), n.src = t;
+}
+function k(e) {
+	let t = S(e);
+	if (!t.source) return "";
+	let n = document.createElement("canvas");
+	return n.width = n.height = se, T(n, t), f(n, .85, t.solid?.hasBackground === !1);
+}
+function le(e) {
+	let { source: t, solid: n, fresh: r, moved: i } = S("piece");
+	if (!t || !n || !(r || i && !e)) return "";
+	if (!e) return k("piece");
+	let a = Number(C("piece")?.querySelector("[data-picture-file]")?.dataset.maxBytes), o = "";
+	for (let e = v; !o && e > 0; e = Math.floor(e / 2)) o = p(h(t, n, e), a, !n.hasBackground);
+	return o;
+}
+function A(e, t, n) {
+	let r = w(n), i = S(r);
+	if (!i.source) return;
+	let { naturalWidth: a, naturalHeight: o } = i.source, s = y(a, o, i.framing), c = s.side / n.getBoundingClientRect().width;
+	i.framing = {
+		...i.framing,
+		x: (s.left + s.side / 2 - e * c) / a,
+		y: (s.top + s.side / 2 - t * c) / o
+	}, i.moved = !0, E(r);
+}
+var ue = {
 	ArrowLeft: [12, 0],
 	ArrowRight: [-12, 0],
 	ArrowUp: [0, 12],
 	ArrowDown: [0, -12]
 };
-function oe(e) {
+function de(e) {
 	let t = (e) => e.target?.closest?.("[data-picture-frame]") ?? null;
 	e.addEventListener("pointerdown", (e) => t(e)?.setPointerCapture(e.pointerId)), e.addEventListener("pointermove", (e) => {
 		let n = t(e);
-		n?.hasPointerCapture(e.pointerId) && C(e.movementX, e.movementY, n);
+		n?.hasPointerCapture(e.pointerId) && A(e.movementX, e.movementY, n);
 	}), e.addEventListener("keydown", (e) => {
-		let n = t(e), r = ae[e.key];
-		!n || !r || (e.preventDefault(), e.stopPropagation(), C(r[0], r[1], n));
+		let n = t(e), r = ue[e.key];
+		!n || !r || (e.preventDefault(), e.stopPropagation(), A(r[0], r[1], n));
 	}, !0), e.addEventListener("input", (e) => {
 		let t = e.target;
-		t.matches("[data-picture-zoom]") && (_ = {
-			..._,
+		if (!t.matches("[data-picture-zoom]")) return;
+		let n = w(t), r = S(n);
+		r.framing = {
+			...r.framing,
 			zoom: Number(t.value)
-		}, b());
+		}, r.moved = !0, E(n);
 	}), e.addEventListener("change", async (e) => {
 		let t = e.target, n = t.matches("[data-picture-file]") ? t.files?.[0] : void 0;
 		if (!n) return;
 		t.value = "";
-		let { image: r, problem: i } = await u(n, Number(t.dataset.maxMb));
-		if (!r) return x(i);
-		S(r);
+		let r = w(t), { image: i, problem: a } = await u(n, Number(t.dataset.maxMb));
+		if (!i) return D(r, a);
+		O(r, i, !0);
 	});
 }
 //#endregion
 //#region serve/web/assets/src/lib/spatial-nav.ts
-var se = 2, w = {
+var fe = 2, j = {
 	left: !0,
 	right: !0,
 	up: !1,
 	down: !1
 };
-function T(e) {
+function M(e) {
 	return (e.left + e.right) / 2;
 }
-function E(e) {
+function N(e) {
 	return (e.top + e.bottom) / 2;
 }
-function ce(e, t) {
-	return t === "grid" ? !0 : t === "row" ? w[e] : !w[e];
+function pe(e, t) {
+	return t === "grid" ? !0 : t === "row" ? j[e] : !j[e];
 }
-function D(e, t, n) {
+function P(e, t, n) {
 	switch (n) {
-		case "right": return T(t) > T(e) + .5;
-		case "left": return T(t) < T(e) - .5;
-		case "down": return E(t) > E(e) + .5;
-		case "up": return E(t) < E(e) - .5;
+		case "right": return M(t) > M(e) + .5;
+		case "left": return M(t) < M(e) - .5;
+		case "down": return N(t) > N(e) + .5;
+		case "up": return N(t) < N(e) - .5;
 	}
 }
-function O(e, t, n) {
-	let r = Math.abs(T(t) - T(e)), i = Math.abs(E(t) - E(e));
-	return (w[n] ? r : i) + se * (w[n] ? i : r);
+function F(e, t, n) {
+	let r = Math.abs(M(t) - M(e)), i = Math.abs(N(t) - N(e));
+	return (j[n] ? r : i) + fe * (j[n] ? i : r);
 }
-function le(e, t, n, r) {
-	if (!ce(n, r)) return null;
+function me(e, t, n, r) {
+	if (!pe(n, r)) return null;
 	let i = e.find((e) => e.id === t);
 	if (!i) return null;
 	let a = null, o = Infinity;
 	for (let r of e) {
-		if (r.id === t || !D(i.rect, r.rect, n)) continue;
-		let e = O(i.rect, r.rect, n);
+		if (r.id === t || !P(i.rect, r.rect, n)) continue;
+		let e = F(i.rect, r.rect, n);
 		e < o && (o = e, a = r.id);
 	}
 	return a;
 }
-function ue(e, t, n) {
+function he(e, t, n) {
 	let r = null, i = Infinity;
 	for (let a of e) {
-		if (!D(t, a.rect, n)) continue;
-		let e = O(t, a.rect, n);
+		if (!P(t, a.rect, n)) continue;
+		let e = F(t, a.rect, n);
 		e < i && (i = e, r = a.id);
 	}
 	return r;
 }
-function de(e, t) {
+function ge(e, t) {
 	let n = null, r = Infinity;
 	for (let i of e) {
-		let e = T(i.rect) - T(t), a = E(i.rect) - E(t), o = e * e + a * a;
+		let e = M(i.rect) - M(t), a = N(i.rect) - N(t), o = e * e + a * a;
 		o < r && (r = o, n = i.id);
 	}
 	return n;
 }
 //#endregion
 //#region serve/web/assets/src/lib/scene-nav.ts
-var fe = "(min-width: 1280px) and (pointer: fine)", pe = "a[href], button:not([disabled]), [tabindex]:not([tabindex=\"-1\"]), [data-nav-item]";
-function me(e) {
-	let t = /* @__PURE__ */ new WeakMap(), n = (n) => he(n, e, t), r = typeof window.matchMedia == "function" ? window.matchMedia(fe) : null, i = !1, a = () => {
+var _e = "(min-width: 1280px) and (pointer: fine)", I = "a[href], button:not([disabled]), [tabindex]:not([tabindex=\"-1\"]), [data-nav-item]";
+function ve(e) {
+	let t = /* @__PURE__ */ new WeakMap(), n = (n) => ye(n, e, t), r = typeof window.matchMedia == "function" ? window.matchMedia(_e) : null, i = !1, a = () => {
 		let t = (r?.matches ?? !1) && e.active?.() !== !1;
 		t !== i && (i = t, t ? window.addEventListener("keydown", n, !0) : window.removeEventListener("keydown", n, !0));
 	};
@@ -314,8 +401,8 @@ function me(e) {
 		r?.removeEventListener("change", a), i && window.removeEventListener("keydown", n, !0), i = !1;
 	};
 }
-function he(e, t, n) {
-	if (e.ctrlKey || e.metaKey || e.altKey || _e()) return;
+function ye(e, t, n) {
+	if (e.ctrlKey || e.metaKey || e.altKey || ke()) return;
 	let r = t.root();
 	if (!r) return;
 	let i = document.activeElement?.closest("[data-nav-region]") ?? null;
@@ -332,101 +419,101 @@ function he(e, t, n) {
 	}
 	if (W()) return;
 	let a = G(e);
-	a && k(e, a, t, i, r, n);
+	a && be(e, a, t, i, r, n);
 }
-function k(e, t, n, r, i, a) {
+function be(e, t, n, r, i, a) {
 	switch (t.type) {
 		case "back":
-			M(e, n, r, i, a);
+			Ce(e, n, r, i, a);
 			return;
 		case "bumper":
-			N(e, n, t.dir);
+			we(e, n, t.dir);
 			return;
 		case "edge":
-			j(e, n, r, t.to, a);
+			Se(e, n, r, t.to, a);
 			return;
 		case "move":
-			A(e, n, r, t.dir, i, a);
+			xe(e, n, r, t.dir, i, a);
 			return;
 		case "activate": return;
 	}
 }
-function A(e, t, n, r, i, a) {
+function xe(e, t, n, r, i, a) {
 	if (!n) {
 		let n = document.activeElement;
-		(!n || n === document.body) && P(e, t, i, a);
+		(!n || n === document.body) && Te(e, t, i, a);
 		return;
 	}
-	let o = B(n), s = document.activeElement, c = o.indexOf(s), l = c === -1 ? null : le(V(o), String(c), r, ge(n));
+	let o = B(n), s = document.activeElement, c = o.indexOf(s), l = c === -1 ? null : me(V(o), String(c), r, Oe(n));
 	if (l !== null) {
-		L(o[Number(l)], n, t, a, "hover"), K(e);
+		R(o[Number(l)], n, t, a, "hover"), K(e);
 		return;
 	}
-	let u = I(n, r, H(s), i);
-	u && (F(u, H(s), t, a, "select"), K(e));
+	let u = Ee(n, r, H(s), i);
+	u && (L(u, H(s), t, a, "select"), K(e));
 }
-function j(e, t, n, r, i) {
+function Se(e, t, n, r, i) {
 	if (!n) return;
 	let a = B(n);
-	a.length !== 0 && (L(r === "first" ? a[0] : a[a.length - 1], n, t, i, "hover"), K(e));
+	a.length !== 0 && (R(r === "first" ? a[0] : a[a.length - 1], n, t, i, "hover"), K(e));
 }
-function M(e, t, n, r, i) {
+function Ce(e, t, n, r, i) {
 	K(e);
 	let a = r.querySelector("[data-nav-region=\"rail\"]");
 	if (n && a && n !== a) {
-		F(a, H(n), t, i, "back");
+		L(a, H(n), t, i, "back");
 		return;
 	}
 	t.onEscape();
 }
-function N(e, t, n) {
+function we(e, t, n) {
 	t.bumpers && (K(e), n === "next" ? t.bumpers.next() : t.bumpers.prev(), t.sfx("select"), requestAnimationFrame(() => {
 		(t.root()?.querySelector("[data-nav-region=\"rail\"]"))?.querySelector(z)?.focus();
 	}));
 }
-function P(e, t, n, r) {
+function Te(e, t, n, r) {
 	let i = n.querySelector("[data-nav-region=\"rail\"]") ?? n.querySelector("[data-nav-region]");
-	i && (F(i, R, t, r, "select"), K(e));
+	i && (L(i, De, t, r, "select"), K(e));
 }
-function F(e, t, n, r, i) {
+function L(e, t, n, r, i) {
 	let a = r.get(e);
 	if (a && e.contains(a) && U(a)) {
-		L(a, e, n, r, i);
+		R(a, e, n, r, i);
 		return;
 	}
 	let o = e.querySelector(z);
 	if (o) {
-		L(o, e, n, r, i);
+		R(o, e, n, r, i);
 		return;
 	}
 	let s = B(e);
 	if (s.length === 0) return;
-	let c = de(V(s), t);
-	c !== null && L(s[Number(c)], e, n, r, i);
+	let c = ge(V(s), t);
+	c !== null && R(s[Number(c)], e, n, r, i);
 }
-function I(e, t, n, r) {
+function Ee(e, t, n, r) {
 	let i = Array.from(r.querySelectorAll("[data-nav-region]")).filter((t) => t !== e && U(t)), a = e.getAttribute(`data-nav-edge-${t}`);
 	if (a) return i.find((e) => e.dataset.navRegion === a) ?? null;
-	let o = ue(i.map((e, t) => ({
+	let o = he(i.map((e, t) => ({
 		id: String(t),
 		rect: H(e)
 	})), n, t);
 	return o === null ? null : i[Number(o)];
 }
-function L(e, t, n, r, i) {
+function R(e, t, n, r, i) {
 	e.focus(), r.set(t, e), n.sfx(i), e.scrollIntoView({
 		block: "nearest",
 		inline: "nearest"
 	});
 }
-var R = {
+var De = {
 	left: 0,
 	top: 0,
 	right: 0,
 	bottom: 0
 }, z = "[role=\"tab\"][data-selected], [role=\"tab\"][data-state=\"active\"]";
 function B(e) {
-	return Array.from(e.querySelectorAll(pe)).filter((t) => t.closest("[data-nav-region]") === e && t.getAttribute("role") !== "tabpanel" && !t.hasAttribute("data-nav-skip") && U(t));
+	return Array.from(e.querySelectorAll(I)).filter((t) => t.closest("[data-nav-region]") === e && t.getAttribute("role") !== "tabpanel" && !t.hasAttribute("data-nav-skip") && U(t));
 }
 function V(e) {
 	return e.map((e, t) => ({
@@ -434,7 +521,7 @@ function V(e) {
 		rect: H(e)
 	}));
 }
-function ge(e) {
+function Oe(e) {
 	let t = e.dataset.navLayout;
 	return t === "grid" || t === "row" ? t : "column";
 }
@@ -455,7 +542,7 @@ function W() {
 	let e = document.activeElement;
 	return e instanceof HTMLElement ? e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.tagName === "SELECT" || e.isContentEditable : !1;
 }
-function _e() {
+function ke() {
 	return !!document.querySelector([
 		"[role=\"dialog\"][data-expanded]:not([data-nav-inline])",
 		"[role=\"menu\"][data-expanded]",
@@ -508,11 +595,11 @@ function K(e) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/audio-gate.ts
-var ve = ["pointerdown", "keydown"], ye = class {
+var Ae = ["pointerdown", "keydown"], je = class {
 	ctx = null;
 	constructor(e, t) {
 		this.openContext = e;
-		for (let e of ve) t.addEventListener(e, () => this.arm(), { capture: !0 });
+		for (let e of Ae) t.addEventListener(e, () => this.arm(), { capture: !0 });
 	}
 	ready() {
 		let e = this.ctx;
@@ -521,7 +608,7 @@ var ve = ["pointerdown", "keydown"], ye = class {
 	arm() {
 		this.ctx ||= this.openContext(), this.ctx?.state === "suspended" && this.ctx.resume();
 	}
-}, be = {
+}, Me = {
 	hover: {
 		shape: "sweep",
 		type: "triangle",
@@ -569,20 +656,20 @@ var ve = ["pointerdown", "keydown"], ye = class {
 		gain: .1
 	}
 };
-function xe(e, t, n) {
+function Ne(e, t, n) {
 	if (n <= 0) return;
-	let r = be[t];
+	let r = Me[t];
 	if (r.shape === "bell") {
-		Ce(e, r, n);
+		Fe(e, r, n);
 		return;
 	}
-	Se(e, r, n);
+	Pe(e, r, n);
 }
-function Se(e, { type: t, from: n, to: r, dur: i, gain: a }, o) {
+function Pe(e, { type: t, from: n, to: r, dur: i, gain: a }, o) {
 	let s = e.currentTime, c = e.createOscillator();
 	c.type = t, c.frequency.setValueAtTime(n, s), c.frequency.exponentialRampToValueAtTime(r, s + i), c.connect(q(e, a * o, s, .012, i)).connect(e.destination), c.start(s), c.stop(s + i + .02);
 }
-function Ce(e, { partials: t, dur: n, gain: r }, i) {
+function Fe(e, { partials: t, dur: n, gain: r }, i) {
 	let a = e.currentTime;
 	t.forEach((t, o) => {
 		let s = r * i * (o === 0 ? 1 : .45), c = n * (o === 0 ? 1 : .55), l = e.createOscillator();
@@ -595,34 +682,34 @@ function q(e, t, n, r, i) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/sfx-player.ts
-var we = class {
-	constructor(e = Te()) {
+var Ie = class {
+	constructor(e = Le()) {
 		this.gate = e;
 	}
 	play(e, t) {
 		try {
 			let n = this.gate.ready();
-			n && xe(n, e, t);
+			n && Ne(n, e, t);
 		} catch {}
 	}
 };
-function Te() {
-	return new ye(Ee, window);
+function Le() {
+	return new je(Re, window);
 }
-function Ee() {
+function Re() {
 	let e = window.AudioContext ?? window.webkitAudioContext;
 	return e ? new e() : null;
 }
-function De() {
-	return new we();
+function ze() {
+	return new Ie();
 }
 //#endregion
 //#region serve/web/assets/src/lib/ui-store.ts
-var Oe = "t20-ui";
-function J(e, t = globalThis.localStorage) {
-	t?.setItem(Oe, JSON.stringify({ state: e }));
+var J = "t20-ui";
+function Y(e, t = globalThis.localStorage) {
+	t?.setItem(J, JSON.stringify({ state: e }));
 }
-var Y = 100;
+var Be = 100;
 function X(e) {
 	if (e) try {
 		return JSON.parse(e).state;
@@ -630,29 +717,29 @@ function X(e) {
 		return;
 	}
 }
-function ke(e) {
+function Ve(e) {
 	return X(e)?.sfx === !0;
 }
-function Ae(e) {
-	return je(X(e)?.volume);
+function He(e) {
+	return Ue(X(e)?.volume);
 }
-function je(e) {
-	return typeof e != "number" || Number.isNaN(e) ? Y : Math.min(100, Math.max(0, Math.round(e)));
+function Ue(e) {
+	return typeof e != "number" || Number.isNaN(e) ? Be : Math.min(100, Math.max(0, Math.round(e)));
 }
 //#endregion
 //#region serve/web/assets/src/scene.ts
-function Me() {
+function We() {
 	let e = globalThis.localStorage?.getItem("t20-ui") ?? null;
 	return {
-		som: ke(e),
-		volume: Ae(e)
+		som: Ve(e),
+		volume: He(e)
 	};
 }
-var Z = Me(), Ne = De();
+var Z = We(), Ge = ze();
 function Q(e) {
-	Z.som && (e === "hover" && window.matchMedia?.("(pointer: coarse)").matches || Ne.play(e, Z.volume / 100));
+	Z.som && (e === "hover" && window.matchMedia?.("(pointer: coarse)").matches || Ge.play(e, Z.volume / 100));
 }
-function Pe(e) {
+function Ke(e) {
 	if (e.hasAttribute("data-sheet")) return;
 	let t = document.querySelector(`[popovertarget="${e.id}"]`);
 	if (!t) return;
@@ -663,13 +750,13 @@ function Pe(e) {
 }
 window.cena = {
 	som() {
-		return Z.som = !Z.som, J({
+		return Z.som = !Z.som, Y({
 			sfx: Z.som,
 			volume: Z.volume
 		}), Z.som && Q("select"), Z.som;
 	},
 	volume(e) {
-		return Z.volume = Math.min(100, Math.max(0, Math.round(e))), J({
+		return Z.volume = Math.min(100, Math.max(0, Math.round(e))), Y({
 			sfx: Z.som,
 			volume: Z.volume
 		}), Z.volume;
@@ -685,11 +772,13 @@ window.cena = {
 	},
 	cue: Q,
 	copyText: a,
-	framePicture: re,
-	croppedPicture: ie
-}, c(document), n(document), oe(document), te(document), e(), t();
+	framePicture: ce,
+	croppedPicture: k,
+	pieceToKeep: le,
+	showDoll: ie
+}, c(document), n(document), de(document), oe(document), e(), t();
 var $ = () => document.querySelector("[data-slot=\"scene-shell\"]");
-me({
+ve({
 	root: $,
 	onEscape: () => {
 		let e = $()?.dataset.voltar;
@@ -703,6 +792,6 @@ me({
 });
 for (let e of ["beforetoggle", "toggle"]) document.addEventListener(e, (e) => {
 	let t = e.target;
-	t?.matches?.("[popover]") && e.newState === "open" && Pe(t);
+	t?.matches?.("[popover]") && e.newState === "open" && Ke(t);
 }, !0);
 //#endregion

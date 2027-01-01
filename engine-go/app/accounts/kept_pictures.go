@@ -37,6 +37,27 @@ func (c Commands) KeepPicture(ctx context.Context, userID int64, file string, co
 	return kept.ID, nil
 }
 
+// StandPicture põe em pé, sem borda, toda peça que mostra a imagem da conta, na altura `height`; nula, a borda volta. Quem avisa as
+// mesas é o `library.Shelf`.
+func (c Commands) StandPicture(ctx context.Context, userID int64, pictureID string, height *float64) error {
+	if err := picture.CheckDollHeight(height); err != nil {
+		return err
+	}
+	return c.gestureTx.Do(ctx, "pôr em pé a imagem da conta", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
+		var err error
+		if height == nil {
+			err = q.BorderAccountPicture(ctx, sqlcgen.BorderAccountPictureParams{Userid: userID, Pictureid: pictureID})
+		} else {
+			err = q.StandAccountPicture(ctx, sqlcgen.StandAccountPictureParams{Userid: userID, Pictureid: pictureID, Height: *height})
+		}
+		if err != nil {
+			return fmt.Errorf("guardar o boneco da imagem %q na conta %d: %w", pictureID, userID, err)
+		}
+		return nil
+	})
+}
+
 // ForgetPicture tira a imagem da conta, e os bytes dela saem quando ninguém mais a mostra. Quem limpa os tabuleiros e os
 // lugares antes é o `library.Shelf`.
 func (c Commands) ForgetPicture(ctx context.Context, userID int64, pictureID string) error {
@@ -57,9 +78,26 @@ func (r Reads) Pictures(ctx context.Context, userID int64) ([]account.KeptPictur
 	}
 	kept := make([]account.KeptPicture, 0, len(rows))
 	for _, row := range rows {
-		kept = append(kept, account.KeptPicture{ID: row.Pictureid, Name: row.Name})
+		picture := account.KeptPicture{ID: row.Pictureid, Name: row.Name}
+		if row.Height.Valid {
+			picture.DollHeight = &row.Height.Float64
+		}
+		kept = append(kept, picture)
 	}
 	return kept, nil
+}
+
+// DollsOfCampaign são os bonecos de quem mestra a campanha: a altura de cada imagem dele que fica em pé, pelo id.
+func (r Reads) DollsOfCampaign(ctx context.Context, campaignID int64) (map[string]float64, error) {
+	rows, err := r.gestureTx.Queries(ctx).ListDollsOfCampaign(ctx, campaignID)
+	if err != nil {
+		return nil, fmt.Errorf("ler os bonecos da campanha %d: %w", campaignID, err)
+	}
+	heights := make(map[string]float64, len(rows))
+	for _, row := range rows {
+		heights[row.Pictureid] = row.Height
+	}
+	return heights, nil
 }
 
 // KeepsPicture diz se a imagem é da conta: o id vem do cliente, e o de outra não se usa.

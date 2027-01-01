@@ -51,18 +51,18 @@ test('o dono enquadra uma imagem arrastando, e a ficha mostra o recorte dela', a
   const keep = dialog.getByRole('button', { name: 'Guardar' })
   await expect(keep, 'sem imagem escolhida não há o que guardar').toBeDisabled()
 
-  const chooser = dialog.locator('[data-picture-file]')
+  const chooser = dialog.locator('#picture-file')
   await chooser.setInputFiles({ name: 'anotacoes.txt', mimeType: 'text/plain', buffer: Buffer.from('oi') })
-  await expect(dialog.locator('[data-picture-problem]')).toContainText('“anotacoes.txt” não é uma imagem')
+  await expect(dialog.locator('[data-picture-crop=sheet] [data-picture-problem]')).toContainText('“anotacoes.txt” não é uma imagem')
   await chooser.setInputFiles({ name: 'enorme.png', mimeType: 'image/png', buffer: Buffer.alloc(11 * 1024 * 1024) })
-  await expect(dialog.locator('[data-picture-problem]')).toContainText('tem 11 MB, e o limite são 10 MB')
+  await expect(dialog.locator('[data-picture-crop=sheet] [data-picture-problem]')).toContainText('tem 11 MB, e o limite são 10 MB')
 
   await chooser.setInputFiles({ name: 'metades.png', mimeType: 'image/png', buffer: await redAndBlue(page) })
   await expect(keep).toBeEnabled()
-  await expect(dialog.locator('[data-picture-problem]')).toBeHidden()
+  await expect(dialog.locator('[data-picture-crop=sheet] [data-picture-problem]')).toBeHidden()
 
   // Puxar a imagem para a direita traz para o centro o que estava à esquerda: o vermelho.
-  const frame = await dialog.locator('[data-picture-frame]').boundingBox()
+  const frame = await dialog.locator('[data-picture-crop=sheet] [data-picture-frame]').boundingBox()
   if (!frame) throw new Error('o recorte não tem caixa')
   const [x, y] = [frame.x + frame.width / 2, frame.y + frame.height / 2]
   await page.mouse.move(x, y)

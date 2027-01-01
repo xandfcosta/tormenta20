@@ -144,7 +144,11 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		},
 		"PickClassPath": func() error { return commands.PickClassPath(ctx, them, sheetID, "Arcanista", "mago") },
 		"SetPicture":    func() error { return commands.SetPicture(ctx, them, sheetID, []byte(pictureNamed(t, "do estranho"))) },
-		"RemovePicture": func() error { return commands.RemovePicture(ctx, them, sheetID) },
+		"SetPiecePicture": func() error {
+			return commands.SetPiecePicture(ctx, them, sheetID, []byte(pictureNamed(t, "do estranho")), nil)
+		},
+		"RemovePiecePicture": func() error { return commands.RemovePiecePicture(ctx, them, sheetID) },
+		"RemovePicture":      func() error { return commands.RemovePicture(ctx, them, sheetID) },
 		"ReceiveTraining": func() error {
 			return commands.ReceiveTraining(ctx, them, sheetID, sheet.TrainingAsk{Class: "Guerreiro", Benefit: sheet.TrainedHitPoints})
 		},

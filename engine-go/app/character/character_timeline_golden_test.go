@@ -310,15 +310,21 @@ func TestTheStoredRowsRefuseWhatTheSheetDoesNotKnow(t *testing.T) {
 func keepGoldenPictures(t *testing.T, pools db.Pools) {
 	t.Helper()
 	for _, step := range readCharacterGoldenTimeline(t) {
-		if step.Kind != (sheet.PictureSet{}).FactKind() {
+		var id string
+		fact, err := DecodeSheetFact(step.Kind, step.Payload)
+		if err != nil {
+			t.Fatalf("ler o passo %s: %v", step.Kind, err)
+		}
+		switch cited := fact.(type) {
+		case sheet.PictureSet:
+			id = *cited.Picture
+		case sheet.PiecePictureSet:
+			id = cited.PiecePicture.PictureID
+		default:
 			continue
 		}
-		var cited sheet.PictureSet
-		if err := json.Unmarshal(step.Payload, &cited); err != nil {
-			t.Fatalf("ler o passo da imagem: %v", err)
-		}
 		if err := sqlcgen.New(pools.Writes).InsertPicture(t.Context(), sqlcgen.InsertPictureParams{
-			ID: *cited.Picture, Mediatype: "image/jpeg", Content: []byte("ouro"),
+			ID: id, Mediatype: "image/jpeg", Content: []byte("ouro"),
 		}); err != nil {
 			t.Fatalf("guardar a imagem do ouro: %v", err)
 		}

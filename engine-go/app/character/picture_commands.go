@@ -21,13 +21,7 @@ func (cmds Commands) SetPicture(ctx context.Context, who app.Caller, characterID
 	}
 	_, err = cmds.recordedWhenAllowed(ctx, characterID, "trocar a imagem do personagem", ownsTheSheet(who),
 		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
-			swaps := func(ctx context.Context) error {
-				if err := pictures.Keep(ctx, cmds.gestureTx.Queries(ctx), chosen); err != nil {
-					return err
-				}
-				return pictures.DropUnused(ctx, cmds.gestureTx.Queries(ctx))
-			}
-			return swaps, d.ShowPicture(chosen.ID)
+			return cmds.swapsPicture(chosen), d.ShowPicture(chosen.ID)
 		})
 	return err
 }
@@ -36,10 +30,53 @@ func (cmds Commands) SetPicture(ctx context.Context, who app.Caller, characterID
 func (cmds Commands) RemovePicture(ctx context.Context, who app.Caller, characterID int64) error {
 	_, err := cmds.recordedWhenAllowed(ctx, characterID, "tirar a imagem do personagem", ownsTheSheet(who),
 		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
-			drops := func(ctx context.Context) error { return pictures.DropUnused(ctx, cmds.gestureTx.Queries(ctx)) }
-			return drops, d.RemovePicture()
+			return cmds.swapsPicture(picture.Picture{}), d.RemovePicture()
 		})
 	return err
+}
+
+// SetPiecePicture põe na peça do personagem uma imagem só dela, com borda ou, com `height`, em pé. Sem conteúdo, a imagem fica a
+// que está: mudar a altura não pede o arquivo de novo.
+//
+//	err := commands.SetPiecePicture(ctx, who, 7, uploaded, new(0.5))
+func (cmds Commands) SetPiecePicture(ctx context.Context, who app.Caller, characterID int64, content []byte, height *float64) error {
+	if err := picture.CheckDollHeight(height); err != nil {
+		return err
+	}
+	var chosen picture.Picture
+	if len(content) > 0 {
+		var err error
+		if chosen, err = pictures.Accept(content, picture.MaxCharacterBytes); err != nil {
+			return err
+		}
+	}
+	_, err := cmds.recordedWhenAllowed(ctx, characterID, "trocar a imagem da peça", ownsTheSheet(who),
+		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
+			return cmds.swapsPicture(chosen), d.ShowOnPiece(sheet.PiecePicture{PictureID: chosen.ID, Height: height})
+		})
+	return err
+}
+
+// RemovePiecePicture faz a peça voltar a mostrar a imagem da ficha.
+func (cmds Commands) RemovePiecePicture(ctx context.Context, who app.Caller, characterID int64) error {
+	_, err := cmds.recordedWhenAllowed(ctx, characterID, "tirar a imagem da peça", ownsTheSheet(who),
+		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
+			return cmds.swapsPicture(picture.Picture{}), d.RemovePiecePicture()
+		})
+	return err
+}
+
+// swapsPicture guarda a imagem que entrou, se entrou uma, e apaga a que ninguém mostra mais.
+func (cmds Commands) swapsPicture(chosen picture.Picture) onTheTable {
+	return func(ctx context.Context) error {
+		q := cmds.gestureTx.Queries(ctx)
+		if chosen.ID != "" {
+			if err := pictures.Keep(ctx, q, chosen); err != nil {
+				return err
+			}
+		}
+		return pictures.DropUnused(ctx, q)
+	}
 }
 
 func ownsTheSheet(who app.Caller) func(sheet.CharacterDTO) error {

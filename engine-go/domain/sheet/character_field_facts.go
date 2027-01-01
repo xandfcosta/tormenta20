@@ -53,6 +53,25 @@ func (f PictureSet) applyTo(s *CharacterState) error {
 	return nil
 }
 
+// PiecePicture é a imagem que só a peça do personagem mostra. Com altura ela é um boneco, em pé e sem borda.
+type PiecePicture struct {
+	PictureID string `json:"pictureId"`
+	// Height é a posição na faixa de altura do tamanho, de 0 a 1, ou nula com a borda.
+	Height *float64 `json:"height,omitempty"`
+}
+
+// PiecePictureSet é a imagem da peça como ficou; nula, a peça volta a mostrar a da ficha.
+type PiecePictureSet struct {
+	PiecePicture *PiecePicture `json:"piecePicture"`
+}
+
+func (PiecePictureSet) FactKind() string { return "piece-picture-set" }
+
+func (f PiecePictureSet) applyTo(s *CharacterState) error {
+	s.PiecePicture = f.PiecePicture
+	return nil
+}
+
 // ProficienciesSet são as categorias de proficiência como ficaram, sem repetidas.
 type ProficienciesSet struct {
 	Proficiencies []string `json:"proficiencies"`
