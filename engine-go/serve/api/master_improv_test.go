@@ -152,9 +152,48 @@ func TestTheTravelSwitchesChangeTheTripAndStayOn(t *testing.T) {
 	body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
 		`{"travel_speed":9,"travel_distance":60,"travel_difficult_terrain":true,"travel_bad_weather":true,"travel_forced_march":true}`).Body.String()
 	for _, want := range []string{"3 dias e 2 h 40 min", "2,25 km por hora, 18 km por dia", "CD 22 na 8ª",
-		"travel_difficult_terrain: true", "travel_bad_weather: true", "travel_forced_march: true"} {
+		"travel_difficult_terrain&#34;:true", "travel_bad_weather&#34;:true", "travel_forced_march&#34;:true"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a resposta não diz %q", want)
+		}
+	}
+}
+
+// O clima escolhido chega pelo sinal, e a resposta traz os efeitos dele sem apagar o que já se rolou.
+func TestTheChosenWeatherSaysItsEffectsAndStaysChosen(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+	ask := func(weather string) string {
+		return pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
+			`{"table_rolls":{"ruin":[{"r":4,"t":"Vazia"}]},"weather":"`+weather+`"}`).Body.String()
+	}
+	for weather, wants := range map[string][]string{
+		"tempestade": {"<dd>−10</dd>", "<dd>−5</dd>", "8d10 de eletricidade", "Vazia"},
+		"tornado":    {"<dd>Impossível</dd>", "CD 25"},
+		"":           {"Escolha o clima da cena."},
+		"nublado":    {"Escolha o clima da cena."},
+	} {
+		body := ask(weather)
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("com o clima %q a resposta não diz %q", weather, want)
+			}
+		}
+	}
+	if body := ask("tornado"); strings.Contains(body, "<dt>Percepção</dt>") {
+		t.Error("o tornado não mexe na Percepção, e o cartão mostra a linha dela")
+	}
+}
+
+// O mestre diz quantos testes de calor e frio já foram feitos, e o cartão responde a CD do próximo (p267): 15, e +1 por
+// teste anterior. Um número que ninguém quis digitar volta ao começo.
+func TestTheHeatAndColdCardSaysTheNextDC(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+	for tests, want := range map[string]string{"0": "CD 15", "3": "CD 18", "-4": "CD 15", "5000": "CD 15"} {
+		body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias", `{"temperature_tests":`+tests+`}`).Body.String()
+		if !strings.Contains(body, "<b>"+want+"</b>") {
+			t.Errorf("com %s testes feitos, a resposta não diz %q", tests, want)
 		}
 	}
 }

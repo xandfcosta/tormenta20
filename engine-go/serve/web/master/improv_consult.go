@@ -150,14 +150,16 @@ func answerTrip(v improvView) improvView {
 	if v.TravelSpeed > travelSpeedMax || v.TravelDistance > travelDistanceMax {
 		return v
 	}
-	pace := engine.TravelPaceAt(v.TravelSpeed).Under(v.TravelUnder)
+	pace := engine.TravelPaceAt(v.TravelSpeed).Under(engine.TravelConditions{
+		DifficultTerrain: v.DifficultTerrain, BadWeather: v.BadWeather, ForcedMarch: v.ForcedMarch,
+	})
 	trip, err := engine.TimeToTravel(pace, v.TravelDistance)
 	if err != nil {
 		return v
 	}
 	v.Trip = tripWritten(trip)
 	v.Pace = fmt.Sprintf("%s km por hora, %s km por dia", decimalComma(pace.KmPerHour), decimalComma(pace.KmPerDay))
-	if v.TravelUnder.ForcedMarch {
+	if v.ForcedMarch {
 		v.March = marchWritten(trip)
 	}
 	return v
@@ -199,5 +201,3 @@ func decimalComma(n float64) string { return numberPtBR(math.Round(n*100) / 100)
 
 // fieldNumber é o valor de um campo numérico, que o HTML só aceita com ponto.
 func fieldNumber(n float64) string { return strconv.FormatFloat(n, 'f', -1, 64) }
-
-func withSign(n int) string { return fmt.Sprintf("%+d", n) }

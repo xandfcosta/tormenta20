@@ -8,7 +8,7 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// OS CARTÕES QUE SE CONSULTA, sem dado: as portas, a viagem e os NPCs; e o da busca, em que o mestre diz os sucessos.
+// OS CARTÕES QUE SE CONSULTA, sem dado: as portas, a viagem, o clima e os NPCs; e o da busca, em que o mestre diz os sucessos.
 
 // consultTable é uma tabela do livro: a primeira coluna nomeia a linha, e as outras são números à direita.
 templ consultTable(heads ...string) {
@@ -54,11 +54,11 @@ templ travelCard(tables book.GMTables, v improvView) {
 				@travelField("improv-travel-distance", "Distância (km)", "travel_distance", v.TravelDistance, "1")
 			</div>
 			<div class="ds-improv-trip-switches">
-				@travelSwitch("Terreno difícil", "travel_difficult_terrain", v.TravelUnder.DifficultTerrain)
-				@travelSwitch("Clima ruim", "travel_bad_weather", v.TravelUnder.BadWeather)
-				@travelSwitch("Marcha forçada", "travel_forced_march", v.TravelUnder.ForcedMarch)
+				@travelSwitch("Terreno difícil", "travel_difficult_terrain", v.DifficultTerrain)
+				@travelSwitch("Clima ruim", "travel_bad_weather", v.BadWeather)
+				@travelSwitch("Marcha forçada", "travel_forced_march", v.ForcedMarch)
 			</div>
-			<div class="ds-improv-trip" aria-live="polite">
+			<div class="ds-improv-answer" aria-live="polite">
 				if v.Trip == "" {
 					<p>Digite o deslocamento e a distância.</p>
 				} else {
@@ -93,6 +93,82 @@ templ travelField(id, label, signal string, value float64, step string) {
 
 templ travelSwitch(label, signal string, on bool) {
 	@ds.Switch(label, on, templ.Attributes{"data-bind:" + signal: true, "data-on:change": "@get('/mestre/improviso')"})
+}
+
+// weatherCard mostra um clima por vez, o que o mestre escolheu. O que ele causa é informado, e quem o aplica é o mestre.
+templ weatherCard(tables book.GMTables, v improvView) {
+	<section aria-label="Clima" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Clima"), nil, tableCitation("", book.WeatherPage, "Clima", v)) {
+			<div class="ds-options ds-improv-weathers" role="group" aria-label="Clima da cena">
+				for _, weather := range tables.Weathers {
+					@ds.Option(weather.ID == v.Weather, templ.Attributes{"data-on:click": fmt.Sprintf("$weather = '%s'; @get('/mestre/improviso')", weather.ID)}) {
+						{ weather.Name }
+					}
+				}
+			</div>
+			<div class="ds-improv-weather" aria-live="polite">
+				if weather, chosen := book.WeatherAt(v.Weather); chosen {
+					@weatherEffects(weather)
+				} else {
+					<p class="ds-row-meta">Escolha o clima da cena.</p>
+				}
+			</div>
+		}
+	</section>
+}
+
+templ weatherEffects(weather book.Weather) {
+	if weather.Perception != 0 || weather.RangedAttack != 0 || weather.NoRangedAttack {
+		<dl class="ds-entry-fields">
+			if weather.Perception != 0 {
+				<dt>Percepção</dt>
+				<dd>{ ui.Quantity(weather.Perception) }</dd>
+			}
+			if weather.NoRangedAttack {
+				<dt>Ataque à distância</dt>
+				<dd>Impossível</dd>
+			} else if weather.RangedAttack != 0 {
+				<dt>Ataque à distância</dt>
+				<dd>{ ui.Quantity(weather.RangedAttack) }</dd>
+			}
+		</dl>
+	}
+	<ul>
+		for _, effect := range weather.Effects {
+			<li>{ effect }.</li>
+		}
+	</ul>
+}
+
+// temperatureCard são as duas faixas de calor e frio. O mestre diz quantos testes já foram feitos, e o cartão responde a CD
+// do próximo.
+templ temperatureCard(tables book.GMTables, v improvView) {
+	<section aria-label="Calor e frio" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Calor e frio"), nil, tableCitation("", book.WeatherPage, "Calor e Frio", v)) {
+			<div class="ds-improv-count">
+				@ds.TextField(ds.Field{ID: "improv-temperature-tests", Label: "Testes já feitos", Type: "number", Value: ui.Int(v.TemperatureTests)}, templ.Attributes{
+					"min": "0", "max": ui.Int(temperatureTestsMax), "inputmode": "numeric", "data-bind:temperature_tests": true,
+					"data-on:input__debounce.300ms": "@get('/mestre/improviso')",
+				})
+			</div>
+			<div class="ds-improv-answer" aria-live="polite">
+				<b>{ "CD " + ui.Int(v.TemperatureDC) }</b>
+				<p>Fortitude, no próximo teste.</p>
+			</div>
+			@consultTable("Temperatura", "Fortitude") {
+				for _, temperature := range tables.Temperatures {
+					<tr>
+						<th scope="row">
+							{ temperature.Name }
+							<small>{ fmt.Sprintf("Acima de %d °C ou abaixo de %s °C.", temperature.Above, ui.Quantity(temperature.Below)) }</small>
+						</th>
+						<td>{ temperature.TestEvery }</td>
+					</tr>
+				}
+			}
+			<p class="ds-row-meta">A CD sobe 1 por teste anterior. Quem falha sofre 1d6 de dano de fogo ou frio, que só se cura depois de sair desse clima.</p>
+		}
+	</section>
 }
 
 // searchConsequenceCard é a Tabela 6-7: o mestre diz os sucessos, e o app rola só o que eles renderam.
@@ -144,8 +220,8 @@ templ npcTiersCard(tables book.GMTables, v improvView) {
 							{ tier.Name }
 							<small>{ tier.Examples }</small>
 						</th>
-						<td>{ withSign(tier.StrongSkill) }</td>
-						<td>{ withSign(tier.WeakSkill) }</td>
+						<td>{ book.WithSign(tier.StrongSkill) }</td>
+						<td>{ book.WithSign(tier.WeakSkill) }</td>
 					</tr>
 				}
 			}

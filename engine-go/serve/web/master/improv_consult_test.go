@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 )
 
 // A Tabela 6-7 (p279) diz o que cada número de sucessos rende: nenhum sucesso é um castigo, um não é nada, dois são uma
@@ -84,7 +83,7 @@ func TestTheForcedMarchSaysTheFirstDaysTests(t *testing.T) {
 		{27, "Fortitude a cada hora: CD 15 na 1ª, e +1 por teste até CD 17 na 3ª. Quem falha perde 1d6 PV."},
 		{200, "Fortitude a cada hora: CD 15 na 1ª, e +1 por teste até CD 22 na 8ª. Quem falha perde 1d6 PV."},
 	} {
-		v := loadImprov(improvView{TravelSpeed: 9, TravelDistance: c.distance, TravelUnder: engine.TravelConditions{ForcedMarch: true}})
+		v := loadImprov(improvView{TravelSpeed: 9, TravelDistance: c.distance, ForcedMarch: true})
 		if v.March != c.want {
 			t.Errorf("%g km em marcha: %q, quero %q", c.distance, v.March, c.want)
 		}
