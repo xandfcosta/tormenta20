@@ -13,6 +13,18 @@ test.use({ storageState: '.auth/user.json', viewport: { width: 1440, height: 900
 
 const imageOf = (page: Page, name: string) => page.locator(`.board-token[aria-label^="${name}"] img`).first()
 
+// O `scene.js` chega depois do resto de propósito: é a carga lenta, em que o filtro rodava antes da função que ele chama e
+// morria até recarregar.
+test('a busca da Biblioteca filtra mesmo quando o script da cena demora a chegar', async ({ page, table }) => {
+  await page.route(/\/static\/scene\.js/, async (route) => {
+    await new Promise((arrives) => setTimeout(arrives, 400))
+    await route.continue()
+  })
+  await page.goto(`${table}/biblioteca`)
+  await page.getByRole('searchbox', { name: 'Buscar imagem' }).fill('xyz')
+  await expect(page.getByText('Nenhuma imagem com este nome.').filter({ visible: true })).toHaveCount(1)
+})
+
 test('achar uma imagem pronta sem o acento e pelo grupo, arrastá-la ao mapa e trocar a imagem da peça', async ({ page, table }) => {
   await setTheTable(page, table)
   await page.getByRole('button', { name: 'Biblioteca', exact: true }).click()
