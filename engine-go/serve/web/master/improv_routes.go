@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"t20engine/domain/engine"
 	"t20engine/serve/web/ui"
 
 	"github.com/go-chi/chi/v5"
@@ -113,6 +114,9 @@ func improvFromRequest(r *http.Request) improvView {
 		Reward    []roll     `json:"reward_rolls"`
 		Successes *int       `json:"search_successes"`
 		Rooms     *int       `json:"rooms"`
+		Terrain   bool       `json:"travel_difficult_terrain"`
+		Weather   bool       `json:"travel_bad_weather"`
+		March     bool       `json:"travel_forced_march"`
 		Speed     *float64   `json:"travel_speed"`
 		Distance  *float64   `json:"travel_distance"`
 	}{}
@@ -121,6 +125,7 @@ func improvFromRequest(r *http.Request) improvView {
 		return v
 	}
 	v.Group, v.Rolls, v.Reward = signals.Group, signals.Rolls, signals.Reward
+	v.TravelUnder = engine.TravelConditions{DifficultTerrain: signals.Terrain, BadWeather: signals.Weather, ForcedMarch: signals.March}
 	setWhenSent(&v.SearchSuccesses, signals.Successes)
 	setWhenSent(&v.Rooms, signals.Rooms)
 	setWhenSent(&v.TravelSpeed, signals.Speed)

@@ -6063,6 +6063,19 @@
     width: 100%;
     min-width: 0;
   }
+  .ds-improv-trip-switches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    column-gap: 0.75rem;
+    margin-block: 0.25rem;
+  }
+  .ds-improv-trip-switches > .ds-switch {
+    min-height: 2.75rem;
+  }
+  .ds-improv-trip > .ds-improv-march {
+    margin-top: 0.375rem;
+    color: var(--ds-ink);
+  }
   /* A altura é a das duas linhas: o aviso de uma só não pode puxar a tabela para cima enquanto se digita. */
   .ds-improv-trip {
     min-height: 3rem;

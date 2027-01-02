@@ -48,10 +48,14 @@ type improvView struct {
 	// rolagens. Não é histórico, porque a busca se resolve uma vez.
 	SearchSuccesses int
 	Reward          []roll
-	// O deslocamento em metros e a distância em quilômetros, e a duração já escrita.
+	// O deslocamento em metros e a distância em quilômetros, e o que o cartão responde: a duração, a velocidade e os
+	// testes da marcha forçada.
 	TravelSpeed    float64
 	TravelDistance float64
+	TravelUnder    engine.TravelConditions
 	Trip           string
+	Pace           string
+	March          string
 	// A masmorra não é sorteio: é uma conta sobre o número de salas.
 	Rooms   int
 	Size    *book.DungeonSize
@@ -86,7 +90,7 @@ func loadImprov(v improvView) improvView {
 		}
 	}
 	v.OverCeiling = v.Size == nil
-	v.Trip = tripWritten(v.TravelSpeed, v.TravelDistance)
+	v = answerTrip(v)
 	if n, err := engine.PlannedThreats(v.Rooms, dungeon.RoomsPerThreat); err == nil {
 		v.Threats = n
 	}
@@ -230,8 +234,9 @@ func improvSignals(v improvView) string {
 		histories[t.Signal] = listed(v.Rolls.of(t))
 	}
 	return fmt.Sprintf(
-		`{table_rolls: %s, reward_rolls: %s, search_successes: %d, rooms: %d, travel_speed: %s, travel_distance: %s}`,
-		rollsJSON(histories), rollsJSON(listed(v.Reward)), v.SearchSuccesses, v.Rooms, fieldNumber(v.TravelSpeed), fieldNumber(v.TravelDistance))
+		`{table_rolls: %s, reward_rolls: %s, search_successes: %d, rooms: %d, travel_speed: %s, travel_distance: %s, travel_difficult_terrain: %t, travel_bad_weather: %t, travel_forced_march: %t}`,
+		rollsJSON(histories), rollsJSON(listed(v.Reward)), v.SearchSuccesses, v.Rooms, fieldNumber(v.TravelSpeed), fieldNumber(v.TravelDistance),
+		v.TravelUnder.DifficultTerrain, v.TravelUnder.BadWeather, v.TravelUnder.ForcedMarch)
 }
 
 // listed troca a lista nula pela vazia, que no JSON são coisas diferentes: `null` apagaria o sinal.

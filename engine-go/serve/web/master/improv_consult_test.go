@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 )
 
 // A Tabela 6-7 (p279) diz o que cada número de sucessos rende: nenhum sucesso é um castigo, um não é nada, dois são uma
@@ -69,6 +70,27 @@ func TestTheTripIsWrittenTheWayItIsSpoken(t *testing.T) {
 		if trip := loadImprov(v).Trip; trip != "" {
 			t.Errorf("deslocamento %g e distância %g viraram %q", v.TravelSpeed, v.TravelDistance, trip)
 		}
+	}
+}
+
+// A marcha mostra a CD da primeira hora e a da última do primeiro dia. Se ela recomeça no dia seguinte, o livro não diz, e
+// quem decide é o mestre.
+func TestTheForcedMarchSaysTheFirstDaysTests(t *testing.T) {
+	for _, c := range []struct {
+		distance float64
+		want     string
+	}{
+		{5, "Fortitude a cada hora: CD 15 na 1ª. Quem falha perde 1d6 PV."},
+		{27, "Fortitude a cada hora: CD 15 na 1ª, e +1 por teste até CD 17 na 3ª. Quem falha perde 1d6 PV."},
+		{200, "Fortitude a cada hora: CD 15 na 1ª, e +1 por teste até CD 22 na 8ª. Quem falha perde 1d6 PV."},
+	} {
+		v := loadImprov(improvView{TravelSpeed: 9, TravelDistance: c.distance, TravelUnder: engine.TravelConditions{ForcedMarch: true}})
+		if v.March != c.want {
+			t.Errorf("%g km em marcha: %q, quero %q", c.distance, v.March, c.want)
+		}
+	}
+	if calm := loadImprov(improvView{TravelSpeed: 9, TravelDistance: 27}).March; calm != "" {
+		t.Errorf("sem marcha forçada o cartão pede teste: %q", calm)
 	}
 }
 

@@ -30,7 +30,7 @@ func TestTheTripIsCountedInDaysOfEightHours(t *testing.T) {
 		// 35,999 km a 4,5 km por hora arredonda para as 8 horas inteiras, que são um dia e não "8 h".
 		{9, 35.999, TravelTime{Days: 1}},
 	} {
-		got, err := TimeToTravel(c.speed, c.distance)
+		got, err := TimeToTravel(TravelPaceAt(c.speed), c.distance)
 		if err != nil {
 			t.Fatalf("%gkm a %gm: %v", c.distance, c.speed, err)
 		}
@@ -42,8 +42,37 @@ func TestTheTripIsCountedInDaysOfEightHours(t *testing.T) {
 
 func TestATripWithoutSpeedOrDistanceIsRefused(t *testing.T) {
 	for _, c := range [][2]float64{{0, 10}, {-9, 10}, {9, 0}, {9, -1}} {
-		if got, err := TimeToTravel(c[0], c[1]); err == nil {
+		if got, err := TimeToTravel(TravelPaceAt(c[0]), c[1]); err == nil {
 			t.Errorf("deslocamento %g e distância %g deram %+v, e não há viagem", c[0], c[1], got)
+		}
+	}
+}
+
+// Terreno difícil e clima ruim cortam a distância pela metade cada um e se acumulam, e a marcha forçada dobra a distância
+// por hora (p270). O dia continua com oito horas, e por isso muda junto.
+func TestTheGroundTheWeatherAndTheMarchChangeTheDistance(t *testing.T) {
+	for _, c := range []struct {
+		conditions TravelConditions
+		want       TravelPace
+	}{
+		{TravelConditions{}, TravelPace{4.5, 36}},
+		{TravelConditions{DifficultTerrain: true}, TravelPace{2.25, 18}},
+		{TravelConditions{BadWeather: true}, TravelPace{2.25, 18}},
+		{TravelConditions{DifficultTerrain: true, BadWeather: true}, TravelPace{1.125, 9}},
+		{TravelConditions{ForcedMarch: true}, TravelPace{9, 72}},
+		{TravelConditions{DifficultTerrain: true, BadWeather: true, ForcedMarch: true}, TravelPace{2.25, 18}},
+	} {
+		if got := TravelPaceAt(9).Under(c.conditions); got != c.want {
+			t.Errorf("9 m com %+v: %+v, quero %+v", c.conditions, got, c.want)
+		}
+	}
+}
+
+// A CD da marcha é 15, e sobe 1 por teste já feito (p270).
+func TestTheForcedMarchGetsHarderEveryHour(t *testing.T) {
+	for hour, want := range map[int]int{1: 15, 2: 16, 8: 22} {
+		if got := ForcedMarchDC(hour); got != want {
+			t.Errorf("hora %d: CD %d, quero %d", hour, got, want)
 		}
 	}
 }

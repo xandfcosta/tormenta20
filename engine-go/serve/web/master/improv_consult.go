@@ -145,15 +145,26 @@ const (
 	travelDistanceMax = 100_000
 )
 
-// tripWritten é a duração como se fala, ou nada quando falta um dos números.
-func tripWritten(speed, distance float64) string {
-	if speed > travelSpeedMax || distance > travelDistanceMax {
-		return ""
+// answerTrip faz a conta do caminho, e não responde nada quando falta um dos números.
+func answerTrip(v improvView) improvView {
+	if v.TravelSpeed > travelSpeedMax || v.TravelDistance > travelDistanceMax {
+		return v
 	}
-	trip, err := engine.TimeToTravel(speed, distance)
+	pace := engine.TravelPaceAt(v.TravelSpeed).Under(v.TravelUnder)
+	trip, err := engine.TimeToTravel(pace, v.TravelDistance)
 	if err != nil {
-		return ""
+		return v
 	}
+	v.Trip = tripWritten(trip)
+	v.Pace = fmt.Sprintf("%s km por hora, %s km por dia", decimalComma(pace.KmPerHour), decimalComma(pace.KmPerDay))
+	if v.TravelUnder.ForcedMarch {
+		v.March = marchWritten(trip)
+	}
+	return v
+}
+
+// tripWritten é a duração como se fala: "1 dia e 5 h 20 min".
+func tripWritten(trip engine.TravelTime) string {
 	var clock []string
 	if trip.Hours > 0 {
 		clock = append(clock, fmt.Sprintf("%d h", trip.Hours))
@@ -174,10 +185,13 @@ func tripWritten(speed, distance float64) string {
 	return strings.Join(parts, " e ")
 }
 
-// paceWritten é quanto se anda com o deslocamento digitado: "4,5 km por hora, 36 km por dia".
-func paceWritten(speed float64) string {
-	pace := engine.TravelPaceAt(speed)
-	return fmt.Sprintf("%s km por hora, %s km por dia", decimalComma(pace.KmPerHour), decimalComma(pace.KmPerDay))
+// marchWritten são os testes da marcha forçada. Quem passou e quem falhou é da mesa: o cartão só diz a CD e o que se perde.
+func marchWritten(trip engine.TravelTime) string {
+	climbs := ""
+	if hours := trip.ForcedMarchHours(); hours > 1 {
+		climbs = fmt.Sprintf(", e +1 por teste até CD %d na %dª", engine.ForcedMarchDC(hours), hours)
+	}
+	return fmt.Sprintf("Fortitude a cada hora: CD %d na 1ª%s. Quem falha perde 1d6 PV.", engine.ForcedMarchDC(1), climbs)
 }
 
 // decimalComma é o número como o livro o escreve, com até duas casas: 2,25.
