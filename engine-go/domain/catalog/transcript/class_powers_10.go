@@ -239,7 +239,10 @@ var classPowersPart10 = []ClassPower{
 		},
 	},
 	{
-		ID:            "class.cavaleiro.titulo",
+		ID: "class.cavaleiro.titulo",
+		Modeled: []string{
+			"o parceiro veterano do tipo escolhido, até o fim da aventura, ou os 20 TO por nível, que o Receber soma ao dinheiro",
+		},
 		ClassName:     "Cavaleiro",
 		Name:          "Título",
 		Description:   "Adquire título de nobreza. Define benefícios com mestre. Recebe 20 TO/nível ou parceiro veterano.",

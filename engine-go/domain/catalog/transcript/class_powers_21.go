@@ -297,6 +297,7 @@ var classPowersPart21 = []ClassPower{
 	},
 	{
 		ID:          "poder.esquiva-sobrenatural",
+		Modeled:     []string{"a imunidade a surpreendido: a ficha a escreve e recusa a condição"},
 		Name:        "Esquiva Sobrenatural",
 		Description: "Instintos apurados — nunca fica surpreendido.",
 		BookPage:    42,
@@ -333,7 +334,10 @@ var classPowersPart21 = []ClassPower{
 		},
 	},
 	{
-		ID:          "poder.autoridade-feudal",
+		ID: "poder.autoridade-feudal",
+		Modeled: []string{
+			"o parceiro iniciante do tipo escolhido, até o fim da aventura, depois do Usar, e os 2 PM",
+		},
 		Name:        "Autoridade Feudal",
 		Description: "Onde sua posição tem influência (a critério do mestre), gasta uma hora e 2 PM para conclamar o povo: ele conta como um parceiro iniciante de um tipo a sua escolha, aprovado pelo mestre, que o acompanha até o fim da aventura.",
 		BookPage:    54,

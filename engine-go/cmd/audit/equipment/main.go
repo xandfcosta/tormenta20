@@ -1,7 +1,7 @@
 // Command equipment confere o EQUIPAMENTO do app contra o livro, item por item
 // (ALE-393).
 //
-// Rodar é ATO DELIBERADO, como o `genoracle` e os auditores irmãos: a
+// Corrigir é ATO DELIBERADO, como o `genoracle` e os auditores irmãos: a
 // ferramenta PROPÕE, o diff se revisa contra o PDF, e é a revisão que decide.
 // Ela não escreve.
 //
@@ -155,12 +155,16 @@ func main() {
 	for _, auditor := range auditors {
 		fmt.Printf("    %-16s %d\n", auditor, len(elsewhere[auditor]))
 	}
-	if orphans := elsewhere["nenhum"]; len(orphans) > 0 {
+	orphans := elsewhere["nenhum"]
+	if len(orphans) > 0 {
 		sort.Strings(orphans)
 		fmt.Println("\nDE AUDITOR NENHUM:")
 		for _, n := range orphans {
 			fmt.Printf("    %s\n", n)
 		}
+	}
+	if len(divergent) > 0 || len(unseen) > 0 || len(orphans) > 0 {
+		os.Exit(1)
 	}
 }
 
