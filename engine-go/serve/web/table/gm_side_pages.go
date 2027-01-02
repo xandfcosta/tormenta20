@@ -197,7 +197,7 @@ func (s Scene) handleSidePage(m gmModule) http.HandlerFunc {
 			Scripts: []string{s.deps.Asset("table.js")},
 		}
 		if m.Page.Regions != nil {
-			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
+			p.Init = ui.LiveStream(streamOfPage(view))
 		}
 		s.deps.WritePage(w, r, http.StatusOK, p, m.Page.Document(s, r, view))
 	}
