@@ -234,17 +234,18 @@ go run ./cmd/audit/bestiary --aplicar  # escreve as correções
 `cmd/audit/<nome>`; o livro (gitignorado) se acha por `T20_BOOK_PDF`, por um
 `t20-book.pdf` subindo do diretório ou o do checkout principal numa worktree. A
 leitura mora em `infra/bookpdf`, com `\s`/`\w` Unicode (`IsPySpace`) por causa
-do espaço não separável. Rodar é **ato deliberado**, como o `genoracle`: a
-ferramenta PROPÕE e o diff revisado contra o livro decide. **Mexeu num catálogo?
-rode o auditor dele.** É um por seção do sumário, e o que os distingue é a
+do espaço não separável. O **portão local roda todos**, pelo
+`engine-go/scripts/audit-catalog.sh`, e reprova se um reprovar ou se o livro não
+for achado; a CI, que não tem o PDF, roda só o `coverage`. Enquanto mexe num
+catálogo, rode só o auditor dele. A correção continua sendo **ato deliberado**: a
+ferramenta PROPÕE, e o diff revisado contra o livro decide. É um por seção do sumário, e o que os distingue é a
 ÂNCORA — os campos que ligam um pedaço do livro a um verbete:
 
 **Qual auditor mede cada ITEM** se decide num lugar só, o `auditscope.Of`
 (`cmd/internal/auditscope`): a página do capítulo 3 primeiro, e no capítulo 8 o
 tipo do verbete. Os auditores que escolhem pelo catálogo selecionam por ele, e o
 `TestEveryCatalogItemHasTheAuditorThatMeasuresIt` — que roda na suíte, SEM o PDF —
-reprova o item que auditor nenhum alcança, pelo nome. O auditor só roda à mão; o
-órfão não espera alguém rodá-lo.
+reprova o item que auditor nenhum alcança, pelo nome, também na CI.
 
 | auditor | catálogo | âncora |
 |---|---|---|
@@ -274,7 +275,7 @@ reprova o item que auditor nenhum alcança, pelo nome. O auditor só roda à mã
 contra o MOTOR — quanto vira número, gesto ou nota do mestre. O balde é
 DECLARADO (`modeled`/`unmodeled`), a nota cita a issue da fatia que a resolve,
 `--destino` agrupa por ela, e verbete sem efeito nem `unmodeled` reprova (sem
-guarda em Go, por decisão do dono). No poder de classe, o que conta como efeito é
+guarda em Go, por decisão do dono: quem cobra é o portão). No poder de classe, o que conta como efeito é
 o `ClassPower.HasEngineEffect`, ao lado do tipo: o modificador e os campos que o
 motor lê sem modificador. Essa lista TEM guarda — o
 `TestEveryClassPowerFieldSaysWhetherItIsAnEngineEffect` obriga campo novo do tipo
@@ -287,6 +288,10 @@ citados em comentário de teste que sumiram — candidatos, não veredito.
 
 ### O que vale para todo auditor
 
+- **Divergência sai com código diferente de zero.** Auditor que imprime a falha e
+  termina com sucesso aprova qualquer coisa no portão. Auditor novo prova isso com
+  um valor trocado de propósito no catálogo. O verbete que SOME não é dele: é do
+  `TestNoUidEverChanges`.
 - **A âncora é o trabalho; o resto é regex.** Só bloco contíguo e completo cujas
   âncoras batam com o catálogo; o que não se liga REPROVA com nome.
 - **Coordenada, nunca `pdftotext -layout`**, que junta colunas vizinhas. Quando

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Roda aqui o que o `.github/workflows/ci.yml` confere, mais o `vet` e o `gofmt` do guia.
+# Roda aqui o que o `.github/workflows/ci.yml` confere, mais o `vet` e o `gofmt` do guia e os auditores que leem o livro.
 #
 #   pnpm ci:local              # tudo, com o e2e
 #   pnpm ci:local --sem-e2e    # para iterar
@@ -110,6 +110,8 @@ run_step "links dos .md" node scripts/check-md-links.mjs
 run_step "go vet" bash -c 'cd engine-go && go vet ./...'
 run_step "deadcode" ./engine-go/scripts/deadcode.sh
 run_step "sem uso" ./engine-go/scripts/unused.sh
+# Os auditores leem o PDF do livro, que a CI não tem: lá roda só o `coverage`.
+run_step "catálogo contra o livro" ./engine-go/scripts/audit-catalog.sh
 run_step "go test" bash -c 'cd engine-go && go test -count=1 ./...'
 run_step "build" bash -c "cd engine-go && go build -o '$LOGS/t20-api' ./cmd/api"
 run_step "typecheck das ilhas" bash -c 'cd engine-go && ./node_modules/.bin/tsc --noEmit -p tsconfig.json'
