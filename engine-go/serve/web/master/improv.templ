@@ -169,7 +169,7 @@ templ rollingTable(t improvTable, v improvView) {
 templ dungeonPlanner(v improvView) {
 	<section aria-label="Esqueleto da masmorra" class="ds-improv-table">
 		@ds.EntryCard(ds.EntryName("Esqueleto"), nil, tableCitation("", book.DungeonSizesPage, "Tamanho", v)) {
-			<div class="ds-improv-rooms">
+			<div class="ds-improv-count">
 				@ds.TextField(ds.Field{ID: "improv-rooms", Label: "Salas", Type: "number", Value: ui.Int(v.Rooms)}, templ.Attributes{
 					"min": ui.Int(roomsMin), "max": ui.Int(roomsMax), "inputmode": "numeric", "data-bind:rooms": true,
 					"data-on:input__debounce.300ms": "@get('/mestre/improviso')",

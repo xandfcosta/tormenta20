@@ -6011,7 +6011,7 @@
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
-  .ds-improv-rooms {
+  .ds-improv-count {
     max-width: 8rem;
   }
   /* A TABELA DO LIVRO num cartão: a primeira coluna nomeia a linha, e as outras são números, alinhados à direita para se
@@ -6072,21 +6072,21 @@
   .ds-improv-trip-switches > .ds-switch {
     min-height: 2.75rem;
   }
-  .ds-improv-trip > .ds-improv-march {
+  .ds-improv-answer > .ds-improv-march {
     margin-top: 0.375rem;
     color: var(--ds-ink);
   }
   /* A altura é a das duas linhas: o aviso de uma só não pode puxar a tabela para cima enquanto se digita. */
-  .ds-improv-trip {
+  .ds-improv-answer {
     min-height: 3rem;
     color: var(--ds-ink-2);
     font-size: var(--ds-t-sm);
   }
-  .ds-improv-trip > b {
+  .ds-improv-answer > b {
     color: var(--ds-ink);
     font-size: var(--ds-t-lg);
   }
-  .ds-improv-trip > p {
+  .ds-improv-answer > p {
     margin: 0;
   }
   .ds-improv-weathers {

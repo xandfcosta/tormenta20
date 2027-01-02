@@ -184,3 +184,16 @@ func TestTheChosenWeatherSaysItsEffectsAndStaysChosen(t *testing.T) {
 		t.Error("o tornado não mexe na Percepção, e o cartão mostra a linha dela")
 	}
 }
+
+// O mestre diz quantos testes de calor e frio já foram feitos, e o cartão responde a CD do próximo (p267): 15, e +1 por
+// teste anterior. Um número que ninguém quis digitar volta ao começo.
+func TestTheHeatAndColdCardSaysTheNextDC(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+	for tests, want := range map[string]string{"0": "CD 15", "3": "CD 18", "-4": "CD 15", "5000": "CD 15"} {
+		body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias", `{"temperature_tests":`+tests+`}`).Body.String()
+		if !strings.Contains(body, "<b>"+want+"</b>") {
+			t.Errorf("com %s testes feitos, a resposta não diz %q", tests, want)
+		}
+	}
+}

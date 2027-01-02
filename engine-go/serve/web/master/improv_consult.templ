@@ -58,7 +58,7 @@ templ travelCard(tables book.GMTables, v improvView) {
 				@travelSwitch("Clima ruim", "travel_bad_weather", v.BadWeather)
 				@travelSwitch("Marcha forçada", "travel_forced_march", v.ForcedMarch)
 			</div>
-			<div class="ds-improv-trip" aria-live="polite">
+			<div class="ds-improv-answer" aria-live="polite">
 				if v.Trip == "" {
 					<p>Digite o deslocamento e a distância.</p>
 				} else {
@@ -140,10 +140,21 @@ templ weatherEffects(weather book.Weather) {
 	</ul>
 }
 
-// temperatureCard são as duas faixas de calor e frio. Quantos testes já foram feitos é o mestre quem conta.
+// temperatureCard são as duas faixas de calor e frio. O mestre diz quantos testes já foram feitos, e o cartão responde a CD
+// do próximo.
 templ temperatureCard(tables book.GMTables, v improvView) {
 	<section aria-label="Calor e frio" class="ds-improv-table">
 		@ds.EntryCard(ds.EntryName("Calor e frio"), nil, tableCitation("", book.WeatherPage, "Calor e Frio", v)) {
+			<div class="ds-improv-count">
+				@ds.TextField(ds.Field{ID: "improv-temperature-tests", Label: "Testes já feitos", Type: "number", Value: ui.Int(v.TemperatureTests)}, templ.Attributes{
+					"min": "0", "max": ui.Int(temperatureTestsMax), "inputmode": "numeric", "data-bind:temperature_tests": true,
+					"data-on:input__debounce.300ms": "@get('/mestre/improviso')",
+				})
+			</div>
+			<div class="ds-improv-answer" aria-live="polite">
+				<b>{ "CD " + ui.Int(v.TemperatureDC) }</b>
+				<p>Fortitude, no próximo teste.</p>
+			</div>
 			@consultTable("Temperatura", "Fortitude") {
 				for _, temperature := range tables.Temperatures {
 					<tr>
@@ -155,7 +166,7 @@ templ temperatureCard(tables book.GMTables, v improvView) {
 					</tr>
 				}
 			}
-			<p class="ds-row-meta">CD 15, e +1 por teste anterior. Quem falha sofre 1d6 de dano de fogo ou frio, que só se cura depois de sair desse clima.</p>
+			<p class="ds-row-meta">A CD sobe 1 por teste anterior. Quem falha sofre 1d6 de dano de fogo ou frio, que só se cura depois de sair desse clima.</p>
 		}
 	</section>
 }

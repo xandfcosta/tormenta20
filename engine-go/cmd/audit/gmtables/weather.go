@@ -7,6 +7,7 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/catalog/transcript"
+	"t20engine/domain/engine"
 	"t20engine/infra/bookpdf"
 )
 
@@ -97,6 +98,7 @@ func weatherParagraph(text, name string) string {
 }
 
 func auditTemperatures(text string) int {
+	says(text, "Calor e frio", fmt.Sprintf("CD %d +1 por teste anterior", engine.TemperatureDC(0)))
 	temperatures := transcript.GMTables.Temperatures
 	for _, t := range temperatures {
 		for _, phrase := range []string{fmt.Sprintf("acima de %dº C", t.Above), fmt.Sprintf("abaixo de –%dº C", -t.Below), t.TestEvery} {

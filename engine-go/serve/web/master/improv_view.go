@@ -62,6 +62,9 @@ type improvView struct {
 	March            string  `json:"-"`
 	// Weather é o clima que o mestre escolheu, e vazio antes da escolha.
 	Weather string `json:"weather"`
+	// TemperatureTests é quantos testes de calor e frio já foram feitos, e TemperatureDC a CD do próximo.
+	TemperatureTests int `json:"temperature_tests"`
+	TemperatureDC    int `json:"-"`
 	// A masmorra não é sorteio: é uma conta sobre o número de salas.
 	Rooms   int               `json:"rooms"`
 	Size    *book.DungeonSize `json:"-"`
@@ -76,6 +79,8 @@ const (
 	roomsMin     = 1
 	roomsMax     = 200
 	roomsDefault = 6
+	// O teto só barra o número que ninguém quis digitar.
+	temperatureTestsMax = 1000
 )
 
 // freshImprov é a cena de quem ainda não rolou nem digitou nada.
@@ -97,6 +102,8 @@ func loadImprov(v improvView) improvView {
 	}
 	v.OverCeiling = v.Size == nil
 	v = answerTrip(v)
+	v.TemperatureTests = clamp(v.TemperatureTests, 0, temperatureTestsMax, 0)
+	v.TemperatureDC = engine.TemperatureDC(v.TemperatureTests)
 	if n, err := engine.PlannedThreats(v.Rooms, dungeon.RoomsPerThreat); err == nil {
 		v.Threats = n
 	}
