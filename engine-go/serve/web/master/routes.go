@@ -50,5 +50,6 @@ func Routes(r chi.Router, s Scene) {
 	})
 	r.Post("/mestre/improviso/{tabela}", s.handleImprovRoll)
 	r.Post("/mestre/improviso/{tabela}/limpar", s.handleImprovClear)
+	r.Post("/mestre/improviso/recompensa/{sucessos}", s.handleSearchConsequence)
 	s.entryRoutes(r)
 }

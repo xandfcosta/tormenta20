@@ -1,0 +1,143 @@
+package master
+
+import (
+	"fmt"
+	"t20engine/domain/book"
+	"t20engine/domain/engine"
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
+
+// OS CARTÕES QUE SE CONSULTA, sem dado: as portas, a viagem e os NPCs; e o da busca, em que o mestre diz os sucessos.
+
+// consultTable é uma tabela do livro: a primeira coluna nomeia a linha, e as outras são números à direita.
+templ consultTable(heads ...string) {
+	<table class="ds-book-table">
+		<thead>
+			<tr>
+				for _, head := range heads {
+					<th scope="col">{ head }</th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			{ children... }
+		</tbody>
+	</table>
+}
+
+// doorsCard é a Tabela 6-3. A CD é informação: quem diz se o encontrão abriu a porta é o mestre.
+templ doorsCard(tables book.GMTables, v improvView) {
+	<section aria-label="Portas" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Portas"), nil, tableCitation("Tabela 6-3", book.DoorsPage, "Tabela 6-3", v)) {
+			@consultTable("Porta", "RD", "PV", "CD") {
+				for _, door := range tables.Doors {
+					<tr>
+						<th scope="row">{ door.Name }</th>
+						<td>{ ui.Int(door.DamageReduction) }</td>
+						<td>{ ui.Int(door.HitPoints) }</td>
+						<td>{ ui.Int(door.BreakDC) }</td>
+					</tr>
+				}
+			}
+			<p class="ds-row-meta">Abrir no tranco: ação padrão e teste de Força contra a CD. Falha por 5 ou mais: 1d6 de impacto.</p>
+		}
+	</section>
+}
+
+// travelCard é a Tabela 6-4 com a conta do caminho em cima. A linha do deslocamento digitado fica marcada.
+templ travelCard(tables book.GMTables, v improvView) {
+	<section aria-label="Viagem" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Viagem"), nil, tableCitation("Tabela 6-4", book.TravelPage, "Tabela 6-4", v)) {
+			<div class="ds-improv-trip-fields">
+				@travelField("improv-travel-speed", "Deslocamento (m)", "travel_speed", v.TravelSpeed, "1.5")
+				@travelField("improv-travel-distance", "Distância (km)", "travel_distance", v.TravelDistance, "1")
+			</div>
+			<div class="ds-improv-trip" aria-live="polite">
+				if v.Trip == "" {
+					<p>Digite o deslocamento e a distância.</p>
+				} else {
+					<b>{ v.Trip }</b>
+					<p>{ paceWritten(v.TravelSpeed) }</p>
+				}
+			</div>
+			@consultTable("Deslocamento", "por hora", "por dia") {
+				for _, speed := range tables.TravelSpeeds {
+					{{ pace := engine.TravelPaceAt(speed) }}
+					<tr data-current?={ speed == v.TravelSpeed }>
+						<th scope="row">{ decimalComma(speed) + " m" }</th>
+						<td>{ decimalComma(pace.KmPerHour) + " km" }</td>
+						<td>{ decimalComma(pace.KmPerDay) + " km" }</td>
+					</tr>
+				}
+			}
+			<p class="ds-row-meta">Vale o deslocamento do membro mais lento do grupo. Um dia de viagem são 8 horas.</p>
+		}
+	</section>
+}
+
+templ travelField(id, label, signal string, value float64, step string) {
+	@ds.TextField(ds.Field{ID: id, Label: label, Type: "number", Value: fieldNumber(value)}, templ.Attributes{
+		"min": "0", "step": step, "inputmode": "decimal", "data-bind:" + signal: true,
+		"data-on:input__debounce.300ms": "@get('/mestre/improviso')",
+	})
+}
+
+// searchConsequenceCard é a Tabela 6-7: o mestre diz os sucessos, e o app rola só o que eles renderam.
+templ searchConsequenceCard(tables book.GMTables, v improvView) {
+	<section aria-label="Consequência da busca" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Consequência da busca"), nil, tableCitation("Tabela 6-7", book.SearchConsequencesPage, "Tabela 6-7", v)) {
+			<p class="ds-row-meta" id="improv-successes">Quantos dos três testes tiveram sucesso?</p>
+			<div class="ds-improv-successes" role="group" aria-labelledby="improv-successes">
+				for _, outcome := range tables.SearchOutcomes {
+					@ds.Button(ds.ButtonSecondary, templ.Attributes{
+						"type": "button", "aria-pressed": ui.AriaBool(outcome.Successes == v.SearchSuccesses),
+						"data-on:click": fmt.Sprintf("@post('/mestre/improviso/recompensa/%d')", outcome.Successes),
+					}) {
+						<b>{ successesLabel(outcome) }</b>
+						<span>{ consequenceLabel(outcome) }</span>
+					}
+				}
+			</div>
+			<div class="ds-improv-given" aria-live="polite">
+				for _, given := range v.Reward {
+					<div class="ds-improv-last">
+						<b>{ ui.Int(given.Roll) }</b>
+						<p>{ given.Text }</p>
+						<p class="ds-improv-detail">{ given.Detail }</p>
+					</div>
+				}
+				if len(v.Reward) == 0 {
+					<p class="ds-row-meta">
+						if v.SearchSuccesses == noSearchYet {
+							Nada rolado ainda.
+						} else {
+							Sem recompensa e sem castigo.
+						}
+					</p>
+				}
+			</div>
+		}
+	</section>
+}
+
+// npcTiersCard é a Tabela 6-1.
+templ npcTiersCard(tables book.GMTables, v improvView) {
+	<section aria-label="Perícias de um NPC" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Perícias de um NPC"), nil, tableCitation("Tabela 6-1", book.NPCTiersPage, "Tabela 6-1", v)) {
+			@consultTable("Patamar", "Forte", "Fraca") {
+				for _, tier := range tables.NPCTiers {
+					<tr>
+						<th scope="row">
+							{ tier.Name }
+							<small>{ tier.Examples }</small>
+						</th>
+						<td>{ withSign(tier.StrongSkill) }</td>
+						<td>{ withSign(tier.WeakSkill) }</td>
+					</tr>
+				}
+			}
+			<p class="ds-row-meta">Forte nas perícias do ofício dele, fraca nas outras.</p>
+		}
+	</section>
+}
