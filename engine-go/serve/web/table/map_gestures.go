@@ -89,7 +89,7 @@ const opensMapCard = "$map_card = !$map_card; $map_note = ''; $command_error = '
 
 // measuresTheScale guarda a escala da cena num sinal: a mesa infinita a muda sem passar pelos sinais, e avisa pelo
 // `desk-zoomed`.
-const measuresTheScale = "$map_scale = " + sceneScale
+const measuresTheScale = "$map_scale = window.cena.sceneScale()"
 
 // shownMapWidth é a largura do mapa na TELA, pela qual o navegador escolhe a versão da imagem.
 const shownMapWidth = "`${Math.ceil($map_width * $square * $map_scale)}px`"

@@ -11,10 +11,18 @@ type ScreenPoint = { clientX: number; clientY: number }
 /** Longe do que se vê, o ponto da tela passa do horizonte e não tem chão. O arrasto que sai da cena para aqui. */
 const HORIZON = 0.15
 
+const theScene = () => document.querySelector('.board-scene') as HTMLElement
+
+/** Quanto a cena está encolhida ou ampliada na tela: 1 no lugar de sempre, e outro valor com a mesa infinita fora de 100%. */
+export function sceneScale(): number {
+  const scene = theScene()
+  return scene.getBoundingClientRect().width / scene.offsetWidth || 1
+}
+
 function measured() {
-  const scene = document.querySelector('.board-scene') as HTMLElement
+  const scene = theScene()
   const box = scene.getBoundingClientRect()
-  const scale = box.width / scene.offsetWidth || 1
+  const scale = sceneScale()
   const written = getComputedStyle(scene.querySelector('.board-floor') as Element).transform
   return {
     scene,
@@ -28,15 +36,28 @@ function measured() {
   }
 }
 
+/**
+ * Quem chama lê o x e o y em duas expressões, e medir a cena obriga o navegador a refazer o estilo: o mesmo evento se mede uma
+ * vez só.
+ */
+function oncePerEvent<Pointed extends object>(measure: (event: Pointed) => Point): (event: Pointed) => Point {
+  const known = new WeakMap<Pointed, Point>()
+  return (event) => {
+    const point = known.get(event) ?? measure(event)
+    known.set(event, point)
+    return point
+  }
+}
+
 /** @example floorAt(evt).x + $viewport_x // o ponto do mapa debaixo do dedo */
-export function floorAt({ clientX, clientY }: ScreenPoint): Point {
+export const floorAt = oncePerEvent(({ clientX, clientY }: ScreenPoint): Point => {
   const { scale, left, top, midX, midY, tilt } = measured()
   const [x, y] = [(clientX - left) / scale, (clientY - top) / scale]
   if (!tilt) return { x, y }
   const down = y - midY
   const floorY = down / Math.max(HORIZON, tilt.m22 - tilt.m24 * down)
   return { x: midX + (x - midX) * (1 + tilt.m24 * floorY), y: midY + floorY }
-}
+})
 
 /** O caminho de volta: onde na tela está um ponto do chão. */
 export function screenAt({ x, y }: Point): { left: number; top: number } {
@@ -62,14 +83,14 @@ export function takesToken(event: PointerEvent): void {
  * Quanto a peça andou no chão. Conta do PÉ dela, e não do dedo: quem pega o papel pela cabeça tem debaixo do dedo um chão mais
  * longe, e a peça correria na frente.
  */
-export function draggedBy(event: PointerEvent): Point {
+export const draggedBy = oncePerEvent((event: PointerEvent): Point => {
   const start = floorAt(held.foot)
   const now = floorAt({
     clientX: held.foot.clientX + event.clientX - held.from.clientX,
     clientY: held.foot.clientY + event.clientY - held.from.clientY,
   })
   return { x: now.x - start.x, y: now.y - start.y }
-}
+})
 
 /** Quanto a vista tem de andar para o que recebeu o foco aparecer inteiro; zero no que já aparece. */
 export function outOfView(event: FocusEvent): Point {
@@ -88,7 +109,7 @@ const overflow = (from: number, to: number, start: number, end: number) => Math.
 
 /**
  * Na vista inclinada a conta é do chão, e não da tela: o que ficou atrás de quem olha não tem lugar na tela. Perto de quem olha
- * o chão visível é mais estreito que a cena, e é essa a margem dos lados.
+ * o chão visível é mais estreito que a cena, e é o canto de baixo dela que dá a margem dos lados.
  */
 function outOfTiltedView(scene: HTMLElement, target: HTMLElement): Point {
   const piece = target.closest<HTMLElement>('.board-token, .board-marker')
@@ -96,6 +117,7 @@ function outOfTiltedView(scene: HTMLElement, target: HTMLElement): Point {
   const read = (name: string) => Number.parseFloat(getComputedStyle(piece).getPropertyValue(name)) || 0
   const square = read('--quadrado')
   const [left, top, side] = [read('--col') * square - read('--vista-x'), read('--lin') * square - read('--vista-y'), read('--pegada') * square]
-  const edge = scene.clientWidth * 0.12
+  const box = scene.getBoundingClientRect()
+  const edge = floorAt({ clientX: box.left, clientY: box.bottom }).x
   return { x: overflow(left, left + side, edge, scene.clientWidth - edge), y: overflow(top, top + side, 0, scene.clientHeight) }
 }

@@ -261,7 +261,7 @@ módulo é uma **superfície do mestre** (`gm_surfaces.templ`), e a ilha fica qu
   primeiro arranjo a fixa. Andar e mudar o zoom não contam como arrumar.
 - **O tabuleiro vive numa caixa em ESCALA.** O `clientX` e o
   `getBoundingClientRect` medem a TELA; a casa e a vista medem o MAPA. Toda conta
-  que passa de um para o outro divide pelo `sceneScale` (`viewport.go`). O `board-scaled.spec.ts` prova com a mesa
+  que passa de um para o outro divide pelo `sceneScale` (`lib/board-tilt.ts`). O `board-scaled.spec.ts` prova com a mesa
   afastada.
 - **Ponteiro no mapa se lê pelo `floorAt`** (`lib/board-tilt.ts`), nunca pelo `offsetX` nem por uma
   conta de `clientX`: na vista 2,5D o ponto da tela cai noutra casa, e a conta plana erra sem avisar.

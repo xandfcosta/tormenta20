@@ -91,13 +91,6 @@ func planPoint(pixelX, pixelY string) (x, y string) {
 // ViewTool é o valor do sinal quando o arrasto move a JANELA.
 const ViewTool = "vista"
 
-// sceneScale é quanto a CENA está encolhida ou ampliada na tela: 1 no lugar de sempre, e outro valor quando a mesa
-// infinita do mestre está fora de 100%.
-//
-// O `clientX` do ponteiro e o `getBoundingClientRect` medem a TELA; o `$square` e a janela medem o MAPA. Toda conta
-// que passa de um para o outro divide por ela, e o ponteiro já vem dividido do `floorAt`.
-const sceneScale = "(((cena) => cena.getBoundingClientRect().width / cena.offsetWidth)(document.getElementById('" + sceneId + "')) || 1)"
-
 // pegaAVista guarda o ponto do CHÃO que o dedo pegou, e é ele que o `followsView` mantém debaixo do dedo.
 const pegaAVista = "$dragging_viewport = true; $viewport_start_x = " + pointedX + " + $viewport_x; " +
 	"$viewport_start_y = " + pointedY + " + $viewport_y; evt.currentTarget.setPointerCapture(evt.pointerId)"

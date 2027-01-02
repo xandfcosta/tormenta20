@@ -1,19 +1,30 @@
 //#region serve/web/assets/src/lib/board-tilt.ts
-var e = .15;
-function t() {
-	let e = document.querySelector(".board-scene"), t = e.getBoundingClientRect(), n = t.width / e.offsetWidth || 1, r = getComputedStyle(e.querySelector(".board-floor")).transform;
+var e = .15, t = () => document.querySelector(".board-scene");
+function n() {
+	let e = t();
+	return e.getBoundingClientRect().width / e.offsetWidth || 1;
+}
+function r() {
+	let e = t(), r = e.getBoundingClientRect(), i = n(), a = getComputedStyle(e.querySelector(".board-floor")).transform;
 	return {
 		scene: e,
-		scale: n,
-		left: t.left + e.clientLeft * n,
-		top: t.top + e.clientTop * n,
+		scale: i,
+		left: r.left + e.clientLeft * i,
+		top: r.top + e.clientTop * i,
 		midX: e.clientWidth / 2,
 		midY: e.clientHeight / 2,
-		tilt: r === "none" ? null : new DOMMatrix(r)
+		tilt: a === "none" ? null : new DOMMatrix(a)
 	};
 }
-function n({ clientX: n, clientY: r }) {
-	let { scale: i, left: a, top: o, midX: s, midY: c, tilt: l } = t(), [u, d] = [(n - a) / i, (r - o) / i];
+function i(e) {
+	let t = /* @__PURE__ */ new WeakMap();
+	return (n) => {
+		let r = t.get(n) ?? e(n);
+		return t.set(n, r), r;
+	};
+}
+var a = i(({ clientX: t, clientY: n }) => {
+	let { scale: i, left: a, top: o, midX: s, midY: c, tilt: l } = r(), [u, d] = [(t - a) / i, (n - o) / i];
 	if (!l) return {
 		x: u,
 		y: d
@@ -23,20 +34,20 @@ function n({ clientX: n, clientY: r }) {
 		x: s + (u - s) * (1 + l.m24 * p),
 		y: c + p
 	};
-}
-function r({ x: e, y: n }) {
-	let { scale: r, left: i, top: a, midX: o, midY: s, tilt: c } = t();
+});
+function o({ x: e, y: t }) {
+	let { scale: n, left: i, top: a, midX: o, midY: s, tilt: c } = r();
 	if (!c) return {
-		left: i + e * r,
-		top: a + n * r
+		left: i + e * n,
+		top: a + t * n
 	};
-	let l = 1 + c.m24 * (n - s);
+	let l = 1 + c.m24 * (t - s);
 	return {
-		left: i + (o + (e - o) / l) * r,
-		top: a + (s + (n - s) * c.m22 / l) * r
+		left: i + (o + (e - o) / l) * n,
+		top: a + (s + (t - s) * c.m22 / l) * n
 	};
 }
-var i = {
+var s = {
 	from: {
 		clientX: 0,
 		clientY: 0
@@ -46,9 +57,9 @@ var i = {
 		clientY: 0
 	}
 };
-function a(e) {
+function c(e) {
 	let t = e.currentTarget.getBoundingClientRect();
-	i = {
+	s = {
 		from: {
 			clientX: e.clientX,
 			clientY: e.clientY
@@ -59,97 +70,100 @@ function a(e) {
 		}
 	};
 }
-function o(e) {
-	let t = n(i.foot), r = n({
-		clientX: i.foot.clientX + e.clientX - i.from.clientX,
-		clientY: i.foot.clientY + e.clientY - i.from.clientY
+var l = i((e) => {
+	let t = a(s.foot), n = a({
+		clientX: s.foot.clientX + e.clientX - s.from.clientX,
+		clientY: s.foot.clientY + e.clientY - s.from.clientY
 	});
 	return {
-		x: r.x - t.x,
-		y: r.y - t.y
+		x: n.x - t.x,
+		y: n.y - t.y
 	};
-}
-function s(e) {
-	let { scene: n, scale: r, tilt: i } = t(), a = e.target;
-	if (i) return l(n, a);
-	let [o, s] = [n.getBoundingClientRect(), a.getBoundingClientRect()];
+});
+function u(e) {
+	let { scene: t, scale: n, tilt: i } = r(), a = e.target;
+	if (i) return f(t, a);
+	let [o, s] = [t.getBoundingClientRect(), a.getBoundingClientRect()];
 	return s.width ? {
-		x: c(s.left, s.right, o.left, o.right) / r,
-		y: c(s.top, s.bottom, o.top, o.bottom) / r
+		x: d(s.left, s.right, o.left, o.right) / n,
+		y: d(s.top, s.bottom, o.top, o.bottom) / n
 	} : {
 		x: 0,
 		y: 0
 	};
 }
-var c = (e, t, n, r) => Math.max(0, t - r) - Math.max(0, n - e);
-function l(e, t) {
+var d = (e, t, n, r) => Math.max(0, t - r) - Math.max(0, n - e);
+function f(e, t) {
 	let n = t.closest(".board-token, .board-marker");
 	if (!n) return {
 		x: 0,
 		y: 0
 	};
-	let r = (e) => Number.parseFloat(getComputedStyle(n).getPropertyValue(e)) || 0, i = r("--quadrado"), [a, o, s] = [
+	let r = (e) => Number.parseFloat(getComputedStyle(n).getPropertyValue(e)) || 0, i = r("--quadrado"), [o, s, c] = [
 		r("--col") * i - r("--vista-x"),
 		r("--lin") * i - r("--vista-y"),
 		r("--pegada") * i
-	], l = e.clientWidth * .12;
+	], l = e.getBoundingClientRect(), u = a({
+		clientX: l.left,
+		clientY: l.bottom
+	}).x;
 	return {
-		x: c(a, a + s, l, e.clientWidth - l),
-		y: c(o, o + s, 0, e.clientHeight)
+		x: d(o, o + c, u, e.clientWidth - u),
+		y: d(s, s + c, 0, e.clientHeight)
 	};
 }
 //#endregion
 //#region serve/web/assets/src/lib/map-drop.ts
-var u = "application/x-t20-creature-", d = "application/x-t20-piece";
-function f() {
+var p = "application/x-t20-creature-", m = "application/x-t20-piece";
+function h() {
 	document.addEventListener("dragstart", (e) => {
 		let t = e.target.closest?.("[data-library-piece]");
 		if (t?.dataset.libraryPiece && e.dataTransfer) {
-			e.dataTransfer.clearData(), e.dataTransfer.setData(d, t.dataset.libraryPiece), e.dataTransfer.effectAllowed = "copy";
+			e.dataTransfer.clearData(), e.dataTransfer.setData(m, t.dataset.libraryPiece), e.dataTransfer.effectAllowed = "copy";
 			return;
 		}
 		let n = e.target.closest?.("[data-creature]");
-		!n?.dataset.creature || !e.dataTransfer || (e.dataTransfer.clearData(), e.dataTransfer.setData(u + (n.dataset.creatureSide ?? "1"), n.dataset.creature), e.dataTransfer.effectAllowed = "copy");
+		!n?.dataset.creature || !e.dataTransfer || (e.dataTransfer.clearData(), e.dataTransfer.setData(p + (n.dataset.creatureSide ?? "1"), n.dataset.creature), e.dataTransfer.effectAllowed = "copy");
 	});
 }
-function p(e, t) {
-	if (m(e)) return 1;
+function g(e, t) {
+	if (_(e)) return 1;
 	if (!t) return null;
-	let n = e.dataTransfer?.types.find((e) => e.startsWith(u));
+	let n = e.dataTransfer?.types.find((e) => e.startsWith(p));
 	return n ? Number(n.slice(27)) : null;
 }
-var m = (e) => e.dataTransfer?.types.includes(d) ?? !1;
-function h(e, t, i) {
-	let a = (e) => Number.parseFloat(t.style.getPropertyValue(e)) || 0, [o, s, c] = [
-		a("--quadrado"),
-		a("--vista-x"),
-		a("--vista-y")
-	], l = n(e), [u, d] = [Math.floor((l.x + s) / o), Math.floor((l.y + c) / o)], f = (e, t) => r({
-		x: (u + e) * o - s,
-		y: (d + t) * o - c
+var _ = (e) => e.dataTransfer?.types.includes(m) ?? !1;
+function v(e, t, n) {
+	let r = (e) => Number.parseFloat(t.style.getPropertyValue(e)) || 0, [i, s, c] = [
+		r("--quadrado"),
+		r("--vista-x"),
+		r("--vista-y")
+	], l = a(e), [u, d] = [Math.floor((l.x + s) / i), Math.floor((l.y + c) / i)], f = (e, t) => o({
+		x: (u + e) * i - s,
+		y: (d + t) * i - c
 	}), [p, m, h] = [
 		f(0, 0),
-		f(0, i),
-		f(i, i)
+		f(0, n),
+		f(n, n)
 	], g = Math.min(p.left, m.left);
 	return {
 		x: u,
 		y: d,
 		left: g,
 		top: p.top,
-		width: Math.max(h.left, f(i, 0).left) - g,
+		width: Math.max(h.left, f(n, 0).left) - g,
 		height: m.top - p.top
 	};
 }
-function g(e, { takesCreatures: t, say: n }) {
+function y(e, { takesCreatures: t, say: n }) {
 	let r = () => e.hidden = !0;
 	document.addEventListener("dragover", (r) => {
-		let i = p(r, t);
+		let i = g(r, t);
 		if (i === null) return;
 		let a = r.target.closest(".board-scene");
-		if (n(a ? m(r) ? "Solte para pôr a peça nesta casa" : "Solte para pôr na fila e nesta casa" : "Leve até o mapa"), e.hidden = a === null, !a) return;
+		if (n(a ? _(r) ? "Solte para pôr a peça nesta casa" : "Solte para pôr na fila e nesta casa" : "Leve até o mapa"), e.hidden = a === null, !a) return;
 		r.preventDefault(), r.dataTransfer && (r.dataTransfer.dropEffect = "copy");
-		let { left: o, top: s, width: c, height: l } = h(r, a, i);
+		let { left: o, top: s, width: c, height: l } = v(r, a, i);
 		Object.assign(e.style, {
 			left: `${o}px`,
 			top: `${s}px`,
@@ -157,10 +171,10 @@ function g(e, { takesCreatures: t, say: n }) {
 			height: `${l}px`
 		});
 	}), document.addEventListener("drop", (e) => {
-		let n = p(e, t), i = e.target.closest(".board-scene");
+		let n = g(e, t), i = e.target.closest(".board-scene");
 		if (r(), n === null || !i) return;
 		e.preventDefault();
-		let { x: a, y: o } = h(e, i, n), s = (e, t) => i.dispatchEvent(new CustomEvent(e, {
+		let { x: a, y: o } = v(e, i, n), s = (e, t) => i.dispatchEvent(new CustomEvent(e, {
 			bubbles: !0,
 			detail: {
 				...t,
@@ -170,15 +184,15 @@ function g(e, { takesCreatures: t, say: n }) {
 				}
 			}
 		}));
-		m(e) ? s("piece-dropped", { piece: JSON.parse(e.dataTransfer?.getData(d) ?? "{}") }) : s("creature-dropped", { creature: e.dataTransfer?.getData(u + n) });
+		_(e) ? s("piece-dropped", { piece: JSON.parse(e.dataTransfer?.getData(m) ?? "{}") }) : s("creature-dropped", { creature: e.dataTransfer?.getData(p + n) });
 	}), document.addEventListener("dragend", r), document.addEventListener("dragleave", (e) => e.relatedTarget === null && r());
 }
-function _() {
+function b() {
 	let e = document.querySelector("#draft [data-creature-mark]");
-	e && g(e, {
+	e && y(e, {
 		takesCreatures: !1,
 		say: () => {}
 	});
 }
 //#endregion
-export { n as a, o as i, f as n, s as o, g as r, a as s, _ as t };
+export { a, c, l as i, h as n, u as o, y as r, n as s, b as t };
