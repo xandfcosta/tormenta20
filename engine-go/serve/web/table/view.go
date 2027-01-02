@@ -9,6 +9,7 @@ import (
 	"t20engine/domain/live"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
+	"t20engine/serve/web/bookui"
 	"t20engine/serve/web/master"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
@@ -113,6 +114,8 @@ type View struct {
 	// Bestiary é o Bestiário com que a mesa do mestre ABRE. Só a carga da página o preenche: dali em diante quem o
 	// redesenha são as rotas dele, e nunca o fluxo.
 	Bestiary master.BestiaryView
+	// Book é o endereço do livro para as páginas que o módulo Tabelas cita. Como o Bestiário, só a carga o traz.
+	Book bookui.BookAddress
 	// Presets são os da mesa do mestre, os do app e os da conta dele. Só a página inteira os traz.
 	Presets []account.DeskPreset
 	// NoteBlocks é a mesma nota já em ÁRVORE, para o templ montar elementos em

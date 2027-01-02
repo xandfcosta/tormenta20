@@ -27,7 +27,7 @@ type roll struct {
 	Roll int    `json:"r"`
 	Text string `json:"t"`
 	// Detail é a segunda linha, quando a tabela tem uma — o teste e a CD do
-	// evento de perseguição, ou o castigo que acompanha a recompensa.
+	// evento de perseguição, ou se a linha é uma recompensa ou um castigo.
 	Detail string `json:"d,omitempty"`
 }
 
@@ -36,18 +36,28 @@ type roll struct {
 // fora no instante da segunda rolagem.
 const historyDepth = 5
 
-// improvView é a cena inteira. Os cinco históricos são separados porque as
+// improvView é a cena inteira. Os históricos são separados porque as
 // tabelas são independentes — rolar ruína não pode empurrar o evento de
 // perseguição para fora da tela.
 type improvView struct {
 	// Book é o endereço do PDF servido, para a página de cada tabela ser um elo. Zero
 	// valor é não ter livro configurado, e aí a página sai em texto.
-	Book   bookui.BookAddress
+	Book bookui.BookAddress
+	// Group é o grupo aberto no módulo da mesa, e vazio na cena, que mostra todos.
+	Group  string
 	Ruin   []roll
 	Chase  []roll
-	Reward []roll
+	Quests []roll
 	Ideas  []roll
 	Chaos  []roll
+	// SearchSuccesses é quantos sucessos o mestre disse por último, e Reward o que eles renderam: nenhuma, uma ou duas
+	// rolagens. Não é histórico, porque a busca se resolve uma vez.
+	SearchSuccesses int
+	Reward          []roll
+	// O deslocamento em metros e a distância em quilômetros, e a duração já escrita.
+	TravelSpeed    float64
+	TravelDistance float64
+	Trip           string
 	// A masmorra não é sorteio: é uma conta sobre o número de salas.
 	Rooms   int
 	Size    *book.DungeonSize
@@ -64,6 +74,11 @@ const (
 	roomsDefault = 6
 )
 
+// freshImprov é a cena de quem ainda não rolou nem digitou nada.
+func freshImprov() improvView {
+	return improvView{Rooms: roomsDefault, SearchSuccesses: noSearchYet, TravelSpeed: travelSpeedDefault, TravelDistance: travelDistanceDefault}
+}
+
 // loadImprov monta a cena a partir dos históricos que vieram nos sinais.
 func loadImprov(v improvView) improvView {
 	_, dungeon := book.ImprovTables()
@@ -77,6 +92,7 @@ func loadImprov(v improvView) improvView {
 		}
 	}
 	v.OverCeiling = v.Size == nil
+	v.Trip = tripWritten(v.TravelSpeed, v.TravelDistance)
 	if n, err := engine.PlannedThreats(v.Rooms, dungeon.RoomsPerThreat); err == nil {
 		v.Threats = n
 	}
@@ -92,7 +108,7 @@ func push(history []roll, next roll) []roll {
 	return outside
 }
 
-// ── as cinco rolagens ────────────────────────────────────────────────────────
+// ── as rolagens ────────────────────────────────────────────────────────
 
 // rollRuin: a Ruína, d6, p269.
 func rollRuin() (roll, error) {
@@ -155,25 +171,6 @@ var eventLabel = book.TableLabels{
 
 func eventName(k string) string { return labelOrRaw(eventLabel, k) }
 
-// rollReward devolve as DUAS pontas: a tabela dá recompensa e castigo na
-// mesma linha, e separá-las esconderia que elas são um par.
-func rollReward() (roll, error) {
-	t, _ := book.ImprovTables()
-	d, err := engine.RollDie(6)
-	if err != nil {
-		return roll{}, err
-	}
-	row, err := engine.RowForRoll(t.RewardPunishment, d.Value, "rewardCastigo")
-	if err != nil {
-		return roll{}, err
-	}
-	return roll{
-		Roll:   d.Value,
-		Text:   labelOrRaw(t.RewardLabels, row.Reward),
-		Detail: "Castigo: " + labelOrRaw(t.PunishmentLabels, row.Punishment),
-	}, nil
-}
-
 // rollIdea: Tabela 6-2, d20, p263.
 func rollIdea() (roll, error) {
 	_, m := book.ImprovTables()
@@ -230,8 +227,8 @@ var pacingLabel = book.TableLabels{
 
 func pacingName(p string) string { return labelOrRaw(pacingLabel, p) }
 
-// improvSignals: os cinco históricos e o número de salas. Nada mais — o
-// que se vê chega desenhado.
+// improvSignals: as rolagens, as salas e a viagem. Nada mais — o que se vê chega
+// desenhado, e o grupo aberto é de quem desenha o módulo.
 func improvSignals(v improvView) string {
 	j := func(s []roll) string {
 		if s == nil {
@@ -241,6 +238,6 @@ func improvSignals(v improvView) string {
 		return string(b)
 	}
 	return fmt.Sprintf(
-		`{ruin_rolls: %s, chase_rolls: %s, reward_rolls: %s, idea_rolls: %s, chaos_rolls: %s, rooms: %d}`,
-		j(v.Ruin), j(v.Chase), j(v.Reward), j(v.Ideas), j(v.Chaos), v.Rooms)
+		`{ruin_rolls: %s, chase_rolls: %s, quest_rolls: %s, reward_rolls: %s, search_successes: %d, idea_rolls: %s, chaos_rolls: %s, rooms: %d, travel_speed: %s, travel_distance: %s}`,
+		j(v.Ruin), j(v.Chase), j(v.Quests), j(v.Reward), v.SearchSuccesses, j(v.Ideas), j(v.Chaos), v.Rooms, fieldNumber(v.TravelSpeed), fieldNumber(v.TravelDistance))
 }

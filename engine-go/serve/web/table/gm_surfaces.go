@@ -16,7 +16,7 @@ import (
 // ordem à parte da dos módulos, que é a dos ícones nas bordas do desktop.
 var (
 	barSurfaces  = []string{queueModule, boardModule, groupModule, bestiaryModule}
-	moreSurfaces = []string{sceneModule, castModule, hazardsModule, libraryModule, notesModule}
+	moreSurfaces = []string{sceneModule, castModule, hazardsModule, tablesModule, libraryModule, notesModule}
 )
 
 // moreSheet é o id da folha do Mais, e o que o botão da barra abre.

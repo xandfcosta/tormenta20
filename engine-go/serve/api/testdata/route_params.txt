@@ -31,6 +31,8 @@
 #   decisao — a DECISÃO do mestre sobre o golpe (errou, acertou, critico): três
 #             botões de um gesto só, e um corpo JSON pediria uma ilha de JS onde
 #             há um `@post`, pelo motivo da `manobra`
+#   sucessos — quantos dos três testes da busca deram certo (Tabela 6-7): um dos
+#             quatro botões, e não um ponto do mapa
 aberto
 aliado
 aliado
@@ -92,6 +94,7 @@ regra
 sessionId
 slot
 step
+sucessos
 tabela
 tabuleiroId
 tamanho

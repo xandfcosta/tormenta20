@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	"github.com/a-h/templ"
+
+	"t20engine/serve/web/master"
 )
 
 // gmModule é um módulo da mesa infinita (ver GLOSSARY). A marcação leva tudo que a ilha precisa saber dele, e nem o
@@ -58,6 +60,7 @@ const (
 	bestiaryModule = "bestiary"
 	hazardsModule  = "hazards"
 	libraryModule  = "library"
+	tablesModule   = "tables"
 )
 
 // gmModules é a lista ÚNICA dos módulos, na ordem da marcação.
@@ -72,6 +75,7 @@ var gmModules = []gmModule{
 	{ID: castModule, Label: "Elenco", Icon: "Theater", Subject: "O Elenco", Dock: dockRight, Cells: gmModuleCells{9, 11}, Page: string(pageCast), Body: func(v View) templ.Component { return gmConsultModule("NPCs da campanha", gmCastBody(v)) }, Surface: castModule},
 	{ID: bestiaryModule, Label: "Bestiário", Icon: "Skull", Subject: "O Bestiário", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageBestiary), Body: func(v View) templ.Component { return gmConsultModule("Criaturas do livro", gmBestiaryBody(v.Bestiary)) }, Surface: bestiaryModule},
 	{ID: hazardsModule, Label: "Perigos", Icon: "TriangleAlert", Subject: "O módulo dos perigos", Dock: dockRight, Cells: gmModuleCells{9, 13}, Page: string(pageHazards), Body: func(v View) templ.Component { return gmConsultModule("Perigos do livro", gmHazardsBody(v)) }, Surface: hazardsModule},
+	{ID: tablesModule, Label: "Tabelas", Icon: "Dices", Subject: "O módulo das tabelas", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageTables), Body: func(v View) templ.Component { return gmConsultModule("Tabelas do mestre", master.TablesModule(v.Book)) }, Surface: tablesModule},
 	{ID: libraryModule, Label: "Biblioteca", Icon: "Images", Subject: "A Biblioteca", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageLibrary), Body: func(v View) templ.Component {
 		return gmConsultModule("Imagens prontas e as suas", gmLibraryBody(v.libraryPanel()))
 	}, Surface: libraryModule},

@@ -54,7 +54,7 @@ func TestClearingResetsOnlyThatTable(t *testing.T) {
 	eu := seedUser(t, s, "mestre@t20.local")
 
 	signals := `{"ruin_rolls":[{"r":4,"t":"Vazia"}],"chase_rolls":[{"r":9,"t":"Obstáculo"}],` +
-		`"reward_rolls":[{"r":2,"t":"Favor"}],"idea_rolls":[{"r":7,"t":"Cripta"}]}`
+		`"reward_rolls":[{"r":2,"t":"Favor"}],"search_successes":2,"idea_rolls":[{"r":7,"t":"Cripta"}]}`
 	rec := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ruina/limpar", signals)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
@@ -88,7 +88,7 @@ func TestEveryImprovTableLinksItsPageInTheBook(t *testing.T) {
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "GET", "/mestre/improviso", "").Body.String()
 
-	for _, page := range []string{"269", "274", "279", "263", "347"} {
+	for _, page := range []string{"259", "263", "265", "269", "270", "274", "279", "347"} {
 		if !strings.Contains(body, "/livro/ler?p="+page) {
 			t.Errorf("nenhuma tabela leva à p%s do livro", page)
 		}
@@ -110,5 +110,37 @@ func TestWithoutTheBookTheImprovPageStaysWritten(t *testing.T) {
 	}
 	if !strings.Contains(body, "<span>p274</span>") {
 		t.Error("sem livro a página sumiu da tabela")
+	}
+}
+
+// O mestre diz os sucessos, e a resposta traz só o lado que eles renderam.
+func TestTheSearchConsequenceAnswersTheSuccesses(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+
+	three := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/recompensa/3", `{}`).Body.String()
+	if !strings.Contains(three, "Segunda recompensa") || strings.Contains(three, ">Castigo<") {
+		t.Error("três sucessos não renderam duas recompensas e nenhum castigo")
+	}
+	if none := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/recompensa/0", `{}`).Body.String(); !strings.Contains(none, ">Castigo<") {
+		t.Error("nenhum sucesso não rendeu castigo")
+	}
+	for _, outside := range []string{"4", "-1", "dois"} {
+		if got := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/recompensa/"+outside, `{}`); got.Code != http.StatusBadRequest || !strings.Contains(got.Body.String(), outside) {
+			t.Errorf("%s sucessos: status %d e %q, quero 400 dizendo o valor", outside, got.Code, got.Body.String())
+		}
+	}
+}
+
+// A viagem vai nos sinais, como as salas, e não apaga o que já se rolou.
+func TestTheTripIsAnsweredWithoutLosingTheRolls(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+	body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
+		`{"ruin_rolls":[{"r":4,"t":"Vazia"}],"travel_speed":6,"travel_distance":36}`).Body.String()
+	for _, want := range []string{"1 dia e 4 h", "3 km por hora, 24 km por dia", "Vazia"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("a resposta não diz %q", want)
+		}
 	}
 }

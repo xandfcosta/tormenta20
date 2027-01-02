@@ -101,3 +101,24 @@ func contem(s, sub string) bool {
 	}
 	return false
 }
+
+// O 2d12 dos desafios de busca (Tabela 6-6, p279) soma dois dados: a curva é o que faz a Sobrevivência sair mais que o
+// Misticismo, e um dado só de 2 a 24 acertaria a faixa e erraria a curva.
+func TestRollingTwoDiceSumsThem(t *testing.T) {
+	const rolls = 6000
+	seen := map[int]int{}
+	for range rolls {
+		sum, err := RollDice(2, 12)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sum < 2 || sum > 24 {
+			t.Fatalf("2d12 saiu %d", sum)
+		}
+		seen[sum]++
+	}
+	// O 13 sai uma vez em 12; num dado só de 2 a 24 sairia uma em 23.
+	if seen[13] < rolls/16 {
+		t.Errorf("o 13 saiu %d vezes em %d: isto não é a soma de dois d12", seen[13], rolls)
+	}
+}

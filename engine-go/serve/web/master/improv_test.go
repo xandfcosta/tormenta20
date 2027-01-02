@@ -16,7 +16,7 @@ import (
 // da linha do livro para a tela — que é onde um campo trocado passa por dado
 // plausível.
 
-// TODA face do dado cai numa linha, nas cinco tabelas.
+// TODA face do dado cai numa linha, em todas as tabelas que se rola.
 //
 // É a única forma honesta de testar tabela de rolagem: em vez de repetir a
 // tabela num `expect` por linha — que é a transcrição que o guia proíbe —,
@@ -43,6 +43,12 @@ func TestEveryDieFaceHitsARow(t *testing.T) {
 		}
 		if _, err := linhaOuErro(dungeon.Ideas, face); err != nil {
 			t.Errorf("ideias: %v", err)
+		}
+	}
+	// O 2d12 dos desafios de busca vai de 2 a 24.
+	for sum := 2; sum <= 24; sum++ {
+		if _, err := linhaOuErro(tab.SearchChallenges, sum); err != nil {
+			t.Errorf("desafio de busca: %v", err)
 		}
 	}
 	// O 1d% do Baralho: cem faces, 22 faixas, e o vão é o defeito que só

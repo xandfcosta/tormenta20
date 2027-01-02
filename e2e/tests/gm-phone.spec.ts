@@ -42,7 +42,7 @@ test('o Mais leva ao que se usa menos, e fechar volta para onde o mestre estava'
 
   const more = page.getByRole('region', { name: 'Mais superfícies' })
   await bar(page).getByRole('button', { name: 'Mais' }).click()
-  await expect(more.getByRole('button'), 'a Cena, que é a que mais se procura ali, vem primeiro').toHaveText(['Cena', 'Elenco', 'Perigos', 'Biblioteca', 'Notas'])
+  await expect(more.getByRole('button'), 'a Cena, que é a que mais se procura ali, vem primeiro').toHaveText(['Cena', 'Elenco', 'Perigos', 'Tabelas', 'Biblioteca', 'Notas'])
   const next = page.locator('#table-commands').getByRole('button', { name: /^Próximo/ })
   const [sheet, turn] = [await more.boundingBox(), await next.boundingBox()]
   expect(sheet && turn && sheet.y + sheet.height <= turn.y, `o Mais cobre a vez: ${JSON.stringify({ sheet, turn })}`).toBeTruthy()
@@ -62,6 +62,34 @@ test('o Mais leva ao que se usa menos, e fechar volta para onde o mestre estava'
   await expect(surface(page, 'Cena').getByText('Fora de cena')).toBeVisible()
   await surface(page, 'Cena').getByRole('button', { name: 'Fechar Cena' }).click()
   await expect(surface(page, 'Grupo')).toBeVisible()
+})
+
+// No celular e não na mesa larga: é onde a fileira dos grupos é mais larga que a tela e empurra os cartões para fora.
+test('as Tabelas cabem na tela, e rolar não troca o grupo aberto', async ({ page, table }) => {
+  await onThePhone(page, table)
+  await bar(page).getByRole('button', { name: 'Mais' }).click()
+  await page.getByRole('region', { name: 'Mais superfícies' }).getByRole('button', { name: 'Tabelas' }).click()
+  const tables = surface(page, 'Tabelas')
+  const groups = tables.getByRole('group', { name: 'Grupos de tabelas' }).getByRole('button')
+  for (const group of await groups.all()) {
+    await group.click()
+    const spill = await tables.evaluate((root) => {
+      const edge = root.getBoundingClientRect().right
+      return [...root.querySelectorAll('*')].filter((node) => node.getBoundingClientRect().right > edge).map((node) => node.className || node.tagName)
+    })
+    expect(spill, `o grupo ${await group.innerText()} passa da tela`).toEqual([])
+  }
+
+  await groups.filter({ hasText: 'Buscas' }).click()
+  await tables.getByRole('button', { name: /^3 sucessos/ }).click()
+  await expect(tables.getByText('Segunda recompensa')).toBeVisible()
+  await expect(tables.getByText('Rolar d20').first(), 'a resposta da rolagem trouxe de volta os outros grupos').toBeHidden()
+
+  await groups.filter({ hasText: 'Viagem' }).click()
+  await tables.getByLabel('Distância (km)').fill('100')
+  await expect(tables.getByText('2 dias e 6 h 13 min')).toBeVisible()
+  await groups.filter({ hasText: 'Buscas' }).click()
+  await expect(tables.getByText('Segunda recompensa'), 'a conta da viagem apagou a busca').toBeVisible()
 })
 
 test('fora de cena, a linha do turno começa uma, e em cena ela diz de quem é a vez', async ({ page, table }) => {

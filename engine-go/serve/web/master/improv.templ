@@ -8,50 +8,77 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// O IMPROVISO — as tabelas do Cap 6, o esqueleto de masmorra, e o Baralho.
+// O IMPROVISO — as tabelas do Cap 6, o esqueleto de masmorra, e o Baralho, agrupados pelo momento em que o mestre os
+// procura. A mesma cena é o miolo do módulo Tabelas da mesa (`tablesModule`).
 //
 // As páginas das tabelas são as de `book` (`book.RuinPage` e as irmãs), que os
-// auditores conferem contra o PDF. O Baralho do Caos é do Cap 8: é a regra
-// própria de um ARTEFATO.
+// auditores conferem contra o PDF. O Baralho do Caos é do Cap 8 e tem grupo próprio: ele só vale quando o
+// artefato está na mesa.
 //
-// O Baralho é de OUTRO capítulo, e por isso tem faixa própria em vez de entrar
-// na grade do Cap 6: a faixa é o que diz ao mestre que aquela tabela só vale
-// quando o artefato está na mesa. Sem ela, "Baralho do Caos" ao lado de
-// "Perseguição" leria como quinta ferramenta de improviso.
-//
-// Mockup `improviso.html`. Três tabelas lado a lado e a masmorra embaixo. A grade não é
-// a dos catálogos: aqui os cartões são CONTROLES com histórico curto, não prosa de regra,
+// A grade não é a dos catálogos: aqui os cartões são CONTROLES e números curtos, não prosa de regra,
 // então a medida de leitura que rege os catálogos não se aplica.
 
-// A região é a cena inteira porque os itens da seta são os botões dos cartões, e o campo
-// de salas fica de fora: num campo de número a seta muda o valor.
+// improvPage é a cena do Improviso, que mostra todos os grupos.
+//
+// A região da seta é dela, e não da cena dividida com a mesa, que não tem gramática de teclado. Os itens são os botões
+// dos cartões, e os campos ficam de fora: num campo de número a seta muda o valor.
+templ improvPage(v improvView) {
+	<div data-signals="{tables_group: ''}" data-nav-region="tabelas" data-nav-layout="grid">
+		@improvScene(v)
+	</div>
+}
+
+// tablesModule é o corpo do módulo Tabelas. Os botões dos grupos ficam fora da cena, que cada rolagem remenda.
+templ tablesModule(v improvView) {
+	<div class="ds-gm-consult ds-tables-module" data-signals={ fmt.Sprintf("{tables_group: '%s'}", v.Group) }>
+		@ds.Segmented("Grupos de tabelas") {
+			for _, group := range improvGroups {
+				@ds.SegmentedOption(group.ID == v.Group, templ.Attributes{"data-attr:aria-pressed": opensImprovGroup(group) + " ? 'true' : 'false'", "data-on:click": fmt.Sprintf("$tables_group = '%s'", group.ID)}) {
+					{ group.Label }
+				}
+			}
+		}
+		@improvScene(v)
+	</div>
+}
+
+// improvScene é a raiz que as rotas do Improviso remendam.
 templ improvScene(v improvView) {
 	<section
 		id="improv"
 		class="ds-improv"
-		aria-label="Improviso"
+		aria-label="Tabelas do mestre"
 		data-signals={ improvSignals(v) }
-		data-nav-region="tabelas"
-		data-nav-layout="grid"
 	>
-		@improvSection("Tabelas do Cap 6") {
-			@rollingTable("ruina", "Ermos — Ruína", "d6", "", book.RuinPage, "Ruína", v.Ruin, v)
-			@rollingTable("perseguicao", "Perseguição — evento", "d20", "Tabela 6-5", book.ChaseEventsPage, "Tabela 6-5", v.Chase, v)
-			@rollingTable("recompensa", "Consequências de buscas", "d6", "Tabela 6-7", book.SearchConsequencesPage, "Tabela 6-7", v.Reward, v)
-		}
-		@improvSection("Masmorra") {
+		{{ tables, _ := book.ImprovTables() }}
+		@improvSection(dungeonGroup, v) {
+			@doorsCard(tables, v)
 			@rollingTable("ideias", "Ideias de masmorra", "d20", "Tabela 6-2", book.DungeonIdeasPage, "Tabela 6-2", v.Ideas, v)
 			@dungeonPlanner(v)
 		}
-		@improvSection("Artefato") {
-			@rollingTable("baralho", "Baralho do Caos — carta", "1d%", "", book.ChaosDeckPage, "Baralho do Caos", v.Chaos, v)
+		@improvSection(travelGroup, v) {
+			@travelCard(tables, v)
+			@rollingTable("perseguicao", "Perseguição: evento", "d20", "Tabela 6-5", book.ChaseEventsPage, "Tabela 6-5", v.Chase, v)
+			@rollingTable("ruina", "Ruína nos ermos", "d6", "", book.RuinPage, "Ruína", v.Ruin, v)
+		}
+		@improvSection(searchGroup, v) {
+			@rollingTable("desafio", "Desafio da busca", "2d12", "Tabela 6-6", book.SearchChallengesPage, "Tabela 6-6", v.Quests, v) {
+				<p class="ds-row-meta">A terceira perícia da busca. As outras duas são do jogador e do mestre.</p>
+			}
+			@searchConsequenceCard(tables, v)
+		}
+		@improvSection(npcGroup, v) {
+			@npcTiersCard(tables, v)
+		}
+		@improvSection(artifactGroup, v) {
+			@rollingTable("baralho", "Baralho do Caos: carta", "1d%", "", book.ChaosDeckPage, "Baralho do Caos", v.Chaos, v)
 		}
 	</section>
 }
 
-templ improvSection(title string) {
-	<section class="ds-improv-section" aria-label={ title }>
-		<h2 class="ds-list-head">{ title }</h2>
+templ improvSection(group improvGroup, v improvView) {
+	<section class="ds-improv-section" aria-label={ group.Label } { improvGroupShown(group, v)... }>
+		<h2 class="ds-list-head">{ group.Label }</h2>
 		<div class="ds-improv-grid">
 			{ children... }
 		</div>
@@ -68,7 +95,7 @@ templ tableCitation(table string, page int, term string, v improvView) {
 	@bookui.PageSealInMeta(v.Book, page, term)
 }
 
-// rollingTable é o cartão de uma tabela: o botão, o último resultado grande, e as
+// rollingTable é o cartão de uma tabela: o que se diz antes de rolar, que é o filho dele, o botão, o último resultado grande, e as
 // anteriores em voz baixa. O botão vem ANTES do resultado para não sair do lugar: o
 // resultado cresce para baixo, e quem rola várias vezes não precisa perseguir o botão.
 //
@@ -82,6 +109,7 @@ templ tableCitation(table string, page int, term string, v improvView) {
 templ rollingTable(id, title, die, table string, page int, term string, history []roll, v improvView) {
 	<section aria-label={ title } class="ds-improv-table">
 		@ds.EntryCard(ds.EntryName(title), nil, tableCitation(table, page, term, v)) {
+			{ children... }
 			<div class="ds-improv-acts">
 				@ds.Button(ds.ButtonSecondary, templ.Attributes{
 					"type": "button", "data-on:click": fmt.Sprintf("@post('/mestre/improviso/%s')", id),
