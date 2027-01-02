@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"t20engine/domain/engine"
 	"t20engine/serve/web/ui"
 
 	"github.com/go-chi/chi/v5"
@@ -107,34 +106,10 @@ func (s Scene) respondImprov(w http.ResponseWriter, r *http.Request, v improvVie
 // tirei" no chat da mesa, e pôr isso na URL só encheria o histórico do
 // navegador a cada clique no botão de rolar.
 func improvFromRequest(r *http.Request) improvView {
-	// O ponteiro distingue o sinal que não veio do zero, que é resposta: nenhum sucesso é uma delas.
-	signals := struct {
-		Group     string     `json:"tables_group"`
-		Rolls     tableRolls `json:"table_rolls"`
-		Reward    []roll     `json:"reward_rolls"`
-		Successes *int       `json:"search_successes"`
-		Rooms     *int       `json:"rooms"`
-		Terrain   bool       `json:"travel_difficult_terrain"`
-		Weather   bool       `json:"travel_bad_weather"`
-		March     bool       `json:"travel_forced_march"`
-		Speed     *float64   `json:"travel_speed"`
-		Distance  *float64   `json:"travel_distance"`
-	}{}
+	// Parte da cena nova, e o sinal que não veio deixa o valor dela.
 	v := freshImprov()
-	if err := datastar.ReadSignals(r, &signals); err != nil {
-		return v
+	if err := datastar.ReadSignals(r, &v); err != nil {
+		return freshImprov()
 	}
-	v.Group, v.Rolls, v.Reward = signals.Group, signals.Rolls, signals.Reward
-	v.TravelUnder = engine.TravelConditions{DifficultTerrain: signals.Terrain, BadWeather: signals.Weather, ForcedMarch: signals.March}
-	setWhenSent(&v.SearchSuccesses, signals.Successes)
-	setWhenSent(&v.Rooms, signals.Rooms)
-	setWhenSent(&v.TravelSpeed, signals.Speed)
-	setWhenSent(&v.TravelDistance, signals.Distance)
 	return v
-}
-
-func setWhenSent[T any](field *T, sent *T) {
-	if sent != nil {
-		*field = *sent
-	}
 }

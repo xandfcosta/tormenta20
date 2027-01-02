@@ -152,7 +152,7 @@ func TestTheTravelSwitchesChangeTheTripAndStayOn(t *testing.T) {
 	body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
 		`{"travel_speed":9,"travel_distance":60,"travel_difficult_terrain":true,"travel_bad_weather":true,"travel_forced_march":true}`).Body.String()
 	for _, want := range []string{"3 dias e 2 h 40 min", "2,25 km por hora, 18 km por dia", "CD 22 na 8ª",
-		"travel_difficult_terrain: true", "travel_bad_weather: true", "travel_forced_march: true"} {
+		"travel_difficult_terrain&#34;:true", "travel_bad_weather&#34;:true", "travel_forced_march&#34;:true"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a resposta não diz %q", want)
 		}

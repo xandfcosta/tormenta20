@@ -265,15 +265,15 @@ func travelCard(tables book.GMTables, v improvView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = travelSwitch("Terreno difícil", "travel_difficult_terrain", v.TravelUnder.DifficultTerrain).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = travelSwitch("Terreno difícil", "travel_difficult_terrain", v.DifficultTerrain).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = travelSwitch("Clima ruim", "travel_bad_weather", v.TravelUnder.BadWeather).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = travelSwitch("Clima ruim", "travel_bad_weather", v.BadWeather).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = travelSwitch("Marcha forçada", "travel_forced_march", v.TravelUnder.ForcedMarch).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = travelSwitch("Marcha forçada", "travel_forced_march", v.ForcedMarch).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

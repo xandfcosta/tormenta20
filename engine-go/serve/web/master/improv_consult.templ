@@ -54,9 +54,9 @@ templ travelCard(tables book.GMTables, v improvView) {
 				@travelField("improv-travel-distance", "Distância (km)", "travel_distance", v.TravelDistance, "1")
 			</div>
 			<div class="ds-improv-trip-switches">
-				@travelSwitch("Terreno difícil", "travel_difficult_terrain", v.TravelUnder.DifficultTerrain)
-				@travelSwitch("Clima ruim", "travel_bad_weather", v.TravelUnder.BadWeather)
-				@travelSwitch("Marcha forçada", "travel_forced_march", v.TravelUnder.ForcedMarch)
+				@travelSwitch("Terreno difícil", "travel_difficult_terrain", v.DifficultTerrain)
+				@travelSwitch("Clima ruim", "travel_bad_weather", v.BadWeather)
+				@travelSwitch("Marcha forçada", "travel_forced_march", v.ForcedMarch)
 			</div>
 			<div class="ds-improv-trip" aria-live="polite">
 				if v.Trip == "" {
