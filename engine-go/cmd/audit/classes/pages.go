@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +23,9 @@ func (t *levelTable) set(level int, text string) {
 	}
 	t.text[level] = text
 }
+
+// midSentence é a linha que termina no meio da frase: em letra minúscula, vírgula ou hífen de quebra.
+var midSentence = regexp.MustCompile(`[\p{Ll},-]$`)
 
 // classTable lê a tabela da classe pareando por Y: o nível e a habilidade são
 // blocos DIFERENTES do PDF, e parear por índice erra na primeira habilidade que
@@ -131,16 +135,24 @@ func classTable(book *bookpdf.Book, class string, first, last int) levelTable {
 }
 
 // classProse é {chave do nome: [linhas do corpo]} das entradas em prosa.
-func classProse(book *bookpdf.Book, first, last int) map[string][]string {
+//
+// Um título SEM marcador só abre verbete quando o nome é de um poder do catálogo (`known`, pela `bookpdf.Key`) ou quando
+// a linha de antes fechou a frase. "+2 em Acrobacia e" quebra a linha, e a continuação ("Atletismo. …") tem a forma exata
+// de um título: lida como verbete, ela cortava o texto do poder no meio, e o auditor acusava o catálogo à toa.
+func classProse(book *bookpdf.Book, first, last int, known map[string]bool) map[string][]string {
 	var lines []string
 	for page := first + pdfOffset; page <= last+pdfOffset; page++ {
 		lines = append(lines, book.PageLines(page)...)
 	}
 	out := map[string][]string{}
-	current := ""
+	current, sentenceClosed := "", true
 	for _, line := range lines {
 		stripped := bookpdf.Strip(line)
-		if m := proseHead.FindStringSubmatch(stripped); m != nil {
+		mayOpen := sentenceClosed || strings.HasPrefix(stripped, "•")
+		if stripped != "" {
+			sentenceClosed = !midSentence.MatchString(stripped)
+		}
+		if m := proseHead.FindStringSubmatch(stripped); m != nil && (mayOpen || known[bookpdf.Key(m[1])]) {
 			current = bookpdf.Key(m[1])
 			if _, ok := out[current]; !ok {
 				out[current] = []string{m[2]}

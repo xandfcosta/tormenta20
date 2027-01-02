@@ -107,7 +107,10 @@ var classPowersPart20 = []ClassPower{
 		MinLevel:    16,
 	},
 	{
-		ID:            "class.nobre.titulo",
+		ID: "class.nobre.titulo",
+		Modeled: []string{
+			"o parceiro veterano do tipo escolhido, até o fim da aventura, ou os 20 TO por nível, que o Receber soma ao dinheiro",
+		},
 		ClassName:     "Nobre",
 		Name:          "Título",
 		Description:   "Adquire título de nobreza. Define benefícios com mestre. Em geral: 20 TO/nível por aventura ou ajuda de parceiro veterano.",

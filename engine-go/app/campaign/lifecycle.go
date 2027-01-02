@@ -59,6 +59,7 @@ func (cmds Commands) HandOverCampaigns(ctx context.Context, campaignIDs []int64,
 			if err := recordCampaignFactsWithoutReading(ctx, q, id, CampaignHandedOver{OwnerID: toOwner}); err != nil {
 				return fmt.Errorf("passar a campanha %d para %d: %w", id, toOwner, err)
 			}
+			journal.Publish(ctx, cmds.bus, events.CampaignHandedOver{CampaignID: id})
 		}
 		return nil
 	})

@@ -120,15 +120,14 @@ func audit(book *bookpdf.Book) int {
 			continue
 		}
 		entry := potionOfRow(potions, spell.ID, row.Price)
-		label := "— AUSENTE"
-		if entry != nil {
-			label = entry.ID
-			matched++
+		if entry == nil {
+			failures = append(failures, fmt.Sprintf("%s (T$ %s): está na tabela e o catálogo não tem a poção", row.Name, price))
+			fmt.Printf("%7s %-28s %-8s %7s  — AUSENTE\n", span, spell.ID, parts.kind, price)
+			continue
 		}
-		fmt.Printf("%7s %-28s %-8s %7s  %s\n", span, spell.ID, parts.kind, price, label)
-		if entry != nil {
-			failures = append(failures, check(entry, parts)...)
-		}
+		matched++
+		fmt.Printf("%7s %-28s %-8s %7s  %s\n", span, spell.ID, parts.kind, price, entry.ID)
+		failures = append(failures, check(entry, parts)...)
 	}
 	fmt.Printf("\n%d/%d transcritas\n", matched, len(table))
 	for _, f := range failures {

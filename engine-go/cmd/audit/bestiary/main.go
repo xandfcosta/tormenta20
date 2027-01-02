@@ -89,6 +89,12 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Printf("\naplicadas em %s\n", filepath.Join(dir, "bestiary*.go"))
+		return
+	}
+	// O TESOURO TRUNCADO e a linha de atributos noutra coluna não reprovam: são limite da leitura, e os outros campos
+	// daquela criatura foram conferidos. O SUSPEITO reprova, porque dele não se conferiu nada.
+	if len(fixes) > 0 || len(r.suspects) > 0 {
+		os.Exit(1)
 	}
 }
 

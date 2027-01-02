@@ -1,7 +1,7 @@
 // Command spells confere as magias contra o livro: a COBERTURA e os
 // APRIMORAMENTOS (ALE-340, ALE-456).
 //
-// Rodar é ATO DELIBERADO, como o `genoracle`: a ferramenta PROPÕE, o diff se
+// Corrigir é ATO DELIBERADO, como o `genoracle`: a ferramenta PROPÕE, o diff se
 // revisa contra o PDF, e é a revisão que decide. Ele NÃO escreve no catálogo.
 //
 //	go run ./cmd/audit/spells                 # cobertura + todas
@@ -67,8 +67,9 @@ func main() {
 	if *coverageOnly {
 		os.Exit(min(1, coverageReport(book, catalog)))
 	}
+	missing := 0
 	if *spell == "" && !*orphans {
-		coverageReport(book, catalog)
+		missing = coverageReport(book, catalog)
 		fmt.Println()
 	}
 	names := map[string]string{}
@@ -123,6 +124,9 @@ func main() {
 		for _, q := range r.complaints {
 			fmt.Println("   -", q)
 		}
+	}
+	if missing > 0 || len(unmeasured) > 0 || len(divergent) > 0 {
+		os.Exit(1)
 	}
 }
 

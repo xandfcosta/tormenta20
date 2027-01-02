@@ -144,10 +144,12 @@ func audit(book *bookpdf.Book) int {
 			if entry == nil {
 				failures = append(failures, fmt.Sprintf("%s: está na tabela %s e não tem verbete", r.row.Name, t.number))
 			}
-			if item != nil {
-				matched++
-				failures = append(failures, check(item, r.row, entry)...)
+			if item == nil {
+				failures = append(failures, fmt.Sprintf("%s: está na tabela %s e o catálogo não tem", r.row.Name, t.number))
+				continue
 			}
+			matched++
+			failures = append(failures, check(item, r.row, entry)...)
 		}
 	}
 

@@ -38,7 +38,10 @@ var originsPart05 = []Origin{
 			},
 		},
 		UniquePower: OriginUniquePower{
-			ID:          "origin-seguidor-unique",
+			ID: "origin-seguidor-unique",
+			Modeled: []string{
+				"o parceiro mestre do tipo escolhido, por uma cena, fora do limite de parceiros, depois do Usar",
+			},
 			Unmodeled:   "o uma vez por aventura é da mesa: a ficha não tem contador por aventura",
 			Name:        "Antigo Mestre",
 			Kind:        "poder",

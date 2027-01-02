@@ -184,6 +184,7 @@ var classPowersPart06 = []ClassPower{
 	},
 	{
 		ID:            "class.bucaneiro.amigos-no-porto",
+		Modeled:       []string{"o parceiro veterano do tipo escolhido, por um dia, depois do Usar"},
 		ClassName:     "Bucaneiro",
 		Name:          "Amigos no Porto",
 		Description:   "Ao chegar a uma comunidade portuária, faz um teste de Carisma (CD 10). Se passar, encontra um amigo que faz um favor ou ajuda como parceiro veterano de um tipo a sua escolha por um dia.",

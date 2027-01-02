@@ -124,6 +124,12 @@ jobs:
         run: go test ./...
         working-directory: engine-go
 
+      # O catálogo de raça, classe e origem contra o motor. Os outros auditores leem o PDF do livro, que não está no
+      # repositório, e rodam só no portão local (`engine-go/scripts/audit-catalog.sh`).
+      - name: Catalog coverage
+        run: go run ./cmd/audit/coverage
+        working-directory: engine-go
+
       # Função que nada alcança, nem o app nem os testes. O portão local roda o mesmo script.
       - name: Dead code
         run: ./engine-go/scripts/deadcode.sh

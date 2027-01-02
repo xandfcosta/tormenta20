@@ -1,7 +1,7 @@
 // Command classes confere as CLASSES do app contra o livro, poder por poder
 // (ALE-392).
 //
-// Rodar é ATO DELIBERADO: a ferramenta PROPÕE, o diff se revisa contra o PDF, e
+// Corrigir é ATO DELIBERADO: a ferramenta PROPÕE, o diff se revisa contra o PDF, e
 // é a revisão que decide. Ela não escreve.
 //
 //	go run ./cmd/audit/classes                  # relatório
@@ -106,10 +106,11 @@ var (
 	levelCell = regexp.MustCompile(`^(\d{1,2})º$`)
 	space     = `[\t\n\v\f\r \x{1c}-\x{1f}\x{85}\p{Z}]`
 	proseHead = regexp.MustCompile(`^(?:•` + space + `*)?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][^.]{2,44})\.` + space + `+(.*)$`)
-	// reference é o poder que se define por referência a outro: o alvo não é
-	// nomeado, e está certo que não seja. A borda de palavra é checada à mão
+	// reference é o poder que se define por referência a outro, ou a um trecho à
+	// frente (a Forma Selvagem, "veja a seguir"): o alvo não é nomeado, e está
+	// certo que não seja. A borda de palavra é checada à mão
 	// em `mentionsReference`, porque o `\b` do RE2 é ASCII e o do Python não.
-	reference = regexp.MustCompile(`(?i)(b[oô]nus de|aumenta para|passa a ser|em vez disso)`)
+	reference = regexp.MustCompile(`(?i)(b[oô]nus de|aumenta para|passa a ser|em vez disso|veja a seguir)`)
 	wordRune  = regexp.MustCompile(`^[\p{L}\p{N}_]$`)
 )
 
@@ -129,6 +130,11 @@ func termsOfTarget(m transcript.Modifier) []string {
 		return []string{m.Target.Name}
 	case "attribute":
 		return []string{attributeName[m.Target.Attribute]}
+	case "damageReduction":
+		// A de um tipo só o livro escreve "redução de frio 5", sem a palavra dano.
+		if m.Target.DamageType != "" {
+			return []string{"redução de " + m.Target.DamageType}
+		}
 	}
 	return targetTerms[m.Target.Kind]
 }
@@ -181,15 +187,21 @@ func main() {
 	}
 	powers := classPowerGrants()
 
+	powerNames := map[string]bool{}
+	for _, p := range powers {
+		powerNames[bookpdf.Key(p.Name)] = true
+	}
 	tables := map[string]levelTable{}
 	proses := map[string]map[string][]string{}
 	for _, c := range target {
 		r := ranges[c]
 		tables[c] = classTable(book, c, r.first, r.last)
-		proses[c] = classProse(book, r.first, r.last)
+		proses[c] = classProse(book, r.first, r.last, powerNames)
 	}
+	shortTables := 0
 	for _, c := range target {
 		if len(tables[c].levels) != 20 {
+			shortTables++
 			fmt.Printf("ATENÇÃO %s: a tabela leu %d níveis e o livro tem 20 — "+
 				"o relatório abaixo está medindo menos do que diz.\n", c, len(tables[c].levels))
 		}
@@ -231,7 +243,7 @@ func main() {
 			continue
 		}
 		inProse++
-		text := strings.Join(body, " ")
+		text := bookpdf.Join(body)
 		normalized := bookpdf.NormalizePhrase(text)
 		for _, m := range p.Modifiers {
 			var terms []string
@@ -278,6 +290,9 @@ func main() {
 	fmt.Printf("\npor REFERÊNCIA a outro poder (falso positivo conhecido): %d\n", len(references))
 	for _, f := range references {
 		fmt.Printf("         %-11s %-36s %s\n", f.class, pyfmt.FirstRunes(f.name, 34), f.what)
+	}
+	if len(divergent) > 0 || notInTable > 0 || shortTables > 0 {
+		os.Exit(1)
 	}
 }
 
