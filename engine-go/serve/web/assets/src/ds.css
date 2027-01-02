@@ -6089,6 +6089,30 @@
   .ds-improv-trip > p {
     margin: 0;
   }
+  .ds-improv-weathers {
+    margin-block: 0.25rem 0.75rem;
+  }
+  .ds-improv-weathers > .ds-option {
+    min-height: 2.75rem;
+  }
+  .ds-improv-weather {
+    font-size: var(--ds-t-sm);
+    line-height: var(--ds-lh-sm);
+  }
+  .ds-improv-weather dd {
+    margin: 0;
+    font-weight: 700;
+  }
+  .ds-improv-weather > ul {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .ds-improv-weather > dl + ul {
+    margin-top: 0.5rem;
+  }
   .ds-improv-successes {
     display: grid;
     grid-template-columns: 1fr 1fr;

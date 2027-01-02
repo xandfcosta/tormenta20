@@ -12,7 +12,7 @@ import (
 func TestWhatTheImprovSceneWritesComesBackInTheNextRequest(t *testing.T) {
 	sent := improvView{
 		Rolls: tableRolls{}, Reward: []roll{{Roll: 3, Text: "Um aliado", Detail: "Recompensa"}}, SearchSuccesses: 0,
-		TravelSpeed: 4.5, TravelDistance: 12.25, DifficultTerrain: true, BadWeather: true, ForcedMarch: true, Rooms: 9,
+		TravelSpeed: 4.5, TravelDistance: 12.25, DifficultTerrain: true, BadWeather: true, ForcedMarch: true, Rooms: 9, Weather: "neve",
 	}
 	for _, table := range improvTables {
 		sent.Rolls[table.Signal] = []roll{{Roll: 7, Text: table.Title}}

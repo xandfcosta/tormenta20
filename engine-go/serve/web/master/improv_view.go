@@ -60,6 +60,8 @@ type improvView struct {
 	Trip             string  `json:"-"`
 	Pace             string  `json:"-"`
 	March            string  `json:"-"`
+	// Weather é o clima que o mestre escolheu, e vazio antes da escolha.
+	Weather string `json:"weather"`
 	// A masmorra não é sorteio: é uma conta sobre o número de salas.
 	Rooms   int               `json:"rooms"`
 	Size    *book.DungeonSize `json:"-"`

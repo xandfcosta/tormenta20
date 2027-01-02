@@ -8,7 +8,7 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// OS CARTÕES QUE SE CONSULTA, sem dado: as portas, a viagem e os NPCs; e o da busca, em que o mestre diz os sucessos.
+// OS CARTÕES QUE SE CONSULTA, sem dado: as portas, a viagem, o clima e os NPCs; e o da busca, em que o mestre diz os sucessos.
 
 // consultTable é uma tabela do livro: a primeira coluna nomeia a linha, e as outras são números à direita.
 templ consultTable(heads ...string) {
@@ -93,6 +93,71 @@ templ travelField(id, label, signal string, value float64, step string) {
 
 templ travelSwitch(label, signal string, on bool) {
 	@ds.Switch(label, on, templ.Attributes{"data-bind:" + signal: true, "data-on:change": "@get('/mestre/improviso')"})
+}
+
+// weatherCard mostra um clima por vez, o que o mestre escolheu. O que ele causa é informado, e quem o aplica é o mestre.
+templ weatherCard(tables book.GMTables, v improvView) {
+	<section aria-label="Clima" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Clima"), nil, tableCitation("", book.WeatherPage, "Clima", v)) {
+			<div class="ds-options ds-improv-weathers" role="group" aria-label="Clima da cena">
+				for _, weather := range tables.Weathers {
+					@ds.Option(weather.ID == v.Weather, templ.Attributes{"data-on:click": fmt.Sprintf("$weather = '%s'; @get('/mestre/improviso')", weather.ID)}) {
+						{ weather.Name }
+					}
+				}
+			</div>
+			<div class="ds-improv-weather" aria-live="polite">
+				if weather, chosen := book.WeatherAt(v.Weather); chosen {
+					@weatherEffects(weather)
+				} else {
+					<p class="ds-row-meta">Escolha o clima da cena.</p>
+				}
+			</div>
+		}
+	</section>
+}
+
+templ weatherEffects(weather book.Weather) {
+	if weather.Perception != 0 || weather.RangedAttack != 0 || weather.NoRangedAttack {
+		<dl class="ds-entry-fields">
+			if weather.Perception != 0 {
+				<dt>Percepção</dt>
+				<dd>{ ui.Quantity(weather.Perception) }</dd>
+			}
+			if weather.NoRangedAttack {
+				<dt>Ataque à distância</dt>
+				<dd>Impossível</dd>
+			} else if weather.RangedAttack != 0 {
+				<dt>Ataque à distância</dt>
+				<dd>{ ui.Quantity(weather.RangedAttack) }</dd>
+			}
+		</dl>
+	}
+	<ul>
+		for _, effect := range weather.Effects {
+			<li>{ effect }.</li>
+		}
+	</ul>
+}
+
+// temperatureCard são as duas faixas de calor e frio. Quantos testes já foram feitos é o mestre quem conta.
+templ temperatureCard(tables book.GMTables, v improvView) {
+	<section aria-label="Calor e frio" class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName("Calor e frio"), nil, tableCitation("", book.WeatherPage, "Calor e Frio", v)) {
+			@consultTable("Temperatura", "Fortitude") {
+				for _, temperature := range tables.Temperatures {
+					<tr>
+						<th scope="row">
+							{ temperature.Name }
+							<small>{ fmt.Sprintf("Acima de %d °C ou abaixo de %s °C.", temperature.Above, ui.Quantity(temperature.Below)) }</small>
+						</th>
+						<td>{ temperature.TestEvery }</td>
+					</tr>
+				}
+			}
+			<p class="ds-row-meta">CD 15, e +1 por teste anterior. Quem falha sofre 1d6 de dano de fogo ou frio, que só se cura depois de sair desse clima.</p>
+		}
+	</section>
 }
 
 // searchConsequenceCard é a Tabela 6-7: o mestre diz os sucessos, e o app rola só o que eles renderam.

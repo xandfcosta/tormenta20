@@ -25,6 +25,7 @@ const (
 	DungeonIdeasPage       = 263 // Tabela 6-2
 	DungeonSizesPage       = 263 // o tamanho da masmorra, que não é tabela
 	DoorsPage              = 265 // Tabela 6-3
+	WeatherPage            = 267 // o clima não tem número: é prosa
 	RuinPage               = 269 // a Ruína não tem número: é prosa
 	TravelPage             = 270 // Tabela 6-4
 	ChaseEventsPage        = 274 // Tabela 6-5

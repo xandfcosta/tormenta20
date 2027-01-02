@@ -55,7 +55,7 @@ func main() {
 	ruin := auditRuin(pdf)
 	chase := auditChaseEvents(pdf)
 	rewards := auditRewardsAndPunishments(pdf)
-	consulted := auditNPCTiers(pdf) + auditDoors(pdf) + auditTravel(pdf) + auditSearchChallenges(pdf) + auditSearchOutcomes(pdf)
+	consulted := auditNPCTiers(pdf) + auditDoors(pdf) + auditTravel(pdf) + auditSearchChallenges(pdf) + auditSearchOutcomes(pdf) + auditWeather(pdf)
 	partnerTypes := auditPartnerTypesInBook(pdf)
 	partnerBonuses, _, mountMetres := auditPartnerTypes(pdf)
 	fmt.Printf("MONTARIAS (p%d)  %d espécies com o tamanho, %d deslocamentos e voos conferidos\n",

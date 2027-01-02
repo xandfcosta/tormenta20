@@ -158,3 +158,29 @@ func TestTheTravelSwitchesChangeTheTripAndStayOn(t *testing.T) {
 		}
 	}
 }
+
+// O clima escolhido chega pelo sinal, e a resposta traz os efeitos dele sem apagar o que já se rolou.
+func TestTheChosenWeatherSaysItsEffectsAndStaysChosen(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+	ask := func(weather string) string {
+		return pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
+			`{"table_rolls":{"ruin":[{"r":4,"t":"Vazia"}]},"weather":"`+weather+`"}`).Body.String()
+	}
+	for weather, wants := range map[string][]string{
+		"tempestade": {"<dd>−10</dd>", "<dd>−5</dd>", "8d10 de eletricidade", "Vazia"},
+		"tornado":    {"<dd>Impossível</dd>", "CD 25"},
+		"":           {"Escolha o clima da cena."},
+		"nublado":    {"Escolha o clima da cena."},
+	} {
+		body := ask(weather)
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("com o clima %q a resposta não diz %q", weather, want)
+			}
+		}
+	}
+	if body := ask("tornado"); strings.Contains(body, "<dt>Percepção</dt>") {
+		t.Error("o tornado não mexe na Percepção, e o cartão mostra a linha dela")
+	}
+}
