@@ -18,7 +18,7 @@ func TestRollingReturnsAPatchAndStacks(t *testing.T) {
 	eu := seedUser(t, s, "mestre@t20.local")
 
 	rec := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ruina",
-		`{"ruin_rolls":[{"r":2,"t":"Vazia"}]}`)
+		`{"table_rolls":{"ruin":[{"r":2,"t":"Vazia"}]}}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
 	}
@@ -53,8 +53,8 @@ func TestClearingResetsOnlyThatTable(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
 
-	signals := `{"ruin_rolls":[{"r":4,"t":"Vazia"}],"chase_rolls":[{"r":9,"t":"Obstáculo"}],` +
-		`"reward_rolls":[{"r":2,"t":"Favor"}],"search_successes":2,"idea_rolls":[{"r":7,"t":"Cripta"}]}`
+	signals := `{"table_rolls":{"ruin":[{"r":4,"t":"Vazia"}],"chase":[{"r":9,"t":"Obstáculo"}],"ideas":[{"r":7,"t":"Cripta"}]},` +
+		`"reward_rolls":[{"r":2,"t":"Favor"}],"search_successes":2}`
 	rec := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ruina/limpar", signals)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
@@ -137,8 +137,22 @@ func TestTheTripIsAnsweredWithoutLosingTheRolls(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
-		`{"ruin_rolls":[{"r":4,"t":"Vazia"}],"travel_speed":6,"travel_distance":36}`).Body.String()
+		`{"table_rolls":{"ruin":[{"r":4,"t":"Vazia"}]},"travel_speed":6,"travel_distance":36}`).Body.String()
 	for _, want := range []string{"1 dia e 4 h", "3 km por hora, 24 km por dia", "Vazia"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("a resposta não diz %q", want)
+		}
+	}
+}
+
+// Os três interruptores da viagem chegam pelos sinais, mudam a conta e voltam ligados: a resposta redesenha o cartão.
+func TestTheTravelSwitchesChangeTheTripAndStayOn(t *testing.T) {
+	s := newTestServer(t)
+	eu := seedUser(t, s, "mestre@t20.local")
+	body := pedeNoMestre(t, s, eu, "POST", "/mestre/improviso/ideias",
+		`{"travel_speed":9,"travel_distance":60,"travel_difficult_terrain":true,"travel_bad_weather":true,"travel_forced_march":true}`).Body.String()
+	for _, want := range []string{"3 dias e 2 h 40 min", "2,25 km por hora, 18 km por dia", "CD 22 na 8ª",
+		"travel_difficult_terrain: true", "travel_bad_weather: true", "travel_forced_march: true"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a resposta não diz %q", want)
 		}

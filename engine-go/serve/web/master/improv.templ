@@ -53,16 +53,16 @@ templ improvScene(v improvView) {
 		{{ tables, _ := book.ImprovTables() }}
 		@improvSection(dungeonGroup, v) {
 			@doorsCard(tables, v)
-			@rollingTable("ideias", "Ideias de masmorra", "d20", "Tabela 6-2", book.DungeonIdeasPage, "Tabela 6-2", v.Ideas, v)
+			@rollingTable(ideasTable, v)
 			@dungeonPlanner(v)
 		}
 		@improvSection(travelGroup, v) {
 			@travelCard(tables, v)
-			@rollingTable("perseguicao", "Perseguição: evento", "d20", "Tabela 6-5", book.ChaseEventsPage, "Tabela 6-5", v.Chase, v)
-			@rollingTable("ruina", "Ruína nos ermos", "d6", "", book.RuinPage, "Ruína", v.Ruin, v)
+			@rollingTable(chaseTable, v)
+			@rollingTable(ruinTable, v)
 		}
 		@improvSection(searchGroup, v) {
-			@rollingTable("desafio", "Desafio da busca", "2d12", "Tabela 6-6", book.SearchChallengesPage, "Tabela 6-6", v.Quests, v) {
+			@rollingTable(searchTable, v) {
 				<p class="ds-row-meta">A terceira perícia da busca. As outras duas são do jogador e do mestre.</p>
 			}
 			@searchConsequenceCard(tables, v)
@@ -71,7 +71,7 @@ templ improvScene(v improvView) {
 			@npcTiersCard(tables, v)
 		}
 		@improvSection(artifactGroup, v) {
-			@rollingTable("baralho", "Baralho do Caos: carta", "1d%", "", book.ChaosDeckPage, "Baralho do Caos", v.Chaos, v)
+			@rollingTable(chaosTable, v)
 		}
 	</section>
 }
@@ -106,23 +106,24 @@ templ tableCitation(table string, page int, term string, v improvView) {
 // `<section aria-label>` e não `<div>`: um cartão com cabeçalho próprio É uma região, e
 // sem nome acessível ele vira caixa anônima para quem navega por regiões. De quebra, é o
 // que deixa o teste apontar para UM cartão em vez de contar filhos de `div`.
-templ rollingTable(id, title, die, table string, page int, term string, history []roll, v improvView) {
-	<section aria-label={ title } class="ds-improv-table">
-		@ds.EntryCard(ds.EntryName(title), nil, tableCitation(table, page, term, v)) {
+templ rollingTable(t improvTable, v improvView) {
+	{{ history := v.Rolls.of(t) }}
+	<section aria-label={ t.Title } class="ds-improv-table">
+		@ds.EntryCard(ds.EntryName(t.Title), nil, tableCitation(t.Number, t.Page, t.Term, v)) {
 			{ children... }
 			<div class="ds-improv-acts">
 				@ds.Button(ds.ButtonSecondary, templ.Attributes{
-					"type": "button", "data-on:click": fmt.Sprintf("@post('/mestre/improviso/%s')", id),
+					"type": "button", "data-on:click": fmt.Sprintf("@post('/mestre/improviso/%s')", t.ID),
 				}) {
 					@ui.Icon("Dices", "ds-icon")
-					{ "Rolar " + die }
+					{ "Rolar " + t.Die }
 				}
 				// LIMPAR só aparece com histórico: um botão que não tem o que fazer ocupa a
 				// linha e ensina errado.
 				if len(history) > 0 {
 					@ds.Button(ds.ButtonGhost, templ.Attributes{
-						"type": "button", "aria-label": "Limpar o histórico de " + title,
-						"data-on:click": fmt.Sprintf("@post('/mestre/improviso/%s/limpar')", id),
+						"type": "button", "aria-label": "Limpar o histórico de " + t.Title,
+						"data-on:click": fmt.Sprintf("@post('/mestre/improviso/%s/limpar')", t.ID),
 					}) {
 						Limpar
 					}

@@ -45,7 +45,7 @@ templ doorsCard(tables book.GMTables, v improvView) {
 	</section>
 }
 
-// travelCard é a Tabela 6-4 com a conta do caminho em cima. A linha do deslocamento digitado fica marcada.
+// travelCard é a Tabela 6-4 com a conta do caminho em cima. Os interruptores mudam a conta, e não a tabela, que é a do livro. A linha do deslocamento digitado fica marcada.
 templ travelCard(tables book.GMTables, v improvView) {
 	<section aria-label="Viagem" class="ds-improv-table">
 		@ds.EntryCard(ds.EntryName("Viagem"), nil, tableCitation("Tabela 6-4", book.TravelPage, "Tabela 6-4", v)) {
@@ -53,12 +53,20 @@ templ travelCard(tables book.GMTables, v improvView) {
 				@travelField("improv-travel-speed", "Deslocamento (m)", "travel_speed", v.TravelSpeed, "1.5")
 				@travelField("improv-travel-distance", "Distância (km)", "travel_distance", v.TravelDistance, "1")
 			</div>
+			<div class="ds-improv-trip-switches">
+				@travelSwitch("Terreno difícil", "travel_difficult_terrain", v.TravelUnder.DifficultTerrain)
+				@travelSwitch("Clima ruim", "travel_bad_weather", v.TravelUnder.BadWeather)
+				@travelSwitch("Marcha forçada", "travel_forced_march", v.TravelUnder.ForcedMarch)
+			</div>
 			<div class="ds-improv-trip" aria-live="polite">
 				if v.Trip == "" {
 					<p>Digite o deslocamento e a distância.</p>
 				} else {
 					<b>{ v.Trip }</b>
-					<p>{ paceWritten(v.TravelSpeed) }</p>
+					<p>{ v.Pace }</p>
+					if v.March != "" {
+						<p class="ds-improv-march">{ v.March }</p>
+					}
 				}
 			</div>
 			@consultTable("Deslocamento", "por hora", "por dia") {
@@ -71,7 +79,7 @@ templ travelCard(tables book.GMTables, v improvView) {
 					</tr>
 				}
 			}
-			<p class="ds-row-meta">Vale o deslocamento do membro mais lento do grupo. Um dia de viagem são 8 horas.</p>
+			<p class="ds-row-meta">A tabela é de terreno aberto e clima bom. Vale o deslocamento do membro mais lento, e um dia de viagem são 8 horas.</p>
 		}
 	</section>
 }
@@ -81,6 +89,10 @@ templ travelField(id, label, signal string, value float64, step string) {
 		"min": "0", "step": step, "inputmode": "decimal", "data-bind:" + signal: true,
 		"data-on:input__debounce.300ms": "@get('/mestre/improviso')",
 	})
+}
+
+templ travelSwitch(label, signal string, on bool) {
+	@ds.Switch(label, on, templ.Attributes{"data-bind:" + signal: true, "data-on:change": "@get('/mestre/improviso')"})
 }
 
 // searchConsequenceCard é a Tabela 6-7: o mestre diz os sucessos, e o app rola só o que eles renderam.

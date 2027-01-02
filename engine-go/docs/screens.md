@@ -242,7 +242,9 @@ módulo é uma **superfície do mestre** (`gm_surfaces.templ`), e a ilha fica qu
   `Body`. A marcação leva o nome, o tamanho, a borda onde o ícone nasce e se a mesa
   abre com ele; a ilha e o CSS leem dela. O `Surface` é a tela dele no
   celular, e a `barSurfaces` ou a `moreSurfaces` (`gm_surfaces.go`) leva a ela: a barra
-  de baixo ou o Mais. Sem isso, ele não existe lá.
+  de baixo ou o Mais. Sem isso, ele não existe lá. O `Page` é a página à parte
+  (`gmSidePage`): o endereço, o documento e o que o fluxo remenda nela. A rota, a
+  marca `?pagina=` e o título saem dali.
 - **As bordas e barras são `data-ignore-morph`** (`gmDock`): a ilha muda os ícones de
   lugar, e o remendo da região em volta os devolveria. Nada dentro delas recebe
   remendo, então o que muda num ícone vem por SINAL. A conta do sino é um

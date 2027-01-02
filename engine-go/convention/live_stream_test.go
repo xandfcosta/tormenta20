@@ -13,8 +13,8 @@ import (
 // servidor, como num deploy: 0,6 s, 1,6 s, 3,6 s… 29,6 s, e depois nada. Na 1.0.4, todo retorno levava
 // ~0,6 s. O `ui.LiveStream` passa ao `@get` as opções que tiram o teto e o recuo.
 //
-// O guarda lê o `Init:` da página, que é por onde os fluxos longos abrem (a Mesa, a ficha ao vivo e a
-// tela de exibição), e não o handler: o defeito mora no TEXTO do `@get`, e nenhum teste de Go vê o
+// O guarda lê o `Init` da página, que é por onde os fluxos longos abrem (a Mesa, as páginas à parte
+// dela, a ficha ao vivo e a tela de exibição), e não o handler: o defeito mora no TEXTO do `@get`, e nenhum teste de Go vê o
 // runtime reconectar. Quem prova o comportamento é o `live-stream-reconnects.spec.ts`, no e2e.
 func TestEveryLiveStreamOpensThroughLiveStream(t *testing.T) {
 	t.Parallel()
@@ -23,7 +23,7 @@ func TestEveryLiveStreamOpensThroughLiveStream(t *testing.T) {
 	for _, source := range productionTexts(t, "engine-go/serve/*.go", "engine-go/serve/*.templ") {
 		for n, line := range strings.Split(source.text, "\n") {
 			trimmed := strings.TrimSpace(line)
-			opensThePage := strings.HasPrefix(trimmed, "Init:") || strings.Contains(trimmed, "data-init=")
+			opensThePage := strings.HasPrefix(trimmed, "Init:") || strings.Contains(trimmed, ".Init = ") || strings.Contains(trimmed, "data-init=")
 			if strings.HasPrefix(trimmed, "//") || !opensThePage {
 				continue
 			}

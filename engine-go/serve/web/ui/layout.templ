@@ -155,11 +155,14 @@ templ Layout(p Page, body templ.Component) {
 			<title>{ p.Title }</title>
 			<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 			<link rel="stylesheet" href={ p.Asset("app.css") }/>
-			<script type="module" src={ p.Asset("datastar.js") }></script>
 			// `scene.js` é o teclado, os cues de áudio e o posicionamento do
 			// popover. Vale para toda página, e é módulo (logo, adiado): ele
 			// consulta o DOM ao carregar.
+			//
+			// ANTES do Datastar, e a ordem importa: um `data-effect` ou `data-init` que chama o `cena` roda assim que o
+			// Datastar carrega, e o efeito que estoura na primeira vez não roda mais.
 			<script type="module" src={ p.Asset("scene.js") }></script>
+			<script type="module" src={ p.Asset("datastar.js") }></script>
 			for _, modulo := range p.Scripts {
 				<script type="module" src={ modulo }></script>
 			}

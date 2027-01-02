@@ -36,28 +36,26 @@ type roll struct {
 // fora no instante da segunda rolagem.
 const historyDepth = 5
 
-// improvView é a cena inteira. Os históricos são separados porque as
-// tabelas são independentes — rolar ruína não pode empurrar o evento de
-// perseguição para fora da tela.
+// improvView é a cena inteira.
 type improvView struct {
 	// Book é o endereço do PDF servido, para a página de cada tabela ser um elo. Zero
 	// valor é não ter livro configurado, e aí a página sai em texto.
 	Book bookui.BookAddress
 	// Group é o grupo aberto no módulo da mesa, e vazio na cena, que mostra todos.
-	Group  string
-	Ruin   []roll
-	Chase  []roll
-	Quests []roll
-	Ideas  []roll
-	Chaos  []roll
+	Group string
+	Rolls tableRolls
 	// SearchSuccesses é quantos sucessos o mestre disse por último, e Reward o que eles renderam: nenhuma, uma ou duas
 	// rolagens. Não é histórico, porque a busca se resolve uma vez.
 	SearchSuccesses int
 	Reward          []roll
-	// O deslocamento em metros e a distância em quilômetros, e a duração já escrita.
+	// O deslocamento em metros e a distância em quilômetros, e o que o cartão responde: a duração, a velocidade e os
+	// testes da marcha forçada.
 	TravelSpeed    float64
 	TravelDistance float64
+	TravelUnder    engine.TravelConditions
 	Trip           string
+	Pace           string
+	March          string
 	// A masmorra não é sorteio: é uma conta sobre o número de salas.
 	Rooms   int
 	Size    *book.DungeonSize
@@ -92,7 +90,7 @@ func loadImprov(v improvView) improvView {
 		}
 	}
 	v.OverCeiling = v.Size == nil
-	v.Trip = tripWritten(v.TravelSpeed, v.TravelDistance)
+	v = answerTrip(v)
 	if n, err := engine.PlannedThreats(v.Rooms, dungeon.RoomsPerThreat); err == nil {
 		v.Threats = n
 	}
@@ -230,14 +228,26 @@ func pacingName(p string) string { return labelOrRaw(pacingLabel, p) }
 // improvSignals: as rolagens, as salas e a viagem. Nada mais — o que se vê chega
 // desenhado, e o grupo aberto é de quem desenha o módulo.
 func improvSignals(v improvView) string {
-	j := func(s []roll) string {
-		if s == nil {
-			return "[]"
-		}
-		b, _ := json.Marshal(s)
-		return string(b)
+	// Toda tabela vai, a vazia também: o remendo de sinal não apaga o que não veio, e o histórico limpo voltaria.
+	histories := make(map[string][]roll, len(improvTables))
+	for _, t := range improvTables {
+		histories[t.Signal] = listed(v.Rolls.of(t))
 	}
 	return fmt.Sprintf(
-		`{ruin_rolls: %s, chase_rolls: %s, quest_rolls: %s, reward_rolls: %s, search_successes: %d, idea_rolls: %s, chaos_rolls: %s, rooms: %d, travel_speed: %s, travel_distance: %s}`,
-		j(v.Ruin), j(v.Chase), j(v.Quests), j(v.Reward), v.SearchSuccesses, j(v.Ideas), j(v.Chaos), v.Rooms, fieldNumber(v.TravelSpeed), fieldNumber(v.TravelDistance))
+		`{table_rolls: %s, reward_rolls: %s, search_successes: %d, rooms: %d, travel_speed: %s, travel_distance: %s, travel_difficult_terrain: %t, travel_bad_weather: %t, travel_forced_march: %t}`,
+		rollsJSON(histories), rollsJSON(listed(v.Reward)), v.SearchSuccesses, v.Rooms, fieldNumber(v.TravelSpeed), fieldNumber(v.TravelDistance),
+		v.TravelUnder.DifficultTerrain, v.TravelUnder.BadWeather, v.TravelUnder.ForcedMarch)
+}
+
+// listed troca a lista nula pela vazia, que no JSON são coisas diferentes: `null` apagaria o sinal.
+func listed(rolls []roll) []roll {
+	if rolls == nil {
+		return []roll{}
+	}
+	return rolls
+}
+
+func rollsJSON[T []roll | map[string][]roll](rolls T) string {
+	b, _ := json.Marshal(rolls)
+	return string(b)
 }

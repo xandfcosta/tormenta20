@@ -322,22 +322,12 @@ type tableRegion struct {
 // pergunta ao MESMO cálculo da produção quais regiões o stream mandaria para
 // cada papel, e este pacote não tem banco para montar a view de verdade.
 func TableRegions(v View) []tableRegion {
-	// UMA PÁGINA À PARTE tem só a região dela: mandar remendo para uma região
-	// que o documento não tem é escrever no vazio, e a lista e a página
-	// respondem à mesma `view`. O Bestiário e as Tabelas não têm região viva — o livro não
-	// muda no meio da sessão —, e a página Perigos tem só a faixa do disparo.
-	switch v.Page {
-	case pageGroup:
-		return []tableRegion{{"table-group", gmGroup(v)}}
-	case pageCast:
-		return []tableRegion{{"table-npcs", gmCastList(v)}}
-	case pageBestiary, pageTables:
-		return nil
-	case pageLibrary:
-		return []tableRegion{{"table-library-grounds", gmLibraryGrounds(v.libraryPanel())}, {"table-library-kept", gmLibraryKept(v.libraryPanel())}}
-	case pageHazards:
-		// A LISTA não muda; a faixa do disparo, sim.
-		return []tableRegion{{informedRollRegions[hazardRoll].id, informedRoll(hazardRoll, v.Rolls[hazardRoll])}}
+	// UMA PÁGINA À PARTE tem só a região dela, e quem a diz é a declaração da página.
+	if m, ok := moduleApart(v.Page); ok {
+		if m.Page.Regions == nil {
+			return nil
+		}
+		return m.Page.Regions(v)
 	}
 	if v.GM != nil {
 		regions := []tableRegion{

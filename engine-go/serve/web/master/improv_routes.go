@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"t20engine/domain/engine"
 	"t20engine/serve/web/ui"
 
 	"github.com/go-chi/chi/v5"
@@ -29,18 +30,20 @@ func (s Scene) handleImprov(w http.ResponseWriter, r *http.Request) {
 // digitada à mão, e devolver a cena intacta faria parecer que o botão não
 // funciona.
 func (s Scene) handleImprovRoll(w http.ResponseWriter, r *http.Request) {
-	table := chi.URLParam(r, "tabela")
-	rolls, known := improvRolls[table]
+	id := chi.URLParam(r, "tabela")
+	table, known := improvTableAt(id)
 	if !known {
-		http.Error(w, "tabela de improviso desconhecida: "+table, http.StatusBadRequest)
+		http.Error(w, "tabela de improviso desconhecida: "+id, http.StatusBadRequest)
 		return
 	}
-	drawn, err := rolls()
+	drawn, err := table.Roll()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.respondImprov(w, r, pushOnto(improvFromRequest(r), table, drawn))
+	v := improvFromRequest(r)
+	v.Rolls = v.Rolls.with(table, push(v.Rolls.of(table), drawn))
+	s.respondImprov(w, r, v)
 }
 
 // handleImprovClear zera o histórico de UMA tabela.
@@ -48,12 +51,15 @@ func (s Scene) handleImprovRoll(w http.ResponseWriter, r *http.Request) {
 // Zera só a dela: as tabelas são independentes, e limpar a ruína não pode levar
 // junto o evento de perseguição que o mestre acabou de tirar.
 func (s Scene) handleImprovClear(w http.ResponseWriter, r *http.Request) {
-	table := chi.URLParam(r, "tabela")
-	if _, known := improvRolls[table]; !known {
-		http.Error(w, "tabela de improviso desconhecida: "+table, http.StatusBadRequest)
+	id := chi.URLParam(r, "tabela")
+	table, known := improvTableAt(id)
+	if !known {
+		http.Error(w, "tabela de improviso desconhecida: "+id, http.StatusBadRequest)
 		return
 	}
-	s.respondImprov(w, r, clearTable(improvFromRequest(r), table))
+	v := improvFromRequest(r)
+	v.Rolls = v.Rolls.with(table, nil)
+	s.respondImprov(w, r, v)
 }
 
 // handleSearchConsequence rola o que os sucessos ditos pelo mestre renderam, no
@@ -94,54 +100,6 @@ func (s Scene) respondImprov(w http.ResponseWriter, r *http.Request, v improvVie
 	s.deps.WritePage(w, r, http.StatusOK, masterPage("Improviso", nil), masterFrame("improviso", improvPage(ready)))
 }
 
-// improvRolls liga o nome da rota à função que rola. A tela e a rota leem a
-// MESMA tabela, então um nome novo aparece nos dois lugares ou em nenhum.
-var improvRolls = map[string]func() (roll, error){
-	"ruina":       rollRuin,
-	"perseguicao": rollChase,
-	"desafio":     rollSearchChallenge,
-	"ideias":      rollIdea,
-	"baralho":     rollChaosCard,
-}
-
-// historyOf aponta para o histórico de UMA tabela, e é o único lugar que liga o
-// nome dela ao campo da cena.
-//
-// Aqui havia dois `switch` com os mesmos quatro nomes — um para empilhar e um
-// para limpar —, e o nome que faltasse num deles não daria erro: o botão de
-// limpar ficaria sem efeito, calado. Um ponteiro resolve os dois de uma vez, e
-// a quinta tabela entrou numa linha em vez de três (ALE-455).
-func historyOf(v *improvView, table string) *[]roll {
-	switch table {
-	case "ruina":
-		return &v.Ruin
-	case "perseguicao":
-		return &v.Chase
-	case "desafio":
-		return &v.Quests
-	case "ideias":
-		return &v.Ideas
-	case "baralho":
-		return &v.Chaos
-	}
-	return nil
-}
-
-// clearTable apaga o histórico de uma tabela e deixa as outras intactas.
-func clearTable(v improvView, table string) improvView {
-	if history := historyOf(&v, table); history != nil {
-		*history = nil
-	}
-	return v
-}
-
-func pushOnto(v improvView, table string, s roll) improvView {
-	if history := historyOf(&v, table); history != nil {
-		*history = push(*history, s)
-	}
-	return v
-}
-
 // improvFromRequest lê as rolagens, as salas, a viagem e o grupo aberto dos SINAIS.
 //
 // Aqui não há caminho pela URL, e é diferente das outras cenas de propósito: um
@@ -151,25 +109,23 @@ func pushOnto(v improvView, table string, s roll) improvView {
 func improvFromRequest(r *http.Request) improvView {
 	// O ponteiro distingue o sinal que não veio do zero, que é resposta: nenhum sucesso é uma delas.
 	signals := struct {
-		Group     string   `json:"tables_group"`
-		Ruin      []roll   `json:"ruin_rolls"`
-		Chase     []roll   `json:"chase_rolls"`
-		Quests    []roll   `json:"quest_rolls"`
-		Reward    []roll   `json:"reward_rolls"`
-		Successes *int     `json:"search_successes"`
-		Ideas     []roll   `json:"idea_rolls"`
-		Chaos     []roll   `json:"chaos_rolls"`
-		Rooms     *int     `json:"rooms"`
-		Speed     *float64 `json:"travel_speed"`
-		Distance  *float64 `json:"travel_distance"`
+		Group     string     `json:"tables_group"`
+		Rolls     tableRolls `json:"table_rolls"`
+		Reward    []roll     `json:"reward_rolls"`
+		Successes *int       `json:"search_successes"`
+		Rooms     *int       `json:"rooms"`
+		Terrain   bool       `json:"travel_difficult_terrain"`
+		Weather   bool       `json:"travel_bad_weather"`
+		March     bool       `json:"travel_forced_march"`
+		Speed     *float64   `json:"travel_speed"`
+		Distance  *float64   `json:"travel_distance"`
 	}{}
 	v := freshImprov()
 	if err := datastar.ReadSignals(r, &signals); err != nil {
 		return v
 	}
-	v.Group = signals.Group
-	v.Ruin, v.Chase, v.Quests = signals.Ruin, signals.Chase, signals.Quests
-	v.Reward, v.Ideas, v.Chaos = signals.Reward, signals.Ideas, signals.Chaos
+	v.Group, v.Rolls, v.Reward = signals.Group, signals.Rolls, signals.Reward
+	v.TravelUnder = engine.TravelConditions{DifficultTerrain: signals.Terrain, BadWeather: signals.Weather, ForcedMarch: signals.March}
 	setWhenSent(&v.SearchSuccesses, signals.Successes)
 	setWhenSent(&v.Rooms, signals.Rooms)
 	setWhenSent(&v.TravelSpeed, signals.Speed)

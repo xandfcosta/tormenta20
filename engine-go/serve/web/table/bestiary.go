@@ -69,7 +69,7 @@ func (s Scene) handleBestiaryTable(w http.ResponseWriter, r *http.Request) {
 	// que põe o cabeçalho, recebe o remendo do painel. É a mesma divisão da
 	// cena do mestre (`/mestre/bestiario`).
 	if r.Header.Get("datastar-request") == "" {
-		s.handleSidePage(pageBestiary)(w, r)
+		s.handleSidePage(gmModulesNamed([]string{bestiaryModule})[0])(w, r)
 		return
 	}
 	campaignID, sessionID, ok := s.tableGmOrRefusal(w, r)

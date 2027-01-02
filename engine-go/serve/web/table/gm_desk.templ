@@ -72,9 +72,9 @@ templ gmDeskModule(v View, m gmModule) {
 		data-module-width={ strconv.Itoa(m.Cells.Width) }
 		data-module-height={ strconv.Itoa(m.Cells.Height) }
 		data-module-on-desk?={ m.OnDesk }
-		if m.Page != "" {
-			data-module-page={ sidePageAddress(v, m.Page) }
-			data-module-window={ sidePageTarget(v, m.Page) }
+		if m.Page.Path != "" {
+			data-module-page={ sidePageAddress(v, string(m.Page.Path)) }
+			data-module-window={ sidePageTarget(v, string(m.Page.Path)) }
 		}
 		aria-label={ m.Label }
 		if m.Surface != "" {
@@ -90,7 +90,7 @@ templ gmDeskModule(v View, m gmModule) {
 			</button>
 			@ui.Icon(m.Icon, "ds-icon")
 			<b>{ m.Label }</b>
-			if m.Page != "" {
+			if m.Page.Path != "" {
 				@ds.IconButton(ds.ButtonGhost, "ExternalLink", "Abrir em outra janela: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "apart", "data-desk-module": m.ID})
 			}
 			@ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr na mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "place", "data-desk-module": m.ID, "data-when": "open"})
