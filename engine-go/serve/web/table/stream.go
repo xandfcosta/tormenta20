@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"t20engine/infra/events"
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
 
 	"github.com/a-h/templ"
@@ -67,10 +68,7 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 	//
 	// A CHEGADA E A SAÍDA são notícia: o Grupo do mestre desenha quem está na
 	// mesa, e nada além deste fluxo sabe quando alguém abre ou fecha a aba.
-	role := "player"
-	if view.GM != nil {
-		role = "gm"
-	}
+	role := roleAtTheTable(view)
 	connection := live.NewUUID()
 	s.deps.Presence().Join(sessionID, connection, live.PresenceUser{UserID: userID, Role: role})
 	s.deps.Bus().Publish(events.PresenceJoined{SessionID: sessionID})
@@ -147,6 +145,12 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 		}
 		view = next
 		view.dressPage(r)
+		// O PAPEL TROCOU com a página aberta: a campanha passou a quem a jogava. A página montada para um papel não tem onde
+		// pôr as regiões do outro, e o remendo trocaria só o cabeçalho; por isso ela se reabre, e este fluxo acaba.
+		if roleAtTheTable(view) != role {
+			_ = sse.Redirect(routes.Session(campaignID, sessionID))
+			return
+		}
 		last = writeTable(r.Context(), sse, view, last)
 		pushedPull = PushForMap(s, sse, sessionID, userID, pushedPull)
 		if sheetTouched {
@@ -156,6 +160,14 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 		}
 		again = subscription.follow(readerInterests(view))
 	}
+}
+
+// roleAtTheTable é o papel de quem abriu a Mesa, com os nomes que a presença guarda.
+func roleAtTheTable(view View) string {
+	if view.GM != nil {
+		return "gm"
+	}
+	return "player"
 }
 
 // PushForMap leva quem foi puxado para a superfície do TABULEIRO, UMA vez por

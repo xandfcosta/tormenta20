@@ -216,6 +216,13 @@ type CampaignDeleted struct {
 
 func (e CampaignDeleted) Target() Target { return Target{CampaignID: e.CampaignID} }
 
+// CampaignHandedOver — a campanha passou a outro dono: quem a jogava com a Mesa aberta pode ter virado o mestre dela.
+type CampaignHandedOver struct {
+	CampaignID int64
+}
+
+func (e CampaignHandedOver) Target() Target { return Target{CampaignID: e.CampaignID} }
+
 // MemberSeated — um herói sentou à mesa da campanha pelo convite: a cópia dele entrou no Grupo.
 //
 // Do alvo da CAMPANHA, e não da ficha nova: quem tem a Mesa aberta ainda não assina aquela ficha — é este

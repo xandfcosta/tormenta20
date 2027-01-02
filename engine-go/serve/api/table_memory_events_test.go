@@ -190,6 +190,28 @@ func TestAHeroSeatedWithTheTableOpenIsHeardByIt(t *testing.T) {
 		containing(heroHPAfterHurt(t, f, copyID)))
 }
 
+// A CAMPANHA QUE MUDA DE DONO REABRE A MESA de quem a recebeu: apagar a conta do mestre passa a campanha a quem apagou, e,
+// se ele a jogava com a Mesa aberta, a página montada para jogador não tem onde pôr os painéis do mestre.
+func TestTheHandedOverCampaignReopensTheTableOfItsNewGm(t *testing.T) {
+	f := newSceneFixture(t)
+	reopens := func(frame string) bool {
+		return strings.Contains(frame, "window.location.href") && strings.Contains(frame, f.tableUrl())
+	}
+	srv := liveServer(t, f)
+	table := opensStream(t, srv, f, f.player, f.tableUrl()+"/fluxo")
+	table.waitsFor(t, 3*time.Second, "a Mesa do jogador não desenhou", func(frame string) bool {
+		// O CONTROLE: a Mesa não pode mandar reabrir antes da passagem.
+		if reopens(frame) {
+			t.Fatal("a Mesa mandou a página se reabrir antes de a campanha mudar de dono")
+		}
+		return strings.Contains(frame, "table-register")
+	})
+	if _, err := f.s.accountCommands().Delete(context.Background(), f.player, f.gm); err != nil {
+		t.Fatalf("apagar a conta do mestre: %v", err)
+	}
+	table.waitsFor(t, eventReach, "a campanha mudou de dono e a Mesa aberta de quem a recebeu não se reabriu", reopens)
+}
+
 // memberCopyOf é o id da CÓPIA que o convite fez do herói nesta campanha.
 func memberCopyOf(t *testing.T, f sceneFixture, name string) int64 {
 	t.Helper()
