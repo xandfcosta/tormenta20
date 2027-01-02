@@ -20,8 +20,8 @@ type gmModule struct {
 	OnDesk bool
 	// Cells é o tamanho com que ele entra na mesa, em células.
 	Cells gmModuleCells
-	// Page é a página à parte do módulo, que ele abre em outra janela; vazio, ele só existe na mesa.
-	Page string
+	// Page é a página à parte do módulo, que ele abre em outra janela; vazia, ele só existe na mesa.
+	Page gmSidePage
 	// Body desenha o miolo dele. É função para a lista não montar corpo nenhum a quem só quer os nomes.
 	Body func(View) templ.Component
 	// Surface é a superfície dele no celular, a que `barSurfaces` ou `moreSurfaces` leva. Vazia, ele não existe lá.
@@ -70,13 +70,13 @@ var gmModules = []gmModule{
 	{ID: queueModule, Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{8, 14}, Body: gmQueueModule, Surface: superficieDaMesa},
 	{ID: boardModule, Label: "Tabuleiro", Icon: "LayoutGrid", Subject: "O Tabuleiro", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{18, 14}, Body: gmBoardRegion, Surface: superficieDoTabuleiro},
 	{ID: inboxModule, Label: "Notificações", Icon: "Bell", Subject: "O módulo das notificações", Dock: dockBottom, Cells: gmModuleCells{9, 11}, Body: func(View) templ.Component { return gmInboxModule() }},
-	{ID: notesModule, Label: "Notas", Icon: "FileText", Subject: "O módulo das notas", Dock: dockLeft, Cells: gmModuleCells{9, 11}, Page: notesPath, Body: func(v View) templ.Component { return gmConsultModule("Notas da sessão", gmNotesBody(v)) }, Surface: notesModule},
-	{ID: groupModule, Label: "Grupo", Icon: "Users2", Subject: "O Grupo", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageGroup), Body: func(v View) templ.Component { return gmConsultModule("Personagens do grupo", gmGroupBody(v)) }, Surface: groupModule},
-	{ID: castModule, Label: "Elenco", Icon: "Theater", Subject: "O Elenco", Dock: dockRight, Cells: gmModuleCells{9, 11}, Page: string(pageCast), Body: func(v View) templ.Component { return gmConsultModule("NPCs da campanha", gmCastBody(v)) }, Surface: castModule},
-	{ID: bestiaryModule, Label: "Bestiário", Icon: "Skull", Subject: "O Bestiário", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageBestiary), Body: func(v View) templ.Component { return gmConsultModule("Criaturas do livro", gmBestiaryBody(v.Bestiary)) }, Surface: bestiaryModule},
-	{ID: hazardsModule, Label: "Perigos", Icon: "TriangleAlert", Subject: "O módulo dos perigos", Dock: dockRight, Cells: gmModuleCells{9, 13}, Page: string(pageHazards), Body: func(v View) templ.Component { return gmConsultModule("Perigos do livro", gmHazardsBody(v)) }, Surface: hazardsModule},
-	{ID: tablesModule, Label: "Tabelas", Icon: "Dices", Subject: "O módulo das tabelas", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageTables), Body: func(v View) templ.Component { return gmConsultModule("Tabelas do mestre", master.TablesModule(v.Book)) }, Surface: tablesModule},
-	{ID: libraryModule, Label: "Biblioteca", Icon: "Images", Subject: "A Biblioteca", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: string(pageLibrary), Body: func(v View) templ.Component {
+	{ID: notesModule, Label: "Notas", Icon: "FileText", Subject: "O módulo das notas", Dock: dockLeft, Cells: gmModuleCells{9, 11}, Page: notesApart, Body: func(v View) templ.Component { return gmConsultModule("Notas da sessão", gmNotesBody(v)) }, Surface: notesModule},
+	{ID: groupModule, Label: "Grupo", Icon: "Users2", Subject: "O Grupo", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: groupApart, Body: func(v View) templ.Component { return gmConsultModule("Personagens do grupo", gmGroupBody(v)) }, Surface: groupModule},
+	{ID: castModule, Label: "Elenco", Icon: "Theater", Subject: "O Elenco", Dock: dockRight, Cells: gmModuleCells{9, 11}, Page: castApart, Body: func(v View) templ.Component { return gmConsultModule("NPCs da campanha", gmCastBody(v)) }, Surface: castModule},
+	{ID: bestiaryModule, Label: "Bestiário", Icon: "Skull", Subject: "O Bestiário", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: bestiaryApart, Body: func(v View) templ.Component { return gmConsultModule("Criaturas do livro", gmBestiaryBody(v.Bestiary)) }, Surface: bestiaryModule},
+	{ID: hazardsModule, Label: "Perigos", Icon: "TriangleAlert", Subject: "O módulo dos perigos", Dock: dockRight, Cells: gmModuleCells{9, 13}, Page: hazardsApart, Body: func(v View) templ.Component { return gmConsultModule("Perigos do livro", gmHazardsBody(v)) }, Surface: hazardsModule},
+	{ID: tablesModule, Label: "Tabelas", Icon: "Dices", Subject: "O módulo das tabelas", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: tablesApart, Body: func(v View) templ.Component { return gmConsultModule("Tabelas do mestre", master.TablesModule(v.Book)) }, Surface: tablesModule},
+	{ID: libraryModule, Label: "Biblioteca", Icon: "Images", Subject: "A Biblioteca", Dock: dockRight, Cells: gmModuleCells{9, 14}, Page: libraryApart, Body: func(v View) templ.Component {
 		return gmConsultModule("Imagens prontas e as suas", gmLibraryBody(v.libraryPanel()))
 	}, Surface: libraryModule},
 	{ID: sceneModule, Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Dock: dockRight, Cells: gmModuleCells{9, 6}, Body: gmScene, Surface: sceneModule},

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 
 	"t20engine/serve/web/master"
@@ -37,13 +38,79 @@ const (
 // pageParam é o nome da marca na query.
 const pageParam = "pagina"
 
+// gmSidePage é a página à parte de um módulo, e mora na linha dele em `gmModules`: as rotas, a marca, o título e o
+// fluxo leem dali.
+type gmSidePage struct {
+	Path sidePage
+	// Document desenha a página inteira. Sem ele a página tem cena própria noutro arquivo, que é o caso das Notas.
+	Document func(Scene, *http.Request, View) templ.Component
+	// Regions é o que o fluxo remenda nela: remendo para região que o documento não tem pousa no vazio. Sem ele a
+	// página não abre fluxo.
+	Regions func(View) []tableRegion
+}
+
+var (
+	notesApart = gmSidePage{Path: notesPath}
+	groupApart = gmSidePage{
+		Path:     pageGroup,
+		Document: func(_ Scene, _ *http.Request, v View) templ.Component { return gmGroupPage(v) },
+		Regions:  func(v View) []tableRegion { return []tableRegion{{"table-group", gmGroup(v)}} },
+	}
+	castApart = gmSidePage{
+		Path:     pageCast,
+		Document: func(_ Scene, _ *http.Request, v View) templ.Component { return gmCastPage(v) },
+		Regions:  func(v View) []tableRegion { return []tableRegion{{"table-npcs", gmCastList(v)}} },
+	}
+	// O livro não muda no meio da sessão, e o que o Pôr na fila tem a dizer volta na resposta dele (`entry_sent`).
+	bestiaryApart = gmSidePage{
+		Path: pageBestiary,
+		Document: func(s Scene, r *http.Request, v View) templ.Component {
+			return gmBestiaryPage(v, s.forTableBestiary(r, v.CampaignID, v.SessionID))
+		},
+	}
+	// A lista de perigos não muda; a faixa do disparo, sim.
+	hazardsApart = gmSidePage{
+		Path:     pageHazards,
+		Document: func(_ Scene, _ *http.Request, v View) templ.Component { return gmHazardsPage(v) },
+		Regions: func(v View) []tableRegion {
+			return []tableRegion{{informedRollRegions[hazardRoll].id, informedRoll(hazardRoll, v.Rolls[hazardRoll])}}
+		},
+	}
+	libraryApart = gmSidePage{
+		Path: pageLibrary,
+		Document: func(_ Scene, r *http.Request, v View) templ.Component {
+			return gmLibraryPage(v, libraryPageSignals(v, r.URL.Query().Get(pieceParam)))
+		},
+		Regions: func(v View) []tableRegion {
+			return []tableRegion{{"table-library-grounds", gmLibraryGrounds(v.libraryPanel())}, {"table-library-kept", gmLibraryKept(v.libraryPanel())}}
+		},
+	}
+	// As rolagens são de quem está com a página aberta, e voltam na resposta delas.
+	tablesApart = gmSidePage{
+		Path: pageTables,
+		Document: func(s Scene, _ *http.Request, v View) templ.Component {
+			v.Book = s.deps.BookAddress()
+			return gmTablesPage(v)
+		},
+	}
+)
+
+// moduleApart é o módulo que se abre na página `path`.
+func moduleApart(path sidePage) (gmModule, bool) {
+	for _, m := range gmModules {
+		if m.Page.Document != nil && m.Page.Path == path {
+			return m, true
+		}
+	}
+	return gmModule{}, false
+}
+
 // SidePageFor traduz o nome da marca na página, e devolve a mesa para o que
 // não é página. É exportada porque a BANCADA do hospedeiro pergunta ao mesmo
 // `TableRegions` da produção o que o fluxo de cada página manda.
 func SidePageFor(mark string) sidePage {
-	switch p := sidePage(mark); p {
-	case pageGroup, pageCast, pageBestiary, pageHazards, pageLibrary, pageTables:
-		return p
+	if m, ok := moduleApart(sidePage(mark)); ok {
+		return m.Page.Path
 	}
 	return pageTable
 }
@@ -88,14 +155,15 @@ func sidePageTitle(v View, label string) string {
 }
 
 func (s Scene) SidePageRoutes(r chi.Router) {
-	r.Get(sessionPattern+"/"+string(pageGroup), s.handleSidePage(pageGroup))
-	r.Get(sessionPattern+"/"+string(pageCast), s.handleSidePage(pageCast))
-	r.Get(sessionPattern+"/"+string(pageHazards), s.handleSidePage(pageHazards))
-	r.Get(sessionPattern+"/"+string(pageLibrary), s.handleSidePage(pageLibrary))
-	r.Get(sessionPattern+"/"+string(pageTables), s.handleSidePage(pageTables))
+	for _, m := range gmModules {
+		// O Bestiário divide o endereço com o remendo do painel: quem decide é o
+		// cabeçalho do Datastar, no `handleBestiaryTable`.
+		if m.Page.Document == nil || m.Page.Path == pageBestiary {
+			continue
+		}
+		r.Get(sessionPattern+"/"+string(m.Page.Path), s.handleSidePage(m))
+	}
 	s.hazardRoutes(r)
-	// O Bestiário divide o endereço com o remendo do painel: quem decide é o
-	// cabeçalho do Datastar, no `handleBestiaryTable`.
 }
 
 // handleSidePage serve uma página à parte.
@@ -107,7 +175,7 @@ func (s Scene) SidePageRoutes(r chi.Router) {
 //
 // A TRAVA é a da mesa: o Grupo diz o PV de todo mundo, e o Elenco e o
 // Bestiário, os números de quem a mesa vai enfrentar.
-func (s Scene) handleSidePage(page sidePage) http.HandlerFunc {
+func (s Scene) handleSidePage(m gmModule) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		campaignID, sessionID, ok := tableParams(w, r)
 		if !ok {
@@ -122,37 +190,16 @@ func (s Scene) handleSidePage(page sidePage) http.HandlerFunc {
 			http.Error(w, "as páginas à parte da mesa são do mestre", http.StatusForbidden)
 			return
 		}
-		view.Page = page
-		p := ui.Page{Signals: tableSignalsExpr(s.deps.BuildRevision()), Scripts: []string{s.deps.Asset("table.js")}}
-		switch page {
-		case pageGroup:
-			p.Title = sidePageTitle(view, "Grupo")
-			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
-			s.deps.WritePage(w, r, http.StatusOK, p, gmGroupPage(view))
-		case pageCast:
-			p.Title = sidePageTitle(view, "Elenco")
-			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
-			s.deps.WritePage(w, r, http.StatusOK, p, gmCastPage(view))
-		case pageHazards:
-			// COM FLUXO: o livro não muda, mas a faixa do disparo sim.
-			p.Title = sidePageTitle(view, "Perigos")
-			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
-			s.deps.WritePage(w, r, http.StatusOK, p, gmHazardsPage(view))
-		case pageLibrary:
-			p.Title = sidePageTitle(view, "Biblioteca")
-			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
-			s.deps.WritePage(w, r, http.StatusOK, p, gmLibraryPage(view, libraryPageSignals(view, r.URL.Query().Get(pieceParam))))
-		case pageTables:
-			// SEM FLUXO, como o Bestiário: as rolagens são de quem está com a página aberta, e voltam na resposta delas.
-			p.Title = sidePageTitle(view, "Tabelas")
-			view.Book = s.deps.BookAddress()
-			s.deps.WritePage(w, r, http.StatusOK, p, gmTablesPage(view))
-		case pageBestiary:
-			// SEM FLUXO: o livro não muda no meio da sessão, e o que o Pôr na
-			// fila tem a dizer volta na resposta dele (`entry_sent`).
-			p.Title = sidePageTitle(view, "Bestiário")
-			s.deps.WritePage(w, r, http.StatusOK, p, gmBestiaryPage(view, s.forTableBestiary(r, campaignID, sessionID)))
+		view.Page = m.Page.Path
+		p := ui.Page{
+			Title:   sidePageTitle(view, m.Label),
+			Signals: tableSignalsExpr(s.deps.BuildRevision()),
+			Scripts: []string{s.deps.Asset("table.js")},
 		}
+		if m.Page.Regions != nil {
+			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
+		}
+		s.deps.WritePage(w, r, http.StatusOK, p, m.Page.Document(s, r, view))
 	}
 }
 
