@@ -27,6 +27,7 @@ import { attachPictureUpload } from '@/lib/picture-upload'
 import { attachPictureCrop, croppedPicture, framePicture, pieceToKeep } from '@/lib/picture-crop'
 import { showDoll } from '@/lib/doll'
 import { markReadyPicture, siftLibrary } from '@/lib/library-sift'
+import { draggedBy, floorAt, outOfView, sceneScale, takesToken } from '@/lib/board-tilt'
 import { attachSceneNav } from '@/lib/scene-nav'
 import { type SfxName, createSfxPlayer } from '@/lib/sfx-player'
 import { STORAGE_KEY, persistUi, readStoredSfx, readStoredVolume } from '@/lib/ui-store'
@@ -167,6 +168,11 @@ const cena = {
   showDoll,
   siftLibrary,
   markReadyPicture,
+  floorAt,
+  takesToken,
+  draggedBy,
+  outOfView,
+  sceneScale,
 }
 
 declare global {

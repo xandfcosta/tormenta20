@@ -374,6 +374,8 @@ export async function measureSidewaysClipping(
         // UMA ORIGEM não é caixa: o plano do tabuleiro tem tamanho zero de propósito, e quem recorta as peças é a
         // janela dele. Conteúdo que saísse da página por ali apareceria no nó de cima, que tem largura.
         if (node.clientWidth === 0) return false
+        // O CHÃO DO MAPA também passa da beira: ele se arrasta, e quem o recorta é o palco (`board-stage`).
+        if (node.matches('.board-floor, .board-flat')) return false
         // CAIXA QUE ESTÁ ANIMANDO não tem largura para medir: o ponto do "Ao
         // vivo" pulsa com `animate-ping` para sempre, e no auge do pulso o
         // filho tem 12px numa caixa de 10. A largura dele é um instante, não um

@@ -572,10 +572,8 @@ templ clickLayers(v BoardView) {
 	// AS CAMADAS DE CLIQUE cobrem a JANELA INTEIRA e são IRMÃS do plano,
 	// não filhas.
 	//
-	// Irmãs porque o plano é deslocado por um `transform`: dentro dele, o
-	// `evt.offsetX` mediria a partir da origem do plano, e a conta do
-	// quadrado teria de desfazer o deslocamento em vez de somá-lo. Fora
-	// dele, a quina da camada É a quina da tela.
+	// Irmãs porque o plano é deslocado por um `transform`: dentro dele, a
+	// camada andaria com o mapa e deixaria de cobrir a janela.
 	//
 	// A janela inteira porque um plano infinito precisa ser clicável em
 	// todo lugar: com a moldura, fora dela não havia onde clicar.

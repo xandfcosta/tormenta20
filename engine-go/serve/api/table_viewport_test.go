@@ -3,7 +3,6 @@ package api
 import (
 	"net/http"
 	"regexp"
-	"strings"
 	"testing"
 )
 
@@ -15,24 +14,17 @@ func TestNoLayerReadsThePointWithoutAddingTheViewport(t *testing.T) {
 	}
 	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
 
-	// O CONTROLE vem primeiro: sem ele, "não achei nenhuma leitura crua" é
-	// indistinguível de "não achei leitura nenhuma" — e as duas passariam verde.
-	read := regexp.MustCompile(`evt\.offset[XY]`).FindAllString(screen, -1)
-	if len(read) < 8 {
-		t.Fatalf("a cena só tem %d leituras de ponto: o canal não está aberto, e a ausência abaixo não é evidência", len(read))
+	// Só quem vira CASA (`floor`) ou CANTO (`round`) soma a janela: arrastar a vista e ancorar o zoom medem o ponto cru de
+	// propósito.
+	squares := regexp.MustCompile(`Math\.(?:floor|round)\(\(?window\.cena\.floorAt\(evt\)\.([xy])( \+ \$viewport_([xy]))?`).
+		FindAllStringSubmatch(screen, -1)
+	// O CONTROLE: sem ele, "não achei nenhuma leitura crua" é indistinguível de "não achei leitura nenhuma".
+	if len(squares) < 8 {
+		t.Fatalf("a cena só tem %d pontos virando casa: o canal não está aberto, e a ausência abaixo não é evidência", len(squares))
 	}
-
-	// Cada leitura tem de vir somada à vista. A expressão é sempre
-	// `(evt.offsetX + $viewport_x)`, então basta olhar o que vem logo depois.
-	for _, axis := range []struct{ point, signal string }{
-		{"evt.offsetX", "viewport_x"},
-		{"evt.offsetY", "viewport_y"},
-	} {
-		eye := regexp.MustCompile(regexp.QuoteMeta(axis.point) + `(?: \+ \$` + axis.signal + `)?`)
-		for _, found := range eye.FindAllString(screen, -1) {
-			if !strings.Contains(found, axis.signal) {
-				t.Errorf("uma camada lê %q sem somar a janela: com a vista arrastada ela clica no quadrado errado", found)
-			}
+	for _, read := range squares {
+		if read[1] != read[3] {
+			t.Errorf("uma camada faz %q sem somar a janela do mesmo eixo: com a vista arrastada ela clica no quadrado errado", read[0])
 		}
 	}
 }

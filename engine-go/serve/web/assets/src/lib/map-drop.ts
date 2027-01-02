@@ -6,6 +6,7 @@
  * Bestiário pode estar em outra. Quem grava é o servidor, pelos gestos que a mesa liga nos eventos `creature-dropped` e
  * `piece-dropped`.
  */
+import { floorAt, screenAt } from '@/lib/board-tilt'
 
 /** O lado que a peça ocupa vai no TIPO: durante o arrasto o navegador mostra os tipos, e só ao soltar o conteúdo. */
 const CREATURE_KIND = 'application/x-t20-creature-'
@@ -41,15 +42,17 @@ function sideBeingDragged(event: DragEvent, takesCreatures: boolean): number | n
 
 const bringsPiece = (event: DragEvent) => event.dataTransfer?.types.includes(PIECE_KIND) ?? false
 
-/** A casa debaixo do ponteiro, e onde ela está na tela. A janela e o zoom do mapa são os que a cena escreve no estilo. */
-function squareUnder(event: DragEvent, scene: HTMLElement) {
-  const box = scene.getBoundingClientRect()
-  const scale = box.width / scene.offsetWidth || 1
+/** A casa debaixo do ponteiro, e a caixa que `side` casas ocupam na tela. A janela e o zoom são os que a cena escreve no estilo. */
+function squareUnder(event: DragEvent, scene: HTMLElement, side: number) {
   const written = (name: string) => Number.parseFloat(scene.style.getPropertyValue(name)) || 0
   const [square, viewX, viewY] = [written('--quadrado'), written('--vista-x'), written('--vista-y')]
-  const x = Math.floor(((event.clientX - box.left) / scale + viewX) / square)
-  const y = Math.floor(((event.clientY - box.top) / scale + viewY) / square)
-  return { x, y, left: box.left + (x * square - viewX) * scale, top: box.top + (y * square - viewY) * scale, size: square * scale }
+  const finger = floorAt(event)
+  const [x, y] = [Math.floor((finger.x + viewX) / square), Math.floor((finger.y + viewY) / square)]
+  const corner = (col: number, row: number) => screenAt({ x: (x + col) * square - viewX, y: (y + row) * square - viewY })
+  // Na vista inclinada a linha de baixo é a mais larga.
+  const [far, near, nearRight] = [corner(0, 0), corner(0, side), corner(side, side)]
+  const left = Math.min(far.left, near.left)
+  return { x, y, left, top: far.top, width: Math.max(nearRight.left, corner(side, 0).left) - left, height: near.top - far.top }
 }
 
 /**
@@ -70,8 +73,8 @@ export function receiveOnMap(mark: HTMLElement, { takesCreatures, say }: { takes
     if (!scene) return
     event.preventDefault()
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
-    const { left, top, size } = squareUnder(event, scene)
-    Object.assign(mark.style, { left: `${left}px`, top: `${top}px`, width: `${size * side}px`, height: `${size * side}px` })
+    const { left, top, width, height } = squareUnder(event, scene, side)
+    Object.assign(mark.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
   })
   document.addEventListener('drop', (event) => {
     const side = sideBeingDragged(event, takesCreatures)
@@ -79,7 +82,7 @@ export function receiveOnMap(mark: HTMLElement, { takesCreatures, say }: { takes
     clear()
     if (side === null || !scene) return
     event.preventDefault()
-    const { x, y } = squareUnder(event, scene)
+    const { x, y } = squareUnder(event, scene, side)
     const drop = (name: string, detail: object) => scene.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { ...detail, square: { x, y } } }))
     if (bringsPiece(event)) drop('piece-dropped', { piece: JSON.parse(event.dataTransfer?.getData(PIECE_KIND) ?? '{}') })
     else drop('creature-dropped', { creature: event.dataTransfer?.getData(CREATURE_KIND + side) })

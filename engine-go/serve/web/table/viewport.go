@@ -51,14 +51,13 @@ const viewportStyle = "--quadrado: ${$square}px; --vista-x: ${$viewport_x}px; --
 // onde cada pessoa está olhando. O que ela decide continua sendo do servidor — o
 // caminho, o custo, se cabe.
 //
-// O `evt.offsetX` mede a partir do ALVO do evento, e aqui ele serve porque as
-// camadas de clique são irmãs do plano e cobrem a janela inteira: a quina delas
-// É a quina da tela. Quem escuta na CENA (a roda) não pode usá-lo — o alvo lá
-// pode ser uma peça dentro do plano deslocado —, e por isso o zoom mede pelo
-// retângulo do `currentTarget`.
+// Quem mede é o `floorAt` (`lib/board-tilt.ts`), e não o `evt.offsetX`: na vista 2,5D o ponto da tela cai noutro lugar do
+// chão, e cada navegador desfaz a inclinação à sua maneira. No 2D ele é a distância até a quina da cena.
 const (
-	clicouEmX = "Math.floor((evt.offsetX + $viewport_x) / $square)"
-	clicouEmY = "Math.floor((evt.offsetY + $viewport_y) / $square)"
+	pointedX  = "window.cena.floorAt(evt).x"
+	pointedY  = "window.cena.floorAt(evt).y"
+	clicouEmX = "Math.floor((" + pointedX + " + $viewport_x) / $square)"
+	clicouEmY = "Math.floor((" + pointedY + " + $viewport_y) / $square)"
 )
 
 // A INTERSEÇÃO MAIS PERTO do clique, e não a casa.
@@ -73,8 +72,8 @@ const (
 // no alto-esquerda da casa `(X,Y)`, e a esfera se espalha simétrica em volta
 // dele.
 const (
-	clicouNoCantoX = "Math.round((evt.offsetX + $viewport_x) / $square)"
-	clicouNoCantoY = "Math.round((evt.offsetY + $viewport_y) / $square)"
+	clicouNoCantoX = "Math.round((" + pointedX + " + $viewport_x) / $square)"
+	clicouNoCantoY = "Math.round((" + pointedY + " + $viewport_y) / $square)"
 )
 
 // planPoint é o mesmo para um ponto qualquer da janela, e não só do clique —
@@ -92,25 +91,17 @@ func planPoint(pixelX, pixelY string) (x, y string) {
 // ViewTool é o valor do sinal quando o arrasto move a JANELA.
 const ViewTool = "vista"
 
-// sceneScale é quanto a CENA está encolhida ou ampliada na tela: 1 no lugar de sempre, e outro valor quando a mesa
-// infinita do mestre está fora de 100%.
-//
-// O `clientX` do ponteiro e o `getBoundingClientRect` medem a TELA; o `$square` e a janela medem o MAPA. Toda conta
-// que passa de um para o outro divide por ela. O `evt.offsetX` não precisa: ele já vem na medida do mapa.
-const sceneScale = "(((cena) => cena.getBoundingClientRect().width / cena.offsetWidth)(document.getElementById('" + sceneId + "')) || 1)"
-
-// pegaAVista guarda de onde o dedo saiu. Em PIXELS da janela, não do plano: o
-// que se mede é o deslocamento do dedo, e ele não depende do zoom.
-const pegaAVista = "$dragging_viewport = true; $viewport_start_x = evt.clientX / " + sceneScale + " + $viewport_x; " +
-	"$viewport_start_y = evt.clientY / " + sceneScale + " + $viewport_y; evt.currentTarget.setPointerCapture(evt.pointerId)"
+// pegaAVista guarda o ponto do CHÃO que o dedo pegou, e é ele que o `followsView` mantém debaixo do dedo.
+const pegaAVista = "$dragging_viewport = true; $viewport_start_x = " + pointedX + " + $viewport_x; " +
+	"$viewport_start_y = " + pointedY + " + $viewport_y; evt.currentTarget.setPointerCapture(evt.pointerId)"
 
 // followsView move a janela junto com o dedo.
 //
 // A janela anda ao CONTRÁRIO do dedo: arrastar para a direita traz o conteúdo da
 // esquerda, que é como todo mapa se comporta. Por isso o sinal é
 // `início - atual` e não o inverso.
-const followsView = "$dragging_viewport && ($viewport_x = $viewport_start_x - evt.clientX / " + sceneScale + ", " +
-	"$viewport_y = $viewport_start_y - evt.clientY / " + sceneScale + ")"
+const followsView = "$dragging_viewport && ($viewport_x = $viewport_start_x - " + pointedX + ", " +
+	"$viewport_y = $viewport_start_y - " + pointedY + ")"
 
 const dropView = "$dragging_viewport = false"
 
@@ -121,10 +112,10 @@ const dropView = "$dragging_viewport = false"
 // precisa do `preventDefault`: sem ele, a página inteira rolaria atrás do
 // tabuleiro.
 var wheelMovesViewport = fmt.Sprintf(
-	"evt.preventDefault(); if (evt.ctrlKey) { const janela = evt.currentTarget.getBoundingClientRect(); %s } "+
+	"evt.preventDefault(); if (evt.ctrlKey) { %s } "+
 		"else { $%s += evt.deltaX; $%s += evt.deltaY }",
 	zoomAnchored("evt.deltaY < 0 ? "+step(ZoomStep)+" : "+step(-ZoomStep),
-		"(evt.clientX - janela.left) / "+sceneScale, "(evt.clientY - janela.top) / "+sceneScale),
+		pointedX, pointedY),
 	sinalDaVistaX, sinalDaVistaY)
 
 // centerViewport põe um ponto do plano, em quadrados, no meio da `cena`, que quem chama já tem na mão.
@@ -149,17 +140,9 @@ const sceneId = "board-scene"
 // `overflow: hidden` e a página não rola. Sem isto, quem navega por teclado foca
 // uma peça que nunca vai conseguir ver.
 //
-// A conta é a do "rolar o mínimo": só o quanto o alvo transborda de cada lado. O
-// alvo INTEIRAMENTE dentro não move nada, e é por isso que o clique numa camada
-// (que cobre a janela) e nos botões do trilho (que ficam dentro dela) não
-// empurram a vista — os dois `Math.max` dão zero.
-//
-// `alvo.width &&` pula o que não tem caixa: um alvo de tamanho zero daria uma
-// conta sobre um retângulo em lugar nenhum.
-const viewportFollowsFocus = "const janela = evt.currentTarget.getBoundingClientRect(), " +
-	"alvo = evt.target.getBoundingClientRect(); alvo.width && (" +
-	"$viewport_x += (Math.max(0, alvo.right - janela.right) - Math.max(0, janela.left - alvo.left)) / " + sceneScale + ", " +
-	"$viewport_y += (Math.max(0, alvo.bottom - janela.bottom) - Math.max(0, janela.top - alvo.top)) / " + sceneScale + ")"
+// A conta é a do "rolar o mínimo" e mora no `outOfView` (`lib/board-tilt.ts`): o alvo INTEIRAMENTE dentro não move nada, e é
+// por isso que o clique numa camada (que cobre a janela) e nos botões do trilho (que ficam dentro dela) não empurram a vista.
+const viewportFollowsFocus = "const out = window.cena.outOfView(evt); $viewport_x += out.x; $viewport_y += out.y"
 
 // AS SETAS NÃO PERCORREM O PLANO, e isto é medido e não escolhido.
 //

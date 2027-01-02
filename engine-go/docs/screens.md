@@ -261,9 +261,15 @@ módulo é uma **superfície do mestre** (`gm_surfaces.templ`), e a ilha fica qu
   primeiro arranjo a fixa. Andar e mudar o zoom não contam como arrumar.
 - **O tabuleiro vive numa caixa em ESCALA.** O `clientX` e o
   `getBoundingClientRect` medem a TELA; a casa e a vista medem o MAPA. Toda conta
-  que passa de um para o outro divide pelo `sceneScale` (`viewport.go`); o
-  `offsetX` já vem na medida do mapa. O `board-scaled.spec.ts` prova com a mesa
+  que passa de um para o outro divide pelo `sceneScale` (`lib/board-tilt.ts`). O `board-scaled.spec.ts` prova com a mesa
   afastada.
+- **Ponteiro no mapa se lê pelo `floorAt`** (`lib/board-tilt.ts`), nunca pelo `offsetX` nem por uma
+  conta de `clientX`: na vista 2,5D o ponto da tela cai noutra casa, e a conta plana erra sem avisar.
+  Quem arrasta uma peça usa o par `takesToken` e `draggedBy`, que conta do pé dela.
+- **A vista 2,5D é só folha** (`board-tilt.css`, sob `.board-tilted`): o que é rente ao chão entra no
+  `board-flat`, e só a peça levanta. No 3D, `opacity`, `filter` e `overflow` num ancestral achatam o que
+  está dentro, e o que transborda da caixa do papel some sem erro. Estado novo da peça pede a marca nas
+  duas vistas.
 - **Nada `position: fixed` entra num módulo**: com `transform` num ancestral ele se
   prende à mesa, e não à janela. `<dialog>` e `popover` escapam, porque vão para a
   camada do topo.

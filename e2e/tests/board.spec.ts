@@ -555,6 +555,8 @@ test('o submenu de duplicar só entra no caminho do teclado quando é aberto', a
         }
       }),
     )
+    // Deitado, a peça fica abaixo do que o mapa mostra.
+    await page.getByLabel('Centralizar nas peças').click()
     await page.locator('.board-token').first().click({ button: 'right' })
     await page.getByRole('button', { name: /^Duplicar / }).click()
     await expect(page.locator('.board-token-copy[aria-label^="O que a cópia"]')).toBeVisible()

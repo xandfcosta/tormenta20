@@ -134,14 +134,15 @@
 .scene-ds .board-map-frame:not(:focus-visible) {
   outline-color: #fff;
 }
-/* As cores dos anéis da peça: marcada, alvo do golpe e escolhida pelo jogador. Moram aqui pela mesma razão. */
-.scene-ds .board-token-marked .board-body {
+/* As cores dos anéis da peça: marcada, alvo do golpe e escolhida pelo jogador. Moram aqui pela mesma razão. Na vista 2,5D o
+ * anel é da base da peça, no chão, e não do papel. */
+.scene-ds :is(.board-token-marked .board-body, .board-tilted .board-token-marked) {
   outline-color: var(--ds-map-gold);
 }
-.scene-ds .board-token-targeted .board-body {
+.scene-ds :is(.board-token-targeted .board-body, .board-tilted .board-token-targeted) {
   outline-color: var(--ds-map-danger-ink);
 }
-.scene-ds .board-token-chosen .board-body {
+.scene-ds :is(.board-scene:not(.board-tilted) .board-token-chosen .board-body, .board-tilted .board-token-chosen) {
   outline: 3px solid color-mix(in oklch, var(--ds-action) 55%, white);
 }
 .scene-ds :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
@@ -7221,6 +7222,13 @@
   @media (min-width: 64rem) {
     .ds-board-foot {
       bottom: 0.5rem;
+      /* Com o mapa baixo a barra desce até o pé: o cartão fica por cima dela, e ao lado quando há largura. */
+      z-index: 8;
+    }
+    @container (min-width: 44rem) {
+      .ds-board-foot {
+        left: 5.75rem;
+      }
     }
     .ds-board-tools {
       top: 50%;

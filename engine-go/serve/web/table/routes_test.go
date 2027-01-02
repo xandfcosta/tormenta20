@@ -70,7 +70,7 @@ func TestNoTableSignalIsDeclaredTwice(t *testing.T) {
 // soltos as acusaria de órfãs; o `draft` só passava porque as chaves dele
 // coincidem com tags JSON do servidor.
 func topLevelSignals(expr string) []string {
-	signalName := regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9_]*)\s*:`)
+	signalName := regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)\s*:`)
 	depthAt := make([]int, len(expr)+1)
 	depth := 0
 	inString := byte(0)

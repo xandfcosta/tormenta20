@@ -19,4 +19,12 @@ templ zoomButtons() {
 	<button type="button" class="ds-board-fbtn" aria-label="Aproximar o mapa" data-attr:disabled={ ZoomAtLimit(ZoomStep) } data-on:click={ zoomMidScene(step(ZoomStep)) }>
 		@ui.Icon("Plus", "ds-icon")
 	</button>
+	@tiltButton()
+}
+
+// tiltButton alterna a vista. O rótulo diz a vista, e o aperto diz se ela está ligada.
+templ tiltButton() {
+	<button type="button" class="ds-board-fbtn ds-board-tilt" aria-label="Vista 2,5D" title="Vista inclinada, com as peças em pé" data-attr:aria-pressed="$_board_tilted ? 'true' : 'false'" data-on:click={ togglesTilt }>
+		2,5D
+	</button>
 }

@@ -33,8 +33,8 @@ func sendsMapFit(v BoardView) string {
 
 // O ponto do dedo em casas do mapa: o que se guarda ao pegar é a distância dele até o que se arrasta.
 const (
-	fingerInSquaresX = "evt.clientX / " + sceneScale + " / $square"
-	fingerInSquaresY = "evt.clientY / " + sceneScale + " / $square"
+	fingerInSquaresX = pointedX + " / $square"
+	fingerInSquaresY = pointedY + " / $square"
 )
 
 const (
@@ -89,7 +89,7 @@ const opensMapCard = "$map_card = !$map_card; $map_note = ''; $command_error = '
 
 // measuresTheScale guarda a escala da cena num sinal: a mesa infinita a muda sem passar pelos sinais, e avisa pelo
 // `desk-zoomed`.
-const measuresTheScale = "$map_scale = " + sceneScale
+const measuresTheScale = "$map_scale = window.cena.sceneScale()"
 
 // shownMapWidth é a largura do mapa na TELA, pela qual o navegador escolhe a versão da imagem.
 const shownMapWidth = "`${Math.ceil($map_width * $square * $map_scale)}px`"

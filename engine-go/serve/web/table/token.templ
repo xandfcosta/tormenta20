@@ -66,6 +66,12 @@ templ planToken(v BoardView, p boardToken) {
 				</span>
 			}
 		</span>
+		if p.State.Broken && p.IsObject {
+			// A METADE que caiu, que só a vista 2,5D mostra: nela o que sobrou de pé é mais baixo.
+			<span class="board-half" aria-hidden="true">
+				@tokenFace(p)
+			</span>
+		}
 	</button>
 }
 

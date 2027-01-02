@@ -264,10 +264,11 @@ func tableSignalsExpr(revision string) string {
 			abaDosNumeros, blankDraft()),
 		// O ENQUADRAMENTO e o arrasto, que são do navegador de ponta a ponta.
 		fmt.Sprintf("square: %d", DefaultSquare),
-		"dragging: '', drag_start_x: 0, drag_start_y: 0, drag_x: 0, drag_y: 0",
+		"dragging: '', drag_x: 0, drag_y: 0",
 		// A JANELA sobre o plano infinito, no lugar da rolagem nativa: rolagem
 		// precisa de uma caixa com fim para ter até onde rolar.
 		viewportSignals,
+		tiltSignals,
 		// O ENCAIXE DO MAPA DE FUNDO.
 		mapSignals,
 		librarySignals,
