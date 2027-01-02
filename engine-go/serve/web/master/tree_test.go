@@ -50,7 +50,7 @@ func renderedScenes(t *testing.T) map[string]string {
 	builds("improviso, com histórico", func() (string, error) {
 		v := loadImprov(improvView{
 			Rooms: 14,
-			Ruin:  []roll{{Roll: 4, Text: "Vazia"}, {Roll: 2, Text: "Vazia"}},
+			Rolls: tableRolls{ruinTable.Signal: {{Roll: 4, Text: "Vazia"}, {Roll: 2, Text: "Vazia"}}},
 		})
 		return ui.RenderFragment(ctx, improvScene(v))
 	})
