@@ -209,8 +209,8 @@ templ npcTiersCard(tables book.GMTables, v improvView) {
 							{ tier.Name }
 							<small>{ tier.Examples }</small>
 						</th>
-						<td>{ withSign(tier.StrongSkill) }</td>
-						<td>{ withSign(tier.WeakSkill) }</td>
+						<td>{ book.WithSign(tier.StrongSkill) }</td>
+						<td>{ book.WithSign(tier.WeakSkill) }</td>
 					</tr>
 				}
 			}

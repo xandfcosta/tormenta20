@@ -201,5 +201,3 @@ func decimalComma(n float64) string { return numberPtBR(math.Round(n*100) / 100)
 
 // fieldNumber é o valor de um campo numérico, que o HTML só aceita com ponto.
 func fieldNumber(n float64) string { return strconv.FormatFloat(n, 'f', -1, 64) }
-
-func withSign(n int) string { return fmt.Sprintf("%+d", n) }
