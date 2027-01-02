@@ -21,10 +21,14 @@ import "t20engine/domain/catalog/transcript"
 // cada tabela na página daqui: o do capítulo 6 (`cmd/audit/gmtables`), e o dos
 // artefatos para o Baralho do Caos.
 const (
+	NPCTiersPage           = 259 // Tabela 6-1
 	DungeonIdeasPage       = 263 // Tabela 6-2
 	DungeonSizesPage       = 263 // o tamanho da masmorra, que não é tabela
+	DoorsPage              = 265 // Tabela 6-3
 	RuinPage               = 269 // a Ruína não tem número: é prosa
+	TravelPage             = 270 // Tabela 6-4
 	ChaseEventsPage        = 274 // Tabela 6-5
+	SearchChallengesPage   = 279 // Tabela 6-6
 	SearchConsequencesPage = 279 // Tabela 6-7
 	ChaosDeckPage          = 347 // o Baralho do Caos, que é do Cap 8: a regra própria de um artefato
 )
@@ -40,13 +44,19 @@ type TableLabels = transcript.OrderedMap[string]
 // lugar onde se procura uma tabela para rolar.
 type ChaosCard = transcript.ChaosCard
 
+// SearchOutcome é o que tantos sucessos numa busca rendem, e RewardRoll a linha do d6 que diz qual.
+type (
+	SearchOutcome = transcript.SearchOutcome
+	RewardRoll    = transcript.RewardRoll
+)
+
 // DungeonIdea é uma linha da tabela de ideias de masmorra, casando por face.
 type DungeonIdea = transcript.DungeonIdea
 
 // DungeonSize é uma faixa de salas, com o ritmo que o livro recomenda para ela.
 type DungeonSize = transcript.DungeonSize
 
-// GMTables é o recurso `gm-tables` inteiro: as quatro tabelas que se rola.
+// GMTables é o recurso `gm-tables` inteiro: as tabelas que se rola e as que só se consulta.
 type GMTables = transcript.GMTableBook
 
 // DungeonDesign é o recurso `dungeon-design`: o esqueleto de masmorra.

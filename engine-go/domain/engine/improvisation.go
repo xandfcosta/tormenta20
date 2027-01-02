@@ -7,7 +7,8 @@ import (
 )
 
 // AS TABELAS DE IMPROVISO — Cap 6: a Ruína (p269), eventos de perseguição
-// (6-5, p274), recompensa e castigo, e o esqueleto de masmorra (6-2, p263).
+// (6-5, p274), o desafio e a consequência das buscas (6-6 e 6-7, p279), e o
+// esqueleto de masmorra (6-2, p263).
 //
 // Elas moram no `engine` pela mesma razão da conta do encontro: são regra do
 // livro. A diferença é que aqui o dado ROLA, e rolar é a única coisa desta
@@ -41,6 +42,21 @@ func RollDie(faces int) (Roll, error) {
 		return Roll{}, fmt.Errorf("rolar d%d: %w", faces, err)
 	}
 	return Roll{Value: int(n.Int64()) + 1, Faces: faces}, nil
+}
+
+// RollDice soma `count` dados de `faces` faces.
+//
+//	engine.RollDice(2, 12) // o 2d12 da Tabela 6-6
+func RollDice(count, faces int) (int, error) {
+	sum := 0
+	for range count {
+		d, err := RollDie(faces)
+		if err != nil {
+			return 0, err
+		}
+		sum += d.Value
+	}
+	return sum, nil
 }
 
 // ── as faixas ────────────────────────────────────────────────────────────────
