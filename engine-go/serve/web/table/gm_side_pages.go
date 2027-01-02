@@ -42,7 +42,7 @@ const pageParam = "pagina"
 // fluxo leem dali.
 type gmSidePage struct {
 	Path sidePage
-	// Document desenha a página inteira. Sem ele a página tem cena própria noutro arquivo, que é o caso das Notas.
+	// Document desenha o que vai dentro da moldura (`gmSidePageFrame`). Sem ele a página tem cena própria noutro arquivo, que é o caso das Notas.
 	Document func(Scene, *http.Request, View) templ.Component
 	// Regions é o que o fluxo remenda nela: remendo para região que o documento não tem pousa no vazio. Sem ele a
 	// página não abre fluxo.
@@ -199,7 +199,7 @@ func (s Scene) handleSidePage(m gmModule) http.HandlerFunc {
 		if m.Page.Regions != nil {
 			p.Init = ui.LiveStream(streamOfPage(view))
 		}
-		s.deps.WritePage(w, r, http.StatusOK, p, m.Page.Document(s, r, view))
+		s.deps.WritePage(w, r, http.StatusOK, p, gmSidePageFrame(m, view, m.Page.Document(s, r, view)))
 	}
 }
 

@@ -12,12 +12,9 @@ import (
 // e a lista do que se dispara e a que se expõe. A BUSCA mora fora da região, pela razão do Grupo: um campo remendado
 // no meio da digitação perderia o que o mestre escreve.
 templ gmHazardsPage(v View) {
-	<main class="ds-gm-page">
-		@gmPageHead(hazardsModule, sidePageTitle(v, "Perigos"))
-		@gmPageRefusal()
-		@informedRoll(hazardRoll, v.Rolls[hazardRoll])
-		@gmHazardsBody(v)
-	</main>
+	@gmPageRefusal()
+	@informedRoll(hazardRoll, v.Rolls[hazardRoll])
+	@gmHazardsBody(v)
 }
 
 // gmHazardsBody é o corpo dos Perigos. A faixa do disparo fica de fora: a mesa já tem a dela.

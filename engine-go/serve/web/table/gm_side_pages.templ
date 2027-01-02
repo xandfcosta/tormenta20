@@ -30,12 +30,20 @@ templ gmDisplayLink(v View) {
 //
 // A VOLTA para a mesa só aparece com a mesa do desktop aberta neste navegador, e aí a barra inteira se arrasta até a
 // janela dela (`lib/desk-windows.ts`).
-templ gmPageHead(module, title string) {
-	<header class="ds-gm-page-head" data-apart={ module }>
-		<h1 class="ds-sheet-name">{ title }</h1>
+templ gmPageHead(m gmModule, v View) {
+	<header class="ds-gm-page-head" data-apart={ m.ID }>
+		<h1 class="ds-sheet-name">{ sidePageTitle(v, m.Label) }</h1>
 		@ui.BookSearchButton()
 		@gmBackToDesk()
 	</header>
+}
+
+// gmSidePageFrame é a moldura de toda página à parte, e o conteúdo é o `Document` dela.
+templ gmSidePageFrame(m gmModule, v View, document templ.Component) {
+	<main class="ds-gm-page">
+		@gmPageHead(m, v)
+		@document
+	</main>
 }
 
 templ gmBackToDesk() {
@@ -51,12 +59,9 @@ templ gmBackToDesk() {
 // o `table-group` a cada mudança de PV, e um campo remendado no meio da
 // digitação perderia o que o mestre escreve.
 templ gmGroupPage(v View) {
-	<main class="ds-gm-page">
-		@gmPageHead(groupModule, sidePageTitle(v, "Grupo"))
-		<p class="ds-help">Ao lado da mesa, e se atualiza sozinho. A ficha de cada um abre em outra aba.</p>
-		@gmPageRefusal()
-		@gmGroupBody(v)
-	</main>
+	<p class="ds-help">Ao lado da mesa, e se atualiza sozinho. A ficha de cada um abre em outra aba.</p>
+	@gmPageRefusal()
+	@gmGroupBody(v)
 }
 
 // gmGroupBody é o corpo do Grupo, na página dele e no módulo da mesa.
@@ -84,12 +89,9 @@ templ gmPageRefusal() {
 // gmCastPage é o Elenco numa aba, com o editor do bloco que o lápis e o Novo
 // abrem.
 templ gmCastPage(v View) {
-	<main class="ds-gm-page">
-		@gmPageHead(castModule, sidePageTitle(v, "Elenco"))
-		@gmPageRefusal()
-		@gmCastBody(v)
-		@gmNpcEditor(v)
-	</main>
+	@gmPageRefusal()
+	@gmCastBody(v)
+	@gmNpcEditor(v)
 }
 
 // gmCastBody é o corpo do Elenco. O editor do bloco fica de fora: ele cobre a janela, e um módulo da mesa infinita
@@ -104,10 +106,7 @@ templ gmCastBody(v View) {
 // gmBestiaryPage é o Bestiário numa aba, com o Pôr na fila da sessão: é por
 // ele que esta página é da sessão, e não o `/mestre/bestiario`.
 templ gmBestiaryPage(v View, b master.BestiaryView) {
-	<main class="ds-gm-page">
-		@gmPageHead(bestiaryModule, sidePageTitle(v, "Bestiário"))
-		@gmBestiaryBody(b)
-	</main>
+	@gmBestiaryBody(b)
 }
 
 // gmBestiaryBody é o corpo do Bestiário, com o rascunho do ajuste fora do que as rotas dele remendam.
@@ -284,8 +283,5 @@ templ gmCreatureFoot(b master.BestiaryView) {
 
 // gmTablesPage são as tabelas do Improviso numa aba, com os mesmos grupos do módulo.
 templ gmTablesPage(v View) {
-	<main class="ds-gm-page">
-		@gmPageHead(tablesModule, sidePageTitle(v, "Tabelas"))
-		@master.TablesModule(v.Book)
-	</main>
+	@master.TablesModule(v.Book)
 }

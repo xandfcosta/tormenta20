@@ -13,11 +13,9 @@ import (
 
 // gmLibraryPage é a Biblioteca numa aba. O arrasto dela até o mapa atravessa a janela.
 templ gmLibraryPage(v View, awaiting string) {
-	<main class="ds-gm-page" data-signals={ awaiting }>
-		@gmPageHead(libraryModule, sidePageTitle(v, "Biblioteca"))
-		@gmPageRefusal()
-		@gmLibraryBody(v.libraryPanel())
-	</main>
+	<span hidden data-signals={ awaiting }></span>
+	@gmPageRefusal()
+	@gmLibraryBody(v.libraryPanel())
 }
 
 // gmLibraryBody é o corpo da Biblioteca, na página dela e no módulo da mesa. As duas partes que mudam com a sessão aberta — o
