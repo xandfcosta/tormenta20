@@ -4132,12 +4132,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ds-library .ds-segmented {
+  .ds-library .ds-segmented,
+  .ds-tables-module > .ds-segmented {
     display: flex;
     justify-self: stretch;
     overflow-x: auto;
   }
-  .ds-library .ds-segmented > button {
+  .ds-library .ds-segmented > button,
+  .ds-tables-module > .ds-segmented > button {
     flex: 1 0 auto;
   }
   .ds-library-choosing,

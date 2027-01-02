@@ -31,6 +31,7 @@ const (
 	pageBestiary sidePage = "bestiario"
 	pageHazards  sidePage = "perigos"
 	pageLibrary  sidePage = "biblioteca"
+	pageTables   sidePage = "tabelas"
 )
 
 // pageParam é o nome da marca na query.
@@ -41,7 +42,7 @@ const pageParam = "pagina"
 // `TableRegions` da produção o que o fluxo de cada página manda.
 func SidePageFor(mark string) sidePage {
 	switch p := sidePage(mark); p {
-	case pageGroup, pageCast, pageBestiary, pageHazards, pageLibrary:
+	case pageGroup, pageCast, pageBestiary, pageHazards, pageLibrary, pageTables:
 		return p
 	}
 	return pageTable
@@ -91,6 +92,7 @@ func (s Scene) SidePageRoutes(r chi.Router) {
 	r.Get(sessionPattern+"/"+string(pageCast), s.handleSidePage(pageCast))
 	r.Get(sessionPattern+"/"+string(pageHazards), s.handleSidePage(pageHazards))
 	r.Get(sessionPattern+"/"+string(pageLibrary), s.handleSidePage(pageLibrary))
+	r.Get(sessionPattern+"/"+string(pageTables), s.handleSidePage(pageTables))
 	s.hazardRoutes(r)
 	// O Bestiário divide o endereço com o remendo do painel: quem decide é o
 	// cabeçalho do Datastar, no `handleBestiaryTable`.
@@ -140,6 +142,11 @@ func (s Scene) handleSidePage(page sidePage) http.HandlerFunc {
 			p.Title = sidePageTitle(view, "Biblioteca")
 			p.Init = fmt.Sprintf("@get('%s')", streamOfPage(view))
 			s.deps.WritePage(w, r, http.StatusOK, p, gmLibraryPage(view, libraryPageSignals(view, r.URL.Query().Get(pieceParam))))
+		case pageTables:
+			// SEM FLUXO, como o Bestiário: as rolagens são de quem está com a página aberta, e voltam na resposta delas.
+			p.Title = sidePageTitle(view, "Tabelas")
+			view.Book = s.deps.BookAddress()
+			s.deps.WritePage(w, r, http.StatusOK, p, gmTablesPage(view))
 		case pageBestiary:
 			// SEM FLUXO: o livro não muda no meio da sessão, e o que o Pôr na
 			// fila tem a dizer volta na resposta dele (`entry_sent`).

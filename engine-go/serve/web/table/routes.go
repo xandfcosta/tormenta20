@@ -114,6 +114,7 @@ func (s Scene) handleTablePage(w http.ResponseWriter, r *http.Request) {
 	view.MySheet = s.tablePlayerSheet(r, view)
 	if view.GM != nil {
 		view.Bestiary = s.forTableBestiary(r, campaignID, sessionID)
+		view.Book = s.deps.BookAddress()
 		if view.Presets, err = s.presetsOf(r, s.deps.CurrentUserID(r)); err != nil {
 			// Sem os da conta a mesa ainda abre, com os que vêm com o app.
 			log.Printf("mesa: %v", err)

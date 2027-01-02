@@ -281,3 +281,11 @@ templ gmCreatureFoot(b master.BestiaryView) {
 		@gmPageRefusal()
 	</div>
 }
+
+// gmTablesPage são as tabelas do Improviso numa aba, com os mesmos grupos do módulo.
+templ gmTablesPage(v View) {
+	<main class="ds-gm-page">
+		@gmPageHead(tablesModule, sidePageTitle(v, "Tabelas"))
+		@master.TablesModule(v.Book)
+	</main>
+}
