@@ -76,7 +76,7 @@ func clickedPointRuler(v BoardView) string {
 	return fmt.Sprintf(
 		// SÓ O BOTÃO PRIMÁRIO acrescenta parada. O `click` do Chrome já é só do
 		// primário, mas a automação do navegador dispara um `click` sintético
-		// junto com o clique direito, e o sintético vem com `offsetX` ZERO — a
+		// junto com o clique direito, e o sintético vem na posição ZERO — a
 		// régua era apagada e nascia de novo na ORIGEM do plano, no mesmo gesto.
 		"if (evt.button !== 0) return; const cx = %s, cy = %s; "+
 			"if ($ruler_phase !== %d) { $ruler_points = [[cx, cy]]; $ruler_phase = %d } "+
@@ -143,7 +143,7 @@ func repatchRuler(v BoardView) string {
 func clickedPointTemplate(v BoardView) string {
 	return fmt.Sprintf(
 		// SÓ O BOTÃO PRIMÁRIO põe gabarito, pela mesma razão da régua: o clique
-		// sintético que acompanha o botão direito vem com `offsetX` zero e poria
+		// sintético que acompanha o botão direito vem na posição zero e poria
 		// a área na origem do plano no mesmo gesto que a apagou.
 		//
 		// A ORIGEM pousa onde o LIVRO manda, e é o `$template_at_intersection` quem

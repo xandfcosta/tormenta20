@@ -42,10 +42,6 @@ func moveCommand(v BoardView, action string) string {
 // A conta é do cliente e não do servidor porque ela é sobre PIXELS: o servidor
 // não sabe o zoom, que é do navegador. Mas ela não é REGRA — tudo o que decide
 // (o caminho, o custo, se cabe) continua do outro lado.
-//
-// `offsetX/offsetY` são relativos à camada, que cobre o plano inteiro; a origem
-// da moldura entra somada porque o quadrado 0 da tela é o `X0` do plano, e ele
-// pode ser NEGATIVO.
 func clickedPointStop(v BoardView) string {
 	return fmt.Sprintf(
 		"@post('%s', {payload: {from: {x: (%s), y: (%s)}}})",
@@ -88,7 +84,7 @@ func clickedPointStop(v BoardView) string {
 // mesma e a ordem dos ouvintes não importa.
 func startsTheDrag(who string) string {
 	return fmt.Sprintf(
-		"$dragging = '%s'; $drag_start_x = evt.clientX; $drag_start_y = evt.clientY; "+
+		"$dragging = '%s'; window.cena.takesToken(evt); "+
 			"$drag_x = 0; $drag_y = 0", who)
 }
 
@@ -109,9 +105,9 @@ func dragsItself(v BoardView, id string) bool {
 	return v.Draft || v.GM || v.DragsToken == id
 }
 
-// dragMeasured é o deslocamento do dedo em pixels do MAPA, que é o que a peça anda e o que se divide pela casa.
-const dragMeasured = "$drag_x = (evt.clientX - $drag_start_x) / " + sceneScale +
-	", $drag_y = (evt.clientY - $drag_start_y) / " + sceneScale
+// dragMeasured é o deslocamento da peça em pixels do MAPA, que é o que se divide pela casa. Quem o mede é o `draggedBy`
+// (`lib/board-tilt.ts`), a partir do que o `takesToken` guardou.
+const dragMeasured = "$drag_x = window.cena.draggedBy(evt).x, $drag_y = window.cena.draggedBy(evt).y"
 
 // followsFinger escreve o `pointermove`. Só mexe nos sinais se for ESTE que está
 // sendo arrastado: os dois alvos escutam a mesma janela.

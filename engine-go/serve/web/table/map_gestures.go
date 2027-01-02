@@ -33,8 +33,8 @@ func sendsMapFit(v BoardView) string {
 
 // O ponto do dedo em casas do mapa: o que se guarda ao pegar é a distância dele até o que se arrasta.
 const (
-	fingerInSquaresX = "evt.clientX / " + sceneScale + " / $square"
-	fingerInSquaresY = "evt.clientY / " + sceneScale + " / $square"
+	fingerInSquaresX = pointedX + " / $square"
+	fingerInSquaresY = pointedY + " / $square"
 )
 
 const (

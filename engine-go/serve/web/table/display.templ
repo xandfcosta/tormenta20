@@ -10,7 +10,7 @@ import (
 // encaixe do recorte roda quando o recorte muda e quando a janela muda de
 // tamanho — a TV pode ser girada, o navegador pode sair da tela cheia.
 templ displayPage(v displayView) {
-	<main id="display" class="ds-display" data-effect={ displayFits } data-on:resize__window={ displayFits }>
+	<main id="display" class="ds-display" data-effect={ displayFits } data-on:resize__window={ displayFits } data-on:pointermove__window={ pointerWakes }>
 		@displayRegion(v)
 	</main>
 }
@@ -39,6 +39,9 @@ templ displayBoard(b BoardView) {
 		<section class="ds-board" aria-label={ "Tabuleiro · " + b.Place }>
 			@boardScene(b, "ds-board-scene") {
 				<span class="ds-board-float ds-board-place">{ b.Place }</span>
+				<div class="ds-board-float ds-display-tilt" data-class="{'ds-display-awake': $_pointer_awake}">
+					@tiltButton()
+				</div>
 			}
 		</section>
 	}

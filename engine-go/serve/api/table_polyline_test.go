@@ -65,7 +65,7 @@ func TestNoExpressionIndexesTheListSignal(t *testing.T) {
 //
 // O `evt.button !== 0` entra na lista porque ele é conserto de um defeito
 // medido: sem ele, o clique sintético que acompanha o botão direito nasce com
-// `offsetX` zero e a régua renasce na ORIGEM do plano no mesmo gesto que a apagou.
+// posição zero e a régua renasce na ORIGEM do plano no mesmo gesto que a apagou.
 func TestTheScreenWiresTheFourRulerGestures(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
@@ -137,7 +137,7 @@ func TestTheSphereIsBornAtTheIntersection(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
 	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(screen, "Math.round((evt.offsetX") {
+	if !strings.Contains(screen, "Math.round((window.cena.floorAt(evt).x") {
 		t.Error("a tela não arredonda o clique para o canto: com `floor` a esfera cai " +
 			"meio quadrado longe do dedo, e o defeito é silencioso")
 	}
