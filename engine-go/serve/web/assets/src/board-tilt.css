@@ -1,6 +1,7 @@
 /* A VISTA 2,5D (ver GLOSSARY): o chão do mapa inclina, e cada peça vira uma miniatura de papel em pé na casa dela.
  *
- * O ângulo e a distância do olho moram só aqui: o `lib/board-tilt.ts` lê a matriz pronta. Fora do `.board-tilted` o chão não tem
+ * O ângulo e a distância do olho moram só aqui, no `--angulo` e no `--afastado`: as outras medidas saem deles, e o
+ * `lib/board-tilt.ts` lê a matriz pronta. Fora do `.board-tilted` o chão não tem
  * `transform` nenhum, e a vista 2D não paga nada por esta existir. */
 @layer components {
   /* `clip` e não `hidden`: o `hidden` ainda ROLA quando o foco cai numa peça na beira, e a conta do ponteiro não veria. */
@@ -17,13 +18,22 @@
   }
 
   .board-tilted {
-    --olho: max(170cqh, 884px);
+    --angulo: 45deg;
+    /* A distância do olho em alturas da cena, e nunca menos que um tanto: num mapa baixo a perspectiva ficaria exagerada. */
+    --afastado: 1.7;
+    --olho: max(var(--afastado) * 100cqh, 884px);
+    /* Até onde o chão aparece para longe e para perto, em alturas da cena a partir do meio. */
+    --longe: calc(0.5 / (cos(var(--angulo)) - 0.5 * sin(var(--angulo)) / var(--afastado)));
+    --perto: calc(0.5 / (cos(var(--angulo)) + 0.5 * sin(var(--angulo)) / var(--afastado)));
+    /* O que o chão passa da cena para longe e para cada lado, com uma folga. */
+    --alem: calc((var(--longe) - 0.49) * 100cqh);
+    --ao-lado: calc((var(--longe) * sin(var(--angulo)) / var(--afastado) * 0.5 + 0.01) * 100cqw);
     --papel: oklch(0.96 0.02 90);
     --papel-sombra: oklch(0.86 0.03 88);
     --papel-fundo: oklch(0.75 0.03 88);
   }
   .board-tilted .board-floor {
-    transform: perspective(var(--olho)) rotateX(45deg);
+    transform: perspective(var(--olho)) rotateX(var(--angulo));
     transform-style: preserve-3d;
   }
   .board-tilted .board-flat { isolation: isolate; }
@@ -32,27 +42,26 @@
   .board-tilted .board-flat::after {
     content: '';
     position: absolute;
-    inset: -51cqh -21cqw auto;
+    inset: calc(var(--alem) * -1) calc(var(--ao-lado) * -1) auto;
     z-index: 6;
-    height: 72cqh;
+    height: calc(var(--alem) + 21cqh);
     background: linear-gradient(oklch(0 0 0 / 0.65), transparent);
     pointer-events: none;
   }
-  /* Deitado, o chão alcança além da cena: metade dela para longe e um quinto para cada lado. As três medidas saem do ângulo e do
-   * olho, no canto mais distante que a cena mostra. */
+  /* Deitado, o chão alcança além da cena. */
   .board-scene.board-tilted :is(.board-texture, .board-ambient, .board-grid, .board-squares, .board-viewport) {
-    inset: -51cqh auto auto -21cqw;
-    width: 142cqw;
-    height: 156cqh;
+    inset: calc(var(--alem) * -1) auto auto calc(var(--ao-lado) * -1);
+    width: calc(100cqw + 2 * var(--ao-lado));
+    height: calc(var(--alem) + (var(--perto) + 0.51) * 100cqh);
   }
   .board-scene.board-tilted :is(.board-texture, .board-grid) {
-    background-position: calc(21cqw - var(--vista-x)) calc(51cqh - var(--vista-y));
+    background-position: calc(var(--ao-lado) - var(--vista-x)) calc(var(--alem) - var(--vista-y));
   }
   .board-tilted .board-measure { overflow: visible; }
   .board-tilted .board-measure text {
     transform-box: fill-box;
     transform-origin: 50% 100%;
-    transform: scaleY(1.35);
+    transform: scaleY(calc(1 / cos(var(--angulo))));
   }
 
   /* A PEÇA. O botão é a casa, e vira a base redonda; o corpo é o papel. */
@@ -75,7 +84,8 @@
     outline: 0;
     box-shadow: none;
     transform-origin: 50% 100%;
-    transform: rotateX(-63deg);
+    /* Um pouco além de ficar de pé: o papel se inclina para quem olha. */
+    transform: rotateX(calc(-18deg - var(--angulo)));
     transform-style: preserve-3d;
   }
   .board-tilted .board-token-object .board-body { aspect-ratio: 1 / 1.05; border-radius: 7%; }
@@ -209,19 +219,34 @@
   .board-tilted .board-token[data-loose][data-broken] .board-body { height: 52%; }
 
   /* OS MENUS sobem por cima da cabeça da peça, de frente para quem olha e no tamanho de sempre: no fundo do mapa a distância os
-   * encolheria abaixo do alvo do dedo. `--recuo` é quanto a linha da peça encolhe, e a divisão de dois comprimentos é o
-   * `tan(atan2())`. A borda da tela os segura dos dois lados. */
+   * encolheria abaixo do alvo do dedo. Eles flutuam a uma distância fixa do olho (`--na-frente`), mais perto que qualquer papel:
+   * na altura da casa deles, a própria peça os cobriria.
+   *
+   * `--chao-x` e `--chao-y` são a casa a partir do meio da cena, e `--recuo` é quanto ela encolhe (a divisão de dois comprimentos é
+   * o `tan(atan2())`). A última linha leva o menu de onde ele cairia para onde ele deve aparecer na tela, e as bordas da tela e as
+   * barras do mapa o seguram. */
   .board-tilted :is(.board-token-menu, .board-marker-actions) {
+    --na-frente: 0.6;
     --linha: calc((var(--lin) + var(--pegada) / 2) * var(--quadrado));
-    --recuo: calc(1 - 0.7071 * tan(atan2(calc(var(--linha) - var(--vista-y) - 50cqh), var(--olho))));
-    --na-tela: calc(50cqw + (var(--col) * var(--quadrado) - var(--vista-x) - 50cqw) / var(--recuo));
+    --recuo: calc(1 - sin(var(--angulo)) * tan(atan2(calc(var(--linha) - var(--vista-y) - 50cqh), var(--olho))));
+    --chao-x: calc(var(--col) * var(--quadrado) - var(--vista-x) - 50cqw);
+    --chao-y: calc((var(--linha) - var(--vista-y) - 50cqh) * cos(var(--angulo)));
+    --na-tela-x: clamp(0.5rem, 50cqw + var(--chao-x) / var(--recuo), 100cqw - 0.5rem - 100%);
+    --na-tela-y: clamp(
+      var(--livre-alto),
+      50cqh + var(--chao-y) / var(--recuo) - var(--sobe) * var(--pegada) * var(--quadrado) - 100%,
+      100cqh - var(--livre-pe) - 100%
+    );
     top: var(--linha);
     transform-origin: 0 0;
     transform:
-      translateX(calc(var(--recuo) * max(0.5rem - var(--na-tela), min(0px, 100cqw - 0.5rem - 100% - var(--na-tela)))))
-      rotateX(-45deg)
-      scale(var(--recuo))
-      translateY(calc(-100% - var(--sobe) * var(--pegada) * var(--quadrado)));
+      rotateX(calc(var(--angulo) * -1))
+      translateZ(calc((var(--recuo) - var(--na-frente)) * var(--olho)))
+      scale(var(--na-frente))
+      translate(
+        calc(var(--na-tela-x) - 50cqw - var(--chao-x) / var(--na-frente)),
+        calc(var(--na-tela-y) - 50cqh - var(--chao-y) / var(--na-frente))
+      );
   }
   .board-tilted .board-token-menu { --sobe: 1.5; }
   .board-tilted .board-marker-actions { --sobe: 0.5; }

@@ -7222,6 +7222,13 @@
   @media (min-width: 64rem) {
     .ds-board-foot {
       bottom: 0.5rem;
+      /* Com o mapa baixo a barra desce até o pé: o cartão fica por cima dela, e ao lado quando há largura. */
+      z-index: 8;
+    }
+    @container (min-width: 44rem) {
+      .ds-board-foot {
+        left: 5.75rem;
+      }
     }
     .ds-board-tools {
       top: 50%;
