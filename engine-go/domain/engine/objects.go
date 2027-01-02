@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -132,7 +133,8 @@ func ObjectTarget(size, material string) (AttackTarget, error) {
 // a criatura a 0 PV cai e pode ser estabilizada, e a porta a 0 PV acabou.
 func ObjectIsDestroyed(hitPoints int) bool { return hitPoints <= 0 }
 
-// ObjectExample é uma das 11 linhas da primeira metade da Tab. 5-4.
+// ObjectExample é um objeto que o livro mede: uma linha da primeira metade da
+// Tab. 5-4, ou uma porta que só a Tab. 6-3 traz.
 //
 // Três campos e não cinco: Defesa e RD são as escadas acima, e repeti-las aqui
 // seria a segunda grafia. O PV é o que só o verbete sabe.
@@ -175,7 +177,18 @@ var objectExamplesOfTheBook = []ObjectExample{
 	{ID: "celeiro", Name: "Celeiro", Size: "Colossal", Material: "madeira", HitPoints: 200},
 }
 
-// ObjectExamplesOfTheBook são os 11 exemplos, na ordem do livro.
+// doorExamplesOfTheBook são as portas da Tab. 6-3 (p265) que a Tab. 5-4 não tem. As
+// outras três são as mesmas nas duas, com o mesmo PV.
+//
+// A Tab. 6-3 não diz o TAMANHO: ele é o das portas da Tab. 5-4. A RD continua
+// saindo do material, e a grade tem a do metal.
+var doorExamplesOfTheBook = []ObjectExample{
+	{ID: "porta-de-madeira-reforcada", Name: "Porta de madeira reforçada", Size: "Grande", Material: "madeira", HitPoints: 30},
+	{ID: "grade", Name: "Grade", Size: "Grande", Material: "metal", HitPoints: 60},
+}
+
+// ObjectExamplesOfTheBook são os exemplos da Tab. 5-4, na ordem do livro, e as
+// portas que a Tab. 6-3 acrescenta.
 //
 // Eles são ATALHO e não lista fechada: a coluna da tabela se chama *Exemplo*, e
 // o braço de estátua que o livro não imprimiu também é objeto. Quem escolhe
@@ -183,9 +196,7 @@ var objectExamplesOfTheBook = []ObjectExample{
 //
 //	for _, exemplo := range engine.ObjectExamplesOfTheBook() { … }
 func ObjectExamplesOfTheBook() []ObjectExample {
-	out := make([]ObjectExample, len(objectExamplesOfTheBook))
-	copy(out, objectExamplesOfTheBook)
-	return out
+	return slices.Concat(objectExamplesOfTheBook, doorExamplesOfTheBook)
 }
 
 // ObjectMaterialsOfTheBook são os materiais que dão RD a um objeto, ordenados

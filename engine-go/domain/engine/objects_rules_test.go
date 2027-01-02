@@ -63,8 +63,8 @@ func TestEveryPrintedRowOfTheObjectTableIsReproduced(t *testing.T) {
 	for _, example := range ObjectExamplesOfTheBook() {
 		served[example.Name] = example
 	}
-	if len(served) != len(impressas) {
-		t.Fatalf("a primeira metade da Tab. 5-4 tem %d linhas, e o motor oferece %d exemplos", len(impressas), len(served))
+	if len(objectExamplesOfTheBook) != len(impressas) {
+		t.Fatalf("a primeira metade da Tab. 5-4 tem %d linhas, e o motor transcreve %d", len(impressas), len(objectExamplesOfTheBook))
 	}
 	medidas := 0
 	for _, linha := range impressas {
